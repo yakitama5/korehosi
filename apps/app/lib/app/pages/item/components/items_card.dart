@@ -4,7 +4,6 @@ import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:gap/gap.dart';
-import 'package:packages_core/util.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/item.dart';
 import 'package:reactive_flutter_rating_bar/reactive_flutter_rating_bar.dart';
@@ -135,7 +134,6 @@ class ItemsErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    logger.e(error);
     final cs = Theme.of(context).colorScheme;
 
     return indexInPage == 0

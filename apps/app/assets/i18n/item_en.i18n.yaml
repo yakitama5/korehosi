@@ -9,6 +9,9 @@ purchasePage:
   sentDate:
     hint: Entering the date you gave it marks the item as purchased
   reservedByOther: Only the person who reserved it can edit or release it
+itemsPage:
+  loadError: Couldn't load your wish list. Please try again later.
+  retry: Retry
 itemPage:
   reserve: Plan to buy
 reserveSheet:

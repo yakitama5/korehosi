@@ -364,6 +364,12 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '並び替え'
   String get sortOrder => '並び替え';
+
+  /// ja: 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。'
+  String get loadError => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
 }
 
 // Path: item.itemPage
@@ -1184,6 +1190,8 @@ extension on Translations {
         required String value,
       }) => '星${value}',
       'item.itemsPage.sortOrder' => '並び替え',
+      'item.itemsPage.loadError' => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。',
+      'item.itemsPage.retry' => '再試行',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',

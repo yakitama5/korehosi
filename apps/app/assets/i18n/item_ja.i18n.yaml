@@ -27,6 +27,8 @@ itemsPage:
   selectNumberText: "${length:int}件選択"
   wishRankFormat: "星${value:String}"
   sortOrder: 並び替え
+  loadError: ほしいものを読み込めませんでした。時間をおいて再度お試しください。
+  retry: 再試行
 itemPage:
   deletedItem: >-
     ほしいものが見つかりませんでした。

@@ -122,6 +122,9 @@ class _Translations$item$en extends Translations$item$ja {
   late final _Translations$item$purchasePage$en purchasePage =
       _Translations$item$purchasePage$en._(_root);
   @override
+  late final _Translations$item$itemsPage$en itemsPage =
+      _Translations$item$itemsPage$en._(_root);
+  @override
   late final _Translations$item$itemPage$en itemPage =
       _Translations$item$itemPage$en._(_root);
   @override
@@ -207,6 +210,22 @@ class _Translations$item$purchasePage$en
   @override
   String get reservedByOther =>
       'Only the person who reserved it can edit or release it';
+}
+
+// Path: item.itemsPage
+class _Translations$item$itemsPage$en extends Translations$item$itemsPage$ja {
+  _Translations$item$itemsPage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get loadError =>
+      'Couldn\'t load your wish list. Please try again later.';
+  @override
+  String get retry => 'Retry';
 }
 
 // Path: item.itemPage
@@ -609,6 +628,9 @@ extension on TranslationsEn {
         'Entering the date you gave it marks the item as purchased',
       'item.purchasePage.reservedByOther' =>
         'Only the person who reserved it can edit or release it',
+      'item.itemsPage.loadError' =>
+        'Couldn\'t load your wish list. Please try again later.',
+      'item.itemsPage.retry' => 'Retry',
       'item.itemPage.reserve' => 'Plan to buy',
       'item.reserveSheet.detail' => 'Enter details',
       'item.reserveSheet.success' => 'Added to your purchase plans',
