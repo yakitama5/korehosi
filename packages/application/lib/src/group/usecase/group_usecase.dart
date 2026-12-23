@@ -222,7 +222,8 @@ class GroupUsecase with RunUsecaseMixin {
       return link != null && joinGroupIds.contains(link.groupId)
           ? link.groupId
           : null;
-    } on Exception catch (_) {
+    } on Object catch (_) {
+      // データの不整合などのErrorでも、結果画面は表示できるようにする
       return null;
     }
   }

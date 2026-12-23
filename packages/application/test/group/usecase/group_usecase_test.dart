@@ -237,6 +237,7 @@ void main() {
     test('returns null when the link is missing or fails to load', () async {
       expect(await find(Stream.value(null)), isNull);
       expect(await find(Stream.error(Exception('offline'))), isNull);
+      expect(await find(Stream.error(StateError('bad data'))), isNull);
     });
   });
 }
