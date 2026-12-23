@@ -82,6 +82,21 @@ void main() {
     expect(store.offsets, [0, 10]);
   });
 
+  testWidgets('keeps the app bar when the next item is gone', (tester) async {
+    final store = await pump(tester, '9');
+
+    // 件数を取得した後に、後ろの欲しい物が削除された
+    store.deletedAfterCount = true;
+    ProviderScope.containerOf(
+      tester.element(find.byType(ItemDetailPager)),
+    ).invalidate(searchItemsProvider(page: 2));
+    await tester.pumpAndSettle();
+    await swipe(tester);
+
+    expect(find.byType(AppBar), findsOne);
+    expect(title('10'), findsNothing);
+  });
+
   testWidgets('stays on the item when the order changes', (tester) async {
     final store = await pump(tester, '2');
 
@@ -135,6 +150,7 @@ class _Cursor implements ItemsCursor {
 class _Store extends Fake implements ItemRepository {
   List<String> ids = [for (var i = 0; i < 25; i++) '$i'];
   final offsets = <int>[];
+  bool deletedAfterCount = false;
 
   @override
   Future<Item?> fetchByGroupIdAndItemId({
@@ -153,7 +169,9 @@ class _Store extends Fake implements ItemRepository {
   }) async {
     final start = (cursor as _Cursor?)?.offset ?? 0;
     offsets.add(start);
-    final page = ids.skip(start).take(pageSize).toList();
+    final page = start > 0 && deletedAfterCount
+        ? <String>[]
+        : ids.skip(start).take(pageSize).toList();
 
     return PageInfo(
       items: page.map(_item).toList(),

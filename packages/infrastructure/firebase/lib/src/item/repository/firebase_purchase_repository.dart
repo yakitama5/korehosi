@@ -44,7 +44,10 @@ class FirebasePurchaseRepository implements PurchaseRepository {
     );
     final snapshots = await Future.wait([
       for (final chunk in chunkForWhereIn(itemIds))
-        collection.where(FieldPath.documentId, whereIn: chunk).get(),
+        // 通信できない場合に、購入情報がないと扱わないようにサーバーから読む
+        collection
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get(const GetOptions(source: Source.server)),
     ]);
 
     // `Purchase`は`Item`と同ID形態を利用する

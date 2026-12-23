@@ -113,10 +113,10 @@ class _PagedItemDetailView extends ConsumerWidget {
     // 再読み込み中も直前の値を表示し続ける
     final data = response.value;
     if (data != null) {
-      // 件数を取得した後に削除された場合は範囲外になる
+      // 件数を取得した後に削除された場合は範囲外になる。戻れるようにAppBarは残す
       return indexInPage < data.items.length
           ? _ItemDetailView(item: data.items[indexInPage], user: user)
-          : const SizedBox.shrink();
+          : Scaffold(appBar: AppBar());
     }
 
     return Scaffold(

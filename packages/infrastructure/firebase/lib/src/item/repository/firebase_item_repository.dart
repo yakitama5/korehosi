@@ -13,6 +13,10 @@ import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
 import 'package:riverpod/riverpod.dart';
 
+/// クエリは通信できないとキャッシュにある分だけを返すため、サーバーから読む。
+/// 欠けた結果を、全件や「未購入」として表示しないようにする。
+const _fromServer = GetOptions(source: Source.server);
+
 /// Firebaseを利用したリポジトリの実装
 class FirebaseItemRepository implements ItemRepository {
   const FirebaseItemRepository(this.ref);
@@ -45,7 +49,7 @@ class FirebaseItemRepository implements ItemRepository {
       final sortedDocs = switch (previous) {
         FirestoreSortedCursor(:final rest) => rest,
         _ =>
-          (await itemsQuery.get()).docs.toList()..sort(
+          (await itemsQuery.get(_fromServer)).docs.toList()..sort(
             (left, right) => compareWishDates(
               left.data().wishDate,
               right.data().wishDate,
@@ -72,7 +76,7 @@ class FirebaseItemRepository implements ItemRepository {
       if (previous case FirestoreQueryCursor(:final last)) {
         pageQuery = pageQuery.startAfterDocument(last);
       }
-      docs = (await pageQuery.limit(pageSize).get()).docs;
+      docs = (await pageQuery.limit(pageSize).get(_fromServer)).docs;
       if (docs.length == pageSize) {
         nextCursor = FirestoreQueryCursor(
           last: docs.last,
