@@ -27,6 +27,8 @@ void main() {
   final submit = find.widgetWithText(FilledButton, reserve);
   final fab = find.byType(FloatingActionButton);
 
+  late GoRouter router;
+
   Future<_Store> pump(
     WidgetTester tester, {
     bool hideReserved = false,
@@ -34,7 +36,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 4000);
     addTearDown(tester.view.reset);
     final store = _Store(hideReserved: hideReserved);
-    final router = GoRouter(
+    router = GoRouter(
       initialLocation: '/items/item/a',
       routes: [
         GoRoute(
@@ -118,6 +120,17 @@ void main() {
       expect(find.widgetWithText(FloatingActionButton, reserve), findsNothing);
     });
   }
+
+  testWidgets('shows the item of a newly opened route', (tester) async {
+    await pump(tester);
+
+    // 詳細の表示中に、通知などで別の欲しい物を開く
+    router.go('/items/item/c');
+    await _settle(tester);
+
+    expect(find.widgetWithText(AppBar, 'name-c'), findsOne);
+    expect(find.widgetWithText(AppBar, 'name-a'), findsNothing);
+  });
 
   testWidgets('shows the conflict after a reload behind the sheet', (
     tester,

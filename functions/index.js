@@ -40,6 +40,9 @@ const {
 const {createItemWriteHandler} = require('./src/item-write');
 const {createPurchaseWriteHandler} = require('./src/purchase-write');
 const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
+const {
+  createPurchaseNotificationHandler,
+} = require('./src/purchase-notifications');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
@@ -80,6 +83,11 @@ const updateWanterSuggestion = createSuggestionHandler({
 const handlePurchaseWrite = createPurchaseWriteHandler({
   db,
   updateSuggestion: updateBuyerSuggestion,
+});
+const sendPurchaseNotifications = createPurchaseNotificationHandler({
+  db,
+  messaging: getMessaging(),
+  logger,
 });
 const releaseReservations = createMemberRemovedHandler({db});
 const handleItemWrite = createItemWriteHandler({
@@ -201,6 +209,19 @@ exports.v2OnCreateMessage = onDocumentCreated(
 exports.onWritePurchase = onDocumentWritten(
   'groups/{groupId}/purchases/{purchaseId}',
   handlePurchaseWrite,
+);
+
+/**
+ * 【監視処理】
+ * 購入状況が変わった場合、本人以外の大人へプッシュ通知を送る.
+ * 送信の失敗で状況の反映を巻き込まないように、`onWritePurchase`とは分ける.
+ */
+exports.v2OnPurchaseStatusChanged = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/purchases/{purchaseId}',
+    retry: true,
+  },
+  sendPurchaseNotifications,
 );
 
 /**

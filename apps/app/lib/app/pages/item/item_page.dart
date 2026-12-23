@@ -85,7 +85,8 @@ class _SwipeableItemDetailView extends ConsumerWidget {
         ref.watch(searchItemsProvider(page: 1)).value?.totalCount ?? 0;
 
     return ItemDetailPager(
-      // 更新で並びが変わった場合は、対象の欲しい物に留まるように作り直す
+      // 更新で並びが変わった場合は対象の欲しい物に留まり、通知などで別の欲しい物を
+      // 開いた場合はそのページから表示し直すように作り直す
       key: ValueKey((initialItem.id, index)),
       itemCount: max(totalCount, index + 1),
       initialIndex: index,
