@@ -4,6 +4,7 @@ export 'src/item/entity/purchase.dart';
 export 'src/item/interface/item_repository.dart';
 export 'src/item/interface/purchase_repository.dart';
 export 'src/item/interface/url_metadata_service.dart';
+export 'src/item/normalize_item_url.dart';
 export 'src/item/value_object/item_order_key.dart';
 export 'src/item/value_object/items_cursor.dart';
 export 'src/item/value_object/items_order.dart';

@@ -5,6 +5,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/user/extension/user_mixin.dart';
 import 'package:packages_application/src/user/state/auth_user_provider.dart';
+import 'package:packages_core/util.dart';
 import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
@@ -16,6 +17,9 @@ part 'item_usecase.g.dart';
 
 /// 欲しいもの詳細ページのパスを生成するためのファンクション
 typedef GenerateItemDetailRoute = String Function(ItemId itemId);
+
+/// 重複の確認を打ち切る時間
+const duplicateCheckTimeout = Duration(seconds: 5);
 
 @Riverpod(keepAlive: true)
 ItemUsecase itemUsecase(Ref ref) => ItemUsecase(ref);
@@ -70,6 +74,41 @@ class ItemUsecase with RunUsecaseMixin {
           itemId: itemId,
           ageGroup: ageGroup,
         );
+  }
+
+  /// 同じURLで登録済みのほしい物
+  ///
+  /// 登録を妨げないため、確認できない場合は空を返す。
+  Future<List<Item>> findDuplicates(List<String> urls) async {
+    final normalized = urls.map(normalizeItemUrl).toSet()..remove('');
+    if (normalized.isEmpty) {
+      return const [];
+    }
+
+    Future<List<Item>> search() async {
+      final groupId = await ref.read(
+        currentGroupProvider.selectAsync((group) => group?.id),
+      );
+      final user = await ref.read(authUserProvider.future);
+      if (groupId == null || user == null) {
+        return const [];
+      }
+      return ref
+          .read(itemRepositoryProvider)
+          .findByNormalizedUrls(
+            groupId: groupId,
+            ageGroup: user.ageGroup,
+            urls: normalized,
+          );
+    }
+
+    try {
+      return await search().timeout(duplicateCheckTimeout);
+    } on Object catch (e) {
+      // 例外の内容は記録しない
+      logger.w('Duplicate check failed: ${e.runtimeType}');
+      return const [];
+    }
   }
 
   /// 欲しい物の追加

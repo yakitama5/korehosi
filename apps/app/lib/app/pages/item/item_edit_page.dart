@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/item/components/duplicate_item_dialog.dart';
 import 'package:flutter_app/app/pages/item/components/incoming_share_dialogs.dart';
 import 'package:flutter_app/app/pages/item/components/item_image_carousel_slider.dart';
 import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
@@ -227,8 +228,69 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
   final FormControl<DateTime> wishDateControl;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      SaveButton(onPressed: () => onSave(context, ref));
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 重複の確認を含めた保存の間は、押せないようにする
+    final saving = useState(false);
+    final guard = useRef(false);
+
+    return SaveButton(
+      onPressed: saving.value
+          ? null
+          : () async {
+              if (guard.value) {
+                return;
+              }
+              guard.value = saving.value = true;
+              try {
+                if (await _confirmDuplicate(context, ref) && context.mounted) {
+                  await onSave(context, ref);
+                }
+              } finally {
+                guard.value = false;
+                if (context.mounted) {
+                  saving.value = false;
+                }
+              }
+            },
+    );
+  }
+
+  /// 作成の場合は、同じURLのほしい物があれば確認する。保存に進むならtrue。
+  Future<bool> _confirmDuplicate(BuildContext context, WidgetRef ref) async {
+    final formModel = ReactiveItemFormModelForm.of(context)!;
+    if (ref.read(ItemDetailProviders.itemIdProvider) != null ||
+        formModel.form.invalid) {
+      // 入力の誤りは保存の処理で示す
+      return true;
+    }
+    final urls = ItemEditSubmission.fromForm(
+      form: formModel,
+      wishDate: wishDateControl.value,
+      urlThumbnails: urlThumbnails.value,
+    ).urls;
+    final duplicates = await ref
+        .read(itemUsecaseProvider)
+        .findDuplicates(urls);
+    if (!context.mounted) {
+      return false;
+    }
+    if (duplicates.isEmpty) {
+      return true;
+    }
+
+    switch (await showDuplicateItemDialog(context, items: duplicates)) {
+      case AddDuplicateItem():
+        return true;
+      case ShowDuplicateItem(:final itemId):
+        // 入力中のフォームを残して、上に開く
+        if (context.mounted) {
+          unawaited(ItemRouteData(itemId.value).push<void>(context));
+        }
+        return false;
+      case null:
+        return false;
+    }
+  }
 
   Future<void> onSave(BuildContext context, WidgetRef ref) async {
     await execute(

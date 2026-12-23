@@ -57,3 +57,11 @@ incomingShare:
     later: Continue later
     discard: Discard
     back: Back to editing
+duplicate:
+  title: An item with the same URL already exists
+  wanter: "Wanted by: ${name:String}"
+  unset: Not set
+  showDetail: View details
+  rest: "${count:int} more"
+  back: Back
+  add: Add anyway

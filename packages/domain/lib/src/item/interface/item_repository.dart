@@ -33,6 +33,14 @@ abstract class ItemRepository {
     required AgeGroup ageGroup,
   });
 
+  /// いずれかのURLが[urls]と一致するほしい物
+  /// [urls]は`normalizeItemUrl`した値。購入詳細と画像は読み込まない。
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
+  });
+
   /// ほしい物を追加
   /// ID項目は任意指定とし、指定されなかったら発番する
   Future<Item> add({

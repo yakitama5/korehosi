@@ -142,6 +142,9 @@ class _Translations$item$en extends Translations$item$ja {
   @override
   late final _Translations$item$incomingShare$en incomingShare =
       _Translations$item$incomingShare$en._(_root);
+  @override
+  late final _Translations$item$duplicate$en duplicate =
+      _Translations$item$duplicate$en._(_root);
 }
 
 // Path: settings
@@ -368,6 +371,31 @@ class _Translations$item$incomingShare$en
   @override
   late final _Translations$item$incomingShare$leave$en leave =
       _Translations$item$incomingShare$leave$en._(_root);
+}
+
+// Path: item.duplicate
+class _Translations$item$duplicate$en extends Translations$item$duplicate$ja {
+  _Translations$item$duplicate$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'An item with the same URL already exists';
+  @override
+  String wanter({required String name}) => 'Wanted by: ${name}';
+  @override
+  String get unset => 'Not set';
+  @override
+  String get showDetail => 'View details';
+  @override
+  String rest({required int count}) => '${count} more';
+  @override
+  String get back => 'Back';
+  @override
+  String get add => 'Add anyway';
 }
 
 // Path: settings.settingsPage
@@ -1019,6 +1047,15 @@ extension on TranslationsEn {
       'item.incomingShare.leave.later' => 'Continue later',
       'item.incomingShare.leave.discard' => 'Discard',
       'item.incomingShare.leave.back' => 'Back to editing',
+      'item.duplicate.title' => 'An item with the same URL already exists',
+      'item.duplicate.wanter' => ({
+        required String name,
+      }) => 'Wanted by: ${name}',
+      'item.duplicate.unset' => 'Not set',
+      'item.duplicate.showDetail' => 'View details',
+      'item.duplicate.rest' => ({required int count}) => '${count} more',
+      'item.duplicate.back' => 'Back',
+      'item.duplicate.add' => 'Add anyway',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

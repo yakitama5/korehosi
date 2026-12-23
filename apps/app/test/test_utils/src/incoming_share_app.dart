@@ -358,6 +358,34 @@ class FakeItemRepository implements ItemRepository {
   final added = <Map<Symbol, Object?>>[];
   bool failAdd = false;
 
+  /// 登録済みのほしい物
+  final saved = <Item>[];
+
+  /// 重複の確認を要求された回数
+  int duplicateChecks = 0;
+  Future<void> Function()? beforeDuplicateResult;
+
+  @override
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
+  }) async {
+    duplicateChecks++;
+    await beforeDuplicateResult?.call();
+    return [
+      for (final item in saved)
+        if (item.urls!.map(normalizeItemUrl).any(urls.contains)) item,
+    ];
+  }
+
+  @override
+  Future<Item?> fetchByGroupIdAndItemId({
+    required GroupId groupId,
+    required ItemId itemId,
+    required AgeGroup ageGroup,
+  }) async => saved.where((item) => item.id == itemId).firstOrNull;
+
   @override
   Future<PageInfo<Item>> searchItems({
     ItemsCursor? cursor,

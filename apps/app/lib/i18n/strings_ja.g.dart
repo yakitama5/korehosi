@@ -117,6 +117,8 @@ class Translations$item$ja {
       Translations$item$purchaseConflict$ja.internal(_root);
   late final Translations$item$incomingShare$ja incomingShare =
       Translations$item$incomingShare$ja.internal(_root);
+  late final Translations$item$duplicate$ja duplicate =
+      Translations$item$duplicate$ja.internal(_root);
 }
 
 // Path: settings
@@ -537,6 +539,36 @@ class Translations$item$incomingShare$ja {
       Translations$item$incomingShare$resume$ja.internal(_root);
   late final Translations$item$incomingShare$leave$ja leave =
       Translations$item$incomingShare$leave$ja.internal(_root);
+}
+
+// Path: item.duplicate
+class Translations$item$duplicate$ja {
+  Translations$item$duplicate$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '同じURLのほしいものがあります'
+  String get title => '同じURLのほしいものがあります';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanter({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: '未設定'
+  String get unset => '未設定';
+
+  /// ja: '詳細を見る'
+  String get showDetail => '詳細を見る';
+
+  /// ja: 'ほかに${count:int}件'
+  String rest({required int count}) => 'ほかに${count}件';
+
+  /// ja: '戻る'
+  String get back => '戻る';
+
+  /// ja: 'このまま追加'
+  String get add => 'このまま追加';
 }
 
 // Path: settings.settingsPage
@@ -1532,6 +1564,13 @@ extension on Translations {
       'item.incomingShare.leave.later' => 'あとで続ける',
       'item.incomingShare.leave.discard' => '破棄',
       'item.incomingShare.leave.back' => '編集に戻る',
+      'item.duplicate.title' => '同じURLのほしいものがあります',
+      'item.duplicate.wanter' => ({required String name}) => 'ほしい人: ${name}',
+      'item.duplicate.unset' => '未設定',
+      'item.duplicate.showDetail' => '詳細を見る',
+      'item.duplicate.rest' => ({required int count}) => 'ほかに${count}件',
+      'item.duplicate.back' => '戻る',
+      'item.duplicate.add' => 'このまま追加',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',

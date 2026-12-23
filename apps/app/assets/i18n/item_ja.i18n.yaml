@@ -110,3 +110,11 @@ incomingShare:
     later: あとで続ける
     discard: 破棄
     back: 編集に戻る
+duplicate:
+  title: 同じURLのほしいものがあります
+  wanter: "ほしい人: ${name:String}"
+  unset: 未設定
+  showDetail: 詳細を見る
+  rest: "ほかに${count:int}件"
+  back: 戻る
+  add: このまま追加

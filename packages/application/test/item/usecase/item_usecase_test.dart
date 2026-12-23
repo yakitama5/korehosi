@@ -157,6 +157,13 @@ class _FakeItemRepository implements ItemRepository {
   ItemId? deletedItemId;
 
   @override
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
+  }) async => const [];
+
+  @override
   Future<Item> add({
     required GroupId groupId,
     List<XFile>? uploadImages,
