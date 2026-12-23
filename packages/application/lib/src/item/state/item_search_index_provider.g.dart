@@ -81,7 +81,7 @@ final class ItemSearchIndexProvider
   }
 }
 
-String _$itemSearchIndexHash() => r'dabed22f6fd18f76f5a7274832412894375a007f';
+String _$itemSearchIndexHash() => r'b61df7d68835f88ccf137b07fe8855bd2a963647';
 
 /// 読み込み済の検索結果の中での欲しいものの位置。見つからない場合は`null`
 ///
