@@ -122,6 +122,7 @@ void main() {
           groupId: sourceGroup.id,
           ageGroup: AgeGroup.adult,
           query: const ItemsSearchQuery(
+            wanterName: 'Hanako',
             purchaseStatuses: [],
             itemsOrder: ItemsOrder(
               key: ItemOrderKey.createdAt,
@@ -131,6 +132,10 @@ void main() {
         );
 
     expect(repository.searchedPages, [1, 2]);
+    expect(
+      repository.searchedQueries.map((query) => query.wanterName),
+      ['Hanako', 'Hanako'],
+    );
     expect(result.map((item) => item.id.value), [
       for (var index = 0; index < 12; index++) 'item-$index',
     ]);
@@ -197,6 +202,7 @@ class _FakeItemRepository implements ItemRepository {
   GroupId? deletedGroupId;
   ItemId? deletedItemId;
   final searchedPages = <int>[];
+  final searchedQueries = <ItemsSearchQuery>[];
 
   @override
   Future<Item> add({
@@ -259,6 +265,7 @@ class _FakeItemRepository implements ItemRepository {
     required ItemsSearchQuery query,
   }) async {
     searchedPages.add(page);
+    searchedQueries.add(query);
     return searchResults[page] ?? const PageInfo(items: [], totalCount: 0);
   }
 

@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ItemsSearchQuery {
 
- double? get minimumWishRank; List<PurchaseStatus> get purchaseStatuses; ItemsOrder get itemsOrder;
+ double? get minimumWishRank;/// ほしい人の名前 (完全一致)
+ String? get wanterName;/// ほしい人が未設定のものだけに絞り込む
+ bool get onlyUnsetWanter; List<PurchaseStatus> get purchaseStatuses; ItemsOrder get itemsOrder;
 /// Create a copy of ItemsSearchQuery
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +29,20 @@ $ItemsSearchQueryCopyWith<ItemsSearchQuery> get copyWith => _$ItemsSearchQueryCo
 @override
 bool operator ==(Object other) {
   final _this = this as ItemsSearchQuery;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemsSearchQuery&&(identical(other.minimumWishRank, _this.minimumWishRank) || other.minimumWishRank == _this.minimumWishRank)&&const DeepCollectionEquality().equals(other.purchaseStatuses, _this.purchaseStatuses)&&(identical(other.itemsOrder, _this.itemsOrder) || other.itemsOrder == _this.itemsOrder));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemsSearchQuery&&(identical(other.minimumWishRank, _this.minimumWishRank) || other.minimumWishRank == _this.minimumWishRank)&&(identical(other.wanterName, _this.wanterName) || other.wanterName == _this.wanterName)&&(identical(other.onlyUnsetWanter, _this.onlyUnsetWanter) || other.onlyUnsetWanter == _this.onlyUnsetWanter)&&const DeepCollectionEquality().equals(other.purchaseStatuses, _this.purchaseStatuses)&&(identical(other.itemsOrder, _this.itemsOrder) || other.itemsOrder == _this.itemsOrder));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ItemsSearchQuery;
-  return Object.hash(runtimeType,_this.minimumWishRank,const DeepCollectionEquality().hash(_this.purchaseStatuses),_this.itemsOrder);
+  return Object.hash(runtimeType,_this.minimumWishRank,_this.wanterName,_this.onlyUnsetWanter,const DeepCollectionEquality().hash(_this.purchaseStatuses),_this.itemsOrder);
 }
 
 @override
 String toString() {
   final _this = this as ItemsSearchQuery;
-  return 'ItemsSearchQuery(minimumWishRank: ${_this.minimumWishRank}, purchaseStatuses: ${_this.purchaseStatuses}, itemsOrder: ${_this.itemsOrder})';
+  return 'ItemsSearchQuery(minimumWishRank: ${_this.minimumWishRank}, wanterName: ${_this.wanterName}, onlyUnsetWanter: ${_this.onlyUnsetWanter}, purchaseStatuses: ${_this.purchaseStatuses}, itemsOrder: ${_this.itemsOrder})';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $ItemsSearchQueryCopyWith<$Res>  {
   factory $ItemsSearchQueryCopyWith(ItemsSearchQuery value, $Res Function(ItemsSearchQuery) _then) = _$ItemsSearchQueryCopyWithImpl;
 @useResult
 $Res call({
- double? minimumWishRank, List<PurchaseStatus> purchaseStatuses, ItemsOrder itemsOrder
+ double? minimumWishRank, String? wanterName, bool onlyUnsetWanter, List<PurchaseStatus> purchaseStatuses, ItemsOrder itemsOrder
 });
 
 
@@ -68,10 +70,12 @@ class _$ItemsSearchQueryCopyWithImpl<$Res>
 
 /// Create a copy of ItemsSearchQuery
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? minimumWishRank = freezed,Object? purchaseStatuses = null,Object? itemsOrder = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? minimumWishRank = freezed,Object? wanterName = freezed,Object? onlyUnsetWanter = null,Object? purchaseStatuses = null,Object? itemsOrder = null,}) {
   return _then(ItemsSearchQuery(
 minimumWishRank: freezed == minimumWishRank ? _self.minimumWishRank : minimumWishRank // ignore: cast_nullable_to_non_nullable
-as double?,purchaseStatuses: null == purchaseStatuses ? _self.purchaseStatuses : purchaseStatuses // ignore: cast_nullable_to_non_nullable
+as double?,wanterName: freezed == wanterName ? _self.wanterName : wanterName // ignore: cast_nullable_to_non_nullable
+as String?,onlyUnsetWanter: null == onlyUnsetWanter ? _self.onlyUnsetWanter : onlyUnsetWanter // ignore: cast_nullable_to_non_nullable
+as bool,purchaseStatuses: null == purchaseStatuses ? _self.purchaseStatuses : purchaseStatuses // ignore: cast_nullable_to_non_nullable
 as List<PurchaseStatus>,itemsOrder: null == itemsOrder ? _self.itemsOrder : itemsOrder // ignore: cast_nullable_to_non_nullable
 as ItemsOrder,
   ));
@@ -167,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double? minimumWishRank,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double? minimumWishRank,  String? wanterName,  bool onlyUnsetWanter,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ItemsSearchQuery() when $default != null:
-return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);case _:
+return $default(_that.minimumWishRank,_that.wanterName,_that.onlyUnsetWanter,_that.purchaseStatuses,_that.itemsOrder);case _:
   return orElse();
 
 }
@@ -188,10 +192,10 @@ return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double? minimumWishRank,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double? minimumWishRank,  String? wanterName,  bool onlyUnsetWanter,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)  $default,) {final _that = this;
 switch (_that) {
 case _ItemsSearchQuery():
-return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);case _:
+return $default(_that.minimumWishRank,_that.wanterName,_that.onlyUnsetWanter,_that.purchaseStatuses,_that.itemsOrder);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +212,10 @@ return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double? minimumWishRank,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double? minimumWishRank,  String? wanterName,  bool onlyUnsetWanter,  List<PurchaseStatus> purchaseStatuses,  ItemsOrder itemsOrder)?  $default,) {final _that = this;
 switch (_that) {
 case _ItemsSearchQuery() when $default != null:
-return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);case _:
+return $default(_that.minimumWishRank,_that.wanterName,_that.onlyUnsetWanter,_that.purchaseStatuses,_that.itemsOrder);case _:
   return null;
 
 }
@@ -223,10 +227,14 @@ return $default(_that.minimumWishRank,_that.purchaseStatuses,_that.itemsOrder);c
 
 
 class _ItemsSearchQuery implements ItemsSearchQuery {
-  const _ItemsSearchQuery({this.minimumWishRank, required  List<PurchaseStatus> purchaseStatuses, required this.itemsOrder}): _purchaseStatuses = purchaseStatuses;
+  const _ItemsSearchQuery({this.minimumWishRank, this.wanterName, this.onlyUnsetWanter = false, required  List<PurchaseStatus> purchaseStatuses, required this.itemsOrder}): assert(wanterName == null || !onlyUnsetWanter, 'wanterName and onlyUnsetWanter are exclusive'),_purchaseStatuses = purchaseStatuses;
   
 
 @override final  double? minimumWishRank;
+/// ほしい人の名前 (完全一致)
+@override final  String? wanterName;
+/// ほしい人が未設定のものだけに絞り込む
+@override@JsonKey() final  bool onlyUnsetWanter;
  final  List<PurchaseStatus> _purchaseStatuses;
 @override List<PurchaseStatus> get purchaseStatuses {
   if (_purchaseStatuses is EqualUnmodifiableListView) return _purchaseStatuses;
@@ -246,18 +254,18 @@ _$ItemsSearchQueryCopyWith<_ItemsSearchQuery> get copyWith => __$ItemsSearchQuer
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItemsSearchQuery&&(identical(other.minimumWishRank, minimumWishRank) || other.minimumWishRank == minimumWishRank)&&const DeepCollectionEquality().equals(other.purchaseStatuses, _purchaseStatuses)&&(identical(other.itemsOrder, itemsOrder) || other.itemsOrder == itemsOrder));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItemsSearchQuery&&(identical(other.minimumWishRank, minimumWishRank) || other.minimumWishRank == minimumWishRank)&&(identical(other.wanterName, wanterName) || other.wanterName == wanterName)&&(identical(other.onlyUnsetWanter, onlyUnsetWanter) || other.onlyUnsetWanter == onlyUnsetWanter)&&const DeepCollectionEquality().equals(other.purchaseStatuses, _purchaseStatuses)&&(identical(other.itemsOrder, itemsOrder) || other.itemsOrder == itemsOrder));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,minimumWishRank,const DeepCollectionEquality().hash(_purchaseStatuses),itemsOrder);
+    return Object.hash(runtimeType,minimumWishRank,wanterName,onlyUnsetWanter,const DeepCollectionEquality().hash(_purchaseStatuses),itemsOrder);
 }
 
 @override
 String toString() {
-    return 'ItemsSearchQuery(minimumWishRank: $minimumWishRank, purchaseStatuses: $purchaseStatuses, itemsOrder: $itemsOrder)';
+    return 'ItemsSearchQuery(minimumWishRank: $minimumWishRank, wanterName: $wanterName, onlyUnsetWanter: $onlyUnsetWanter, purchaseStatuses: $purchaseStatuses, itemsOrder: $itemsOrder)';
 }
 
 
@@ -268,7 +276,7 @@ abstract mixin class _$ItemsSearchQueryCopyWith<$Res> implements $ItemsSearchQue
   factory _$ItemsSearchQueryCopyWith(_ItemsSearchQuery value, $Res Function(_ItemsSearchQuery) _then) = __$ItemsSearchQueryCopyWithImpl;
 @override @useResult
 $Res call({
- double? minimumWishRank, List<PurchaseStatus> purchaseStatuses, ItemsOrder itemsOrder
+ double? minimumWishRank, String? wanterName, bool onlyUnsetWanter, List<PurchaseStatus> purchaseStatuses, ItemsOrder itemsOrder
 });
 
 
@@ -285,10 +293,12 @@ class __$ItemsSearchQueryCopyWithImpl<$Res>
 
 /// Create a copy of ItemsSearchQuery
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? minimumWishRank = freezed,Object? purchaseStatuses = null,Object? itemsOrder = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? minimumWishRank = freezed,Object? wanterName = freezed,Object? onlyUnsetWanter = null,Object? purchaseStatuses = null,Object? itemsOrder = null,}) {
   return _then(_ItemsSearchQuery(
 minimumWishRank: freezed == minimumWishRank ? _self.minimumWishRank : minimumWishRank // ignore: cast_nullable_to_non_nullable
-as double?,purchaseStatuses: null == purchaseStatuses ? _self._purchaseStatuses : purchaseStatuses // ignore: cast_nullable_to_non_nullable
+as double?,wanterName: freezed == wanterName ? _self.wanterName : wanterName // ignore: cast_nullable_to_non_nullable
+as String?,onlyUnsetWanter: null == onlyUnsetWanter ? _self.onlyUnsetWanter : onlyUnsetWanter // ignore: cast_nullable_to_non_nullable
+as bool,purchaseStatuses: null == purchaseStatuses ? _self._purchaseStatuses : purchaseStatuses // ignore: cast_nullable_to_non_nullable
 as List<PurchaseStatus>,itemsOrder: null == itemsOrder ? _self.itemsOrder : itemsOrder // ignore: cast_nullable_to_non_nullable
 as ItemsOrder,
   ));

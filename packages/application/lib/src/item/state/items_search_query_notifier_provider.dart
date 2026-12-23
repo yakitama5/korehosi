@@ -35,4 +35,18 @@ class ItemsSearchQueryNotifier extends _$ItemsSearchQueryNotifier {
   void resetMinimumWishRank() {
     state = state.copyWith(minimumWishRank: null);
   }
+
+  /// 名前の一致で絞り込む
+  void changeWanterName(String wanterName) {
+    state = state.copyWith(wanterName: wanterName, onlyUnsetWanter: false);
+  }
+
+  /// ほしい人が未設定のものに絞り込む
+  void selectUnsetWanter() {
+    state = state.copyWith(wanterName: null, onlyUnsetWanter: true);
+  }
+
+  void resetWanter() {
+    state = state.copyWith(wanterName: null, onlyUnsetWanter: false);
+  }
 }

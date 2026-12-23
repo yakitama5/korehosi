@@ -40,25 +40,10 @@ class FirebaseItemRepository implements ItemRepository {
     final limit = page * pageSize;
     final offset = (page - 1) * pageSize;
 
-    // 明細の取得
-    final purchaseStatusField = switch (ageGroup) {
-      AgeGroup.child => 'childViewPurchaseStatus',
-      AgeGroup.adult => 'purchaseStatus',
-    };
-    var itemsQuery = ref
+    // 明細の取得と絞り込み
+    final itemsQuery = ref
         .read(itemCollectionRefProvider(groupId: groupId))
-        .where(
-          purchaseStatusField,
-          whereIn: query.purchaseStatuses.map((e) => e.name),
-        );
-
-    // 絞り込み
-    if (query.minimumWishRank != null) {
-      itemsQuery = itemsQuery.where(
-        'wishRank',
-        isGreaterThanOrEqualTo: query.minimumWishRank,
-      );
-    }
+        .where(itemsSearchFilter(ageGroup: ageGroup, query: query));
 
     // 全件数の取得
     final totalCount = await itemsQuery.count().get();
@@ -194,7 +179,7 @@ class FirebaseItemRepository implements ItemRepository {
       memo: memo,
       urls: urls,
       urlThumbnails: urlThumbnails,
-      wanterName: wanterName,
+      wanterName: normalizeWanterName(wanterName),
       wishSeason: wishSeason,
       wishDate: wishDate,
       purchaseStatus: PurchaseStatus.notPurchased,
@@ -259,7 +244,7 @@ class FirebaseItemRepository implements ItemRepository {
       memo: memo,
       urls: urls,
       urlThumbnails: urlThumbnails,
-      wanterName: wanterName,
+      wanterName: normalizeWanterName(wanterName),
       purchaseStatus: prevItem.data()!.purchaseStatus,
       childViewPurchaseStatus: prevItem.data()!.childViewPurchaseStatus,
       wishSeason: wishSeason,
@@ -306,6 +291,50 @@ class FirebaseItemRepository implements ItemRepository {
           [],
     );
   }
+}
+
+/// ほしい物の検索条件
+Filter itemsSearchFilter({
+  required AgeGroup ageGroup,
+  required ItemsSearchQuery query,
+}) {
+  final purchaseStatusField = switch (ageGroup) {
+    AgeGroup.child => 'childViewPurchaseStatus',
+    AgeGroup.adult => 'purchaseStatus',
+  };
+  final filters = [
+    Filter(
+      purchaseStatusField,
+      whereIn: query.purchaseStatuses.map((e) => e.name),
+    ),
+    if (query.minimumWishRank case final wishRank?)
+      Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
+    if (query.wanterName case final wanterName?)
+      Filter('wanterName', isEqualTo: wanterName),
+    // 入力後に消された名前は空文字で保存されている場合がある
+    if (query.onlyUnsetWanter)
+      Filter.or(
+        Filter('wanterName', isNull: true),
+        Filter('wanterName', isEqualTo: ''),
+      ),
+  ];
+
+  return switch (filters) {
+    [final filter] => filter,
+    [final first, final second] => Filter.and(first, second),
+    [final first, final second, final third] => Filter.and(
+      first,
+      second,
+      third,
+    ),
+    _ => throw StateError('Unexpected number of filters: ${filters.length}'),
+  };
+}
+
+/// 名前の完全一致で検索できるように、保存する「ほしい人」を整える
+String? normalizeWanterName(String? wanterName) {
+  final trimmed = wanterName?.trim();
+  return (trimmed?.isEmpty ?? true) ? null : trimmed;
 }
 
 int compareWishDates(
