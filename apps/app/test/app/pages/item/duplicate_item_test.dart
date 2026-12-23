@@ -104,7 +104,8 @@ void main() {
     expect(find.text('積み木'), findsOneWidget);
     expect(app.items.added, isEmpty);
     expect(app.shares.draft, isNotNull);
-    // 詳細の表示で始めたキャッシュの期限を進める
+    // 画面を閉じた時に始まる、詳細のキャッシュの期限を進める
+    await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 5));
   });
 
