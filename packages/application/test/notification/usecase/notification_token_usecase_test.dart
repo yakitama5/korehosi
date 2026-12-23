@@ -256,7 +256,7 @@ void main() {
   run('does not wait for a token that never comes', (device, now) async {
     device
       ..authenticate(_a)
-      ..tokenHangs = true;
+      ..tokenGate = Completer();
 
     final watch = now();
     await device.signOut();
@@ -266,6 +266,24 @@ void main() {
       now().difference(watch),
       lessThanOrEqualTo(notificationTokenTimeout),
     );
+  });
+
+  run('keeps the new registration when a late token arrives', (
+    device,
+    now,
+  ) async {
+    final gate = Completer<void>();
+    device
+      ..authenticate(_a)
+      ..tokenGate = gate;
+    await device.signOut();
+
+    device.tokenGate = null;
+    await device.signIn(_a);
+    gate.complete();
+    await pumpEventQueue();
+
+    expectSync(device.deliveredTokens(_a), {device.current});
   });
 
   run('waits at most the limit in total on sign-out', (device, now) async {
@@ -376,7 +394,7 @@ class _Device {
   bool failsToSignOut = false;
   bool tokenUnavailable = false;
   Duration tokenDelay = Duration.zero;
-  bool tokenHangs = false;
+  Completer<void>? tokenGate;
   Completer<void> _connected = Completer();
 
   int _count = 1;
@@ -455,9 +473,7 @@ class _Messaging implements MessagingService {
 
   @override
   Future<String?> getToken() async {
-    if (device.tokenHangs) {
-      await Completer<void>().future;
-    }
+    await device.tokenGate?.future;
     if (device.tokenDelay > Duration.zero) {
       await Future<void>.delayed(device.tokenDelay);
     }

@@ -70,6 +70,7 @@ class NotificationTokenUsecase {
   /// 失敗してもログアウトは妨げない。
   Future<void> unregister({required UserId? userId}) async {
     _abandonRetry();
+    final generation = _generation;
 
     Future<void> remove() async {
       // 途中でアプリが終了しても、後で無効にできるようにする
@@ -81,6 +82,10 @@ class NotificationTokenUsecase {
       final token =
           _session.fetchRegisteredToken(userId: userId) ??
           await ref.read(messagingServiceProvider).getToken();
+      // 時間切れの後に遅れて取得できた場合、再ログイン後の登録を消さない
+      if (generation != _generation) {
+        return;
+      }
       if (token != null) {
         await ref
             .read(notificationTokenRepositoryProvider)
