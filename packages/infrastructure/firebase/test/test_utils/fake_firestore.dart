@@ -1,0 +1,263 @@
+// SDKの型を差し替えて、クエリの条件を実際のデータで評価する
+// ignore_for_file: subtype_of_sealed_class, avoid_implementing_value_types
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// 保存した内容をメモリに持つFirestore
+///
+/// 変換 (`withConverter`) は本番の処理を通す。リポジトリのテストで使う
+/// 条件・並び順・集計だけに対応する。
+class FakeFirestore extends Fake implements FirebaseFirestore {
+  /// コレクションのパスごとの、IDと内容
+  final collections = <String, Map<String, Map<String, dynamic>>>{};
+
+  /// `FieldValue.serverTimestamp` として保存する日時
+  DateTime serverTime = DateTime(2026);
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String collectionPath) =>
+      _Collection(this, collectionPath, _raw, (value) => value);
+}
+
+typedef _Raw = Map<String, dynamic>;
+typedef _Entry = MapEntry<String, _Raw>;
+
+_Raw _raw(_Entry entry) => entry.value;
+
+class _Collection<T> extends _Query<T> implements CollectionReference<T> {
+  _Collection(super.database, super.path, super.read, this.write);
+
+  final _Raw Function(T value) write;
+
+  @override
+  DocumentReference<T> doc([String? path]) =>
+      _Document(this, path ?? 'generated');
+
+  @override
+  CollectionReference<R> withConverter<R extends Object?>({
+    required FromFirestore<R> fromFirestore,
+    required ToFirestore<R> toFirestore,
+  }) => _Collection(
+    database,
+    path,
+    (entry) => fromFirestore(_Snapshot(entry.key, entry, _raw), null),
+    (value) => toFirestore(value, null),
+  );
+}
+
+class _Document<T> extends Fake implements DocumentReference<T> {
+  _Document(this.parent, this.id);
+
+  @override
+  final _Collection<T> parent;
+
+  @override
+  final String id;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String collectionPath) =>
+      parent.database.collection('${parent.path}/$id/$collectionPath');
+
+  @override
+  Future<DocumentSnapshot<T>> get([GetOptions? options]) async {
+    final data = parent.documents[id];
+    return _Snapshot(id, data == null ? null : MapEntry(id, data), parent.read);
+  }
+
+  @override
+  Future<void> set(T data, [SetOptions? options]) async {
+    parent.database.collections.putIfAbsent(parent.path, () => {})[id] = {
+      for (final MapEntry(:key, :value) in parent.write(data).entries)
+        key: value is FieldValue
+            ? Timestamp.fromDate(parent.database.serverTime)
+            : value,
+    };
+  }
+}
+
+class _Query<T> extends Fake implements Query<T> {
+  _Query(
+    this.database,
+    this.path,
+    this.read, [
+    this.filters = const [],
+    this.orders = const [],
+    this.maxCount,
+  ]);
+
+  final FakeFirestore database;
+  final String path;
+  final T Function(_Entry entry) read;
+  final List<Map<String, Object?>> filters;
+  final List<(String, bool)> orders;
+  final int? maxCount;
+
+  Map<String, _Raw> get documents => database.collections[path] ?? {};
+
+  List<_Entry> get _matched {
+    final entries = [
+      for (final entry in documents.entries)
+        if (filters.every((filter) => _matches(entry, filter))) entry,
+    ];
+    if (orders.isNotEmpty) {
+      entries.sort((left, right) {
+        for (final (field, descending) in orders) {
+          final result = _compare(left.value[field], right.value[field]);
+          if (result != 0) {
+            return descending ? -result : result;
+          }
+        }
+        return 0;
+      });
+    }
+    return entries.take(maxCount ?? entries.length).toList();
+  }
+
+  @override
+  Query<T> where(
+    Object field, {
+    Object? isEqualTo,
+    Object? isNotEqualTo,
+    Object? isLessThan,
+    Object? isLessThanOrEqualTo,
+    Object? isGreaterThan,
+    Object? isGreaterThanOrEqualTo,
+    Object? arrayContains,
+    Iterable<Object?>? arrayContainsAny,
+    Iterable<Object?>? whereIn,
+    Iterable<Object?>? whereNotIn,
+    bool? isNull,
+  }) {
+    final filter = field is Filter
+        ? field
+        : Filter(
+            field,
+            isEqualTo: isEqualTo,
+            isNotEqualTo: isNotEqualTo,
+            isLessThan: isLessThan,
+            isLessThanOrEqualTo: isLessThanOrEqualTo,
+            isGreaterThan: isGreaterThan,
+            isGreaterThanOrEqualTo: isGreaterThanOrEqualTo,
+            arrayContains: arrayContains,
+            arrayContainsAny: arrayContainsAny,
+            whereIn: whereIn,
+            whereNotIn: whereNotIn,
+            isNull: isNull,
+          );
+    return _Query(
+      database,
+      path,
+      read,
+      [...filters, filter.toJson()],
+      orders,
+      maxCount,
+    );
+  }
+
+  @override
+  Query<T> orderBy(Object field, {bool descending = false}) => _Query(
+    database,
+    path,
+    read,
+    filters,
+    [...orders, (field as String, descending)],
+    maxCount,
+  );
+
+  @override
+  Query<T> limit(int limit) =>
+      _Query(database, path, read, filters, orders, limit);
+
+  @override
+  Future<QuerySnapshot<T>> get([GetOptions? options]) async => _QuerySnapshot([
+    for (final entry in _matched) _Snapshot(entry.key, entry, read),
+  ]);
+
+  @override
+  AggregateQuery count() => _Aggregate(_matched);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      invocation.memberName == #aggregate
+      ? _Aggregate(_matched)
+      : super.noSuchMethod(invocation);
+}
+
+bool _matches(_Entry entry, Map<String, Object?> filter) {
+  final op = filter['op'];
+  if (filter['queries'] case final List<Object?> queries) {
+    bool matches(Object? query) =>
+        _matches(entry, query! as Map<String, Object?>);
+    return op == 'AND' ? queries.every(matches) : queries.any(matches);
+  }
+
+  final field = filter['fieldPath'];
+  final expected = filter['value'];
+  // 項目がないドキュメントは、どの条件にも一致しない
+  if (field is FieldPath && !entry.value.containsKey(field.components.single)) {
+    return false;
+  }
+  final actual = field is FieldPath
+      ? entry.value[field.components.single]
+      : entry.key;
+  return switch (op) {
+    '==' => actual == expected,
+    '!=' => actual != null && actual != expected,
+    'in' => (expected! as Iterable<Object?>).contains(actual),
+    '>=' => actual != null && _compare(actual, expected) >= 0,
+    '<=' => actual != null && _compare(actual, expected) <= 0,
+    _ => throw UnsupportedError('$op'),
+  };
+}
+
+int _compare(Object? left, Object? right) =>
+    (left! as Comparable<Object?>).compareTo(right);
+
+class _Aggregate extends Fake implements AggregateQuery {
+  _Aggregate(this.entries);
+
+  final List<_Entry> entries;
+
+  @override
+  Future<AggregateQuerySnapshot> get({
+    AggregateSource source = AggregateSource.server,
+  }) async => _AggregateSnapshot(entries);
+}
+
+class _AggregateSnapshot extends Fake implements AggregateQuerySnapshot {
+  _AggregateSnapshot(this.entries);
+
+  final List<_Entry> entries;
+
+  @override
+  int get count => entries.length;
+
+  @override
+  double getSum(String field) => entries.fold(
+    0,
+    (total, entry) => total + ((entry.value[field] as num?) ?? 0),
+  );
+}
+
+class _QuerySnapshot<T> extends Fake implements QuerySnapshot<T> {
+  _QuerySnapshot(this.docs);
+
+  @override
+  final List<QueryDocumentSnapshot<T>> docs;
+}
+
+class _Snapshot<T> extends Fake implements QueryDocumentSnapshot<T> {
+  _Snapshot(this.id, this._entry, this._read);
+
+  @override
+  final String id;
+  final _Entry? _entry;
+  final T Function(_Entry entry) _read;
+
+  @override
+  bool get exists => _entry != null;
+
+  @override
+  T data() => _entry == null ? null as T : _read(_entry);
+}

@@ -278,7 +278,7 @@ class FirebaseItemRepository implements ItemRepository {
     final imageIds = images?.map((e) => e.id).toList() ?? List<ImageId>.empty();
     final joinImageIds = imageIds + uploadImageIds;
 
-    // Firestore用のモデルに変換
+    // Firestore用のモデルに変換 (登録日時は引き継ぐ)
     final docModel = FirestoreItemModel(
       id: itemId.value,
       name: name,
@@ -292,6 +292,7 @@ class FirebaseItemRepository implements ItemRepository {
       childViewPurchaseStatus: prevItem.data()!.childViewPurchaseStatus,
       wishSeason: wishSeason,
       wishDate: wishDate,
+      createdAt: prevItem.data()!.createdAt,
     );
 
     // 更新
