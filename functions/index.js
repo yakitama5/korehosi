@@ -3,6 +3,7 @@ const {getAuth} = require('firebase-admin/auth');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {getRemoteConfig} = require('firebase-admin/remote-config');
+const {getStorage} = require('firebase-admin/storage');
 const {
   setGlobalOptions,
 } = require('firebase-functions/v2');
@@ -38,11 +39,16 @@ const {
   createGroupDeletedHandler,
 } = require('./src/delete-group');
 const {createItemWriteHandler} = require('./src/item-write');
+const {createItemCountHandler} = require('./src/item-count');
 const {createPurchaseWriteHandler} = require('./src/purchase-write');
 const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
 const {
   createPurchaseNotificationHandler,
 } = require('./src/purchase-notifications');
+const {
+  createItemImagesHandler,
+  createUnusedImagesHandler,
+} = require('./src/unused-images');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
@@ -93,6 +99,14 @@ const releaseReservations = createMemberRemovedHandler({db});
 const handleItemWrite = createItemWriteHandler({
   db,
   updateSuggestion: updateWanterSuggestion,
+});
+const updateItemCount = createItemCountHandler({db});
+const reserveRemovedImages = createItemImagesHandler({db});
+const deleteUnusedImages = createUnusedImagesHandler({
+  db,
+  // バケットの設定は実行時にだけ読む。
+  getBucket: () => getStorage().bucket(),
+  logger,
 });
 const sendWishDateReminders = createWishReminderHandler({
   db,
@@ -227,6 +241,7 @@ exports.v2OnPurchaseStatusChanged = onDocumentWritten(
 /**
  * 【監視処理】
  * ほしいものが変更された場合にグループ内情報のサジェストへ反映させる.
+ * 旧アプリが書き戻した購入状況の訂正と、削除時の購入情報の削除も行う.
  */
 exports.onWriteItem = onDocumentWritten(
   'groups/{groupId}/items/{itemId}',
@@ -234,7 +249,45 @@ exports.onWriteItem = onDocumentWritten(
 );
 
 /**
- * FirestoreのitemsコレクションのpurchaseStatusフィールドを一括更新するスケジュール関数
+ * 【監視処理】
+ * ほしいものが登録・削除された場合にグループの登録数へ反映させる.
+ * 反映すると登録数の上限が効き始めるため、`onWriteItem`とは分けて配備する.
+ * 前提と順番は documents/release-1.2.0-deploy.md を参照.
+ */
+exports.v2OnItemCountChanged = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/items/{itemId}',
+    retry: true,
+  },
+  updateItemCount,
+);
+
+/**
+ * 【監視処理】
+ * ほしいものから外れた画像の削除を予約する.
+ */
+exports.v2OnItemImagesRemoved = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/items/{itemId}',
+    retry: true,
+  },
+  reserveRemovedImages,
+);
+
+/**
+ * 予約から7日が過ぎ、どのほしいものからも使われていない画像を削除する。
+ */
+exports.scheduledDeleteUnusedImages = onSchedule(
+  {
+    schedule: 'every day 03:00',
+    timeZone: tokyoTimeZone,
+    timeoutSeconds: 540,
+  },
+  deleteUnusedImages,
+);
+
+/**
+ * Firestoreのitemsコレクションの購入状況(子どもに見せてよい値)を一括更新するスケジュール関数
  * 毎日0時0分に実行されます。
  * * ⚠️ Cron式のタイムゾーンに注意してください。
  * FirebaseのデフォルトではUTCですが、デプロイ時にタイムゾーンを設定できます。

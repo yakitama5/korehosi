@@ -103,6 +103,9 @@ class _Translations$group$en extends Translations$group$ja {
   @override
   String get hoge => 'hoge';
   @override
+  late final _Translations$group$common$en common =
+      _Translations$group$common$en._(_root);
+  @override
   late final _Translations$group$shareLinkPage$en shareLinkPage =
       _Translations$group$shareLinkPage$en._(_root);
 }
@@ -182,6 +185,20 @@ class _Translations$user$en extends Translations$user$ja {
       _Translations$user$profilePage$en._(_root);
   @override
   String get hoge => 'hoge';
+}
+
+// Path: group.common
+class _Translations$group$common$en extends Translations$group$common$ja {
+  _Translations$group$common$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String groupNameTooLong({required int max}) =>
+      'Enter up to ${max} characters. Some emoji count as more than one.';
 }
 
 // Path: group.shareLinkPage
@@ -979,6 +996,9 @@ extension on TranslationsEn {
     return switch (path) {
       'analyze.hoge' => 'hoge',
       'group.hoge' => 'hoge',
+      'group.common.groupNameTooLong' => ({
+        required int max,
+      }) => 'Enter up to ${max} characters. Some emoji count as more than one.',
       'group.shareLinkPage.joinedGroupDialog.title' => 'Join group',
       'group.shareLinkPage.joinedGroupDialog.message' =>
         'You joined the group.',

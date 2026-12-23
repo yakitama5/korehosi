@@ -20,12 +20,16 @@ class FirestoreQueryCursor extends FirestoreItemsCursor {
   final DocumentSnapshot<FirestoreItemModel> last;
 }
 
-/// アプリで並べる場合は、最初に読んだ残りを引き継ぐ
+/// アプリで並べる・絞り込む場合は、最初に読んだ残りを引き継ぐ
 class FirestoreSortedCursor extends FirestoreItemsCursor {
   const FirestoreSortedCursor({
     required this.rest,
     required super.totalCount,
+    this.purchases,
   });
 
   final List<QueryDocumentSnapshot<FirestoreItemModel>> rest;
+
+  /// 絞り込みに使った購入情報。表示にも使う。絞り込んでいなければ null
+  final Map<ItemId, Purchase>? purchases;
 }

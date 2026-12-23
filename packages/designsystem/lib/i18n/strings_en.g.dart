@@ -421,7 +421,10 @@ class _Translations$designsystem$appUpdate$en
   late final _Translations$designsystem$appUpdate$forceUpdate$en forceUpdate =
       _Translations$designsystem$appUpdate$forceUpdate$en._(_root);
   @override
-  String get navigateStore => 'ストアを開く';
+  String get navigateStore => 'Open store';
+  @override
+  String get storeOpenFailed =>
+      'Couldn\'t open the store. Please update the app manually from the store.';
 }
 
 // Path: designsystem.validationError
@@ -531,7 +534,7 @@ class _Translations$designsystem$appUpdate$updatePossible$en
   // Translations
   @override
   String get message =>
-      '新しいバージョンが公開されています。 アップデートを行うと、新しい機能をご利用いただけます。 アップデートを行いますか？';
+      'A new version is available. Update to get the latest features. Would you like to update now?';
 }
 
 // Path: designsystem.appUpdate.forceUpdate
@@ -545,7 +548,8 @@ class _Translations$designsystem$appUpdate$forceUpdate$en
 
   // Translations
   @override
-  String get message => 'ご利用のバージョンは現在ご利用出来ません。 ストアから新しいバージョンをご利用下さい。';
+  String get message =>
+      'This version is no longer supported. Please update to the latest version from the store.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -603,11 +607,10 @@ extension on TranslationsEn {
       'designsystem.sendUrlErrorDialog.title' => 'エラー',
       'designsystem.sendUrlErrorDialog.message' =>
         'URLを開けませんでした。\n頻発する場合はお問い合わせ下さい。',
-      'designsystem.appUpdate.updatePossible.message' =>
-        '新しいバージョンが公開されています。 アップデートを行うと、新しい機能をご利用いただけます。 アップデートを行いますか？',
-      'designsystem.appUpdate.forceUpdate.message' =>
-        'ご利用のバージョンは現在ご利用出来ません。 ストアから新しいバージョンをご利用下さい。',
-      'designsystem.appUpdate.navigateStore' => 'ストアを開く',
+      'designsystem.appUpdate.updatePossible.message' => 'A new version is available. Update to get the latest features. Would you like to update now?',
+      'designsystem.appUpdate.forceUpdate.message' => 'This version is no longer supported. Please update to the latest version from the store.',
+      'designsystem.appUpdate.navigateStore' => 'Open store',
+      'designsystem.appUpdate.storeOpenFailed' => 'Couldn\'t open the store. Please update the app manually from the store.',
       'designsystem.validationError.required' => '必須項目を入力して下さい',
       'designsystem.validationError.url' => '正しいURL形式で入力して下さい',
       'designsystem.format.percent' => ({

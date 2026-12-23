@@ -25,15 +25,11 @@ class AnimatedSwitcherFab extends HookWidget {
     final expanded = useState(true);
 
     // スクロール状況を監視
-    controller.addListener(
-      () {
-        if (controller.offset > kToolbarHeight) {
-          expanded.value = false;
-        } else {
-          expanded.value = true;
-        }
-      },
-    );
+    useEffect(() {
+      void onScroll() => expanded.value = controller.offset <= kToolbarHeight;
+      controller.addListener(onScroll);
+      return () => controller.removeListener(onScroll);
+    }, [controller]);
 
     // HACK(yakitama5): Flutter公式でサポートされたらそちらに変更すること
     // https://github.com/flutter/flutter/issues/104393
@@ -43,6 +39,7 @@ class AnimatedSwitcherFab extends HookWidget {
             width: expandWidth,
             child: FloatingActionButton.extended(
               key: const ValueKey('extFavKey'),
+              heroTag: null,
               onPressed: onPressed,
               icon: icon,
               label: label,
@@ -53,6 +50,7 @@ class AnimatedSwitcherFab extends HookWidget {
             width: 56,
             child: FloatingActionButton(
               key: const ValueKey('favKey'),
+              heroTag: null,
               onPressed: onPressed,
               child: icon,
             ),

@@ -25,6 +25,8 @@
 | item 文書は生の `purchaseStatus` も持ち、**子の member に対する秘密は画面表示上の制御にとどまる** | `firestore_item_model.dart:22-23`、`firestore.rules:132` |
 | 予約（purchase 追加）は既存を確認せず `set` する | `firebase_purchase_repository.dart:83-90`（#134） |
 
+追記: 上の生の `purchaseStatus` の扱いは #187 で解消した (itemは子ども向けの値だけを持つ。`items` のRulesの反映は旧アプリがなくなった後)。
+
 ## 最小公開項目
 
 | 公開する | 公開しない |

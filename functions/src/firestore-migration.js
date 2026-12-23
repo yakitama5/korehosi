@@ -3,6 +3,7 @@ const {
   suggestionDocumentId,
 } = require('./name-suggestions');
 const {memberUids, releaseReservation} = require('./purchase-cleanup');
+const {syncAllPurchaseStatuses} = require('./purchase-status-sync');
 
 const INVALID_PURCHASE_PLAN = 'purchasePlan;';
 const VALID_PURCHASE_PLAN = 'purchasePlan';
@@ -145,8 +146,8 @@ async function releaseOrphanedReservations(db, dryRun) {
 
 /**
  * Fixes historical invalid statuses, rewrites suggestion documents to the
- * deterministic IDs used by current triggers and releases orphaned
- * reservations.
+ * deterministic IDs used by current triggers, releases orphaned reservations
+ * and removes the adult status from items.
  * @param {Firestore} db Firestore instance
  * @param {Object} options migration options
  * @return {Promise<Object>} operation counts
@@ -178,11 +179,18 @@ async function migrateFirestoreData(
 
   await sink.close();
   // Runs after the queued writes so that they cannot restore a released status.
+  const releasedReservations = await releaseOrphanedReservations(db, dryRun);
+  // Last, so that the statuses follow the purchases left above.
+  const statuses = await syncAllPurchaseStatuses({db, logger, dryRun});
   const summary = {
     ...sink.summary,
-    releasedReservations: await releaseOrphanedReservations(db, dryRun),
+    releasedReservations,
+    syncedStatuses: statuses.updated,
   };
   logger.log(`${dryRun ? 'DRY RUN' : 'APPLY'}: ${JSON.stringify(summary)}`);
+  if (statuses.failed > 0) {
+    throw new Error(`${statuses.failed} purchase status updates failed`);
+  }
   return summary;
 }
 

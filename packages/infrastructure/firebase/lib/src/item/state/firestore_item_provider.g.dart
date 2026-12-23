@@ -79,7 +79,7 @@ final class ItemCollectionRefProvider
   }
 }
 
-String _$itemCollectionRefHash() => r'0b9e812983963abf2c36429dd1bf4e9f9ba38ea0';
+String _$itemCollectionRefHash() => r'a03a397db0fbdb77be712b8a9e66403d613ad2fb';
 
 /// 欲しい物コレクションの参照
 

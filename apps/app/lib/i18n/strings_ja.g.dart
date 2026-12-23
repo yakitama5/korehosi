@@ -191,6 +191,10 @@ class Translations$group$common$ja {
   /// ja: 'グループ名'
   String get groupName => 'グループ名';
 
+  /// ja: '${max:int}文字以内で入力して下さい（絵文字は複数の文字として数える場合があります）'
+  String groupNameTooLong({required int max}) =>
+      '${max}文字以内で入力して下さい（絵文字は複数の文字として数える場合があります）';
+
   /// ja: 'グループから脱退'
   String get leaveGroup => 'グループから脱退';
 
@@ -1440,6 +1444,9 @@ extension on Translations {
       }) => '${month}月',
       'analyze.analyzePage.totalPrice' => '合計金額',
       'group.common.groupName' => 'グループ名',
+      'group.common.groupNameTooLong' => ({
+        required int max,
+      }) => '${max}文字以内で入力して下さい（絵文字は複数の文字として数える場合があります）',
       'group.common.leaveGroup' => 'グループから脱退',
       'group.common.leaveConfirmDialog.title' => '離脱の確認',
       'group.common.leaveConfirmDialog.message' => ({

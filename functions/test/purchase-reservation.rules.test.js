@@ -42,10 +42,11 @@ const purchaseOf = (uid, {surprise = true, price = null, memo = null} = {}) => (
   updatedAt: serverTimestamp(),
 });
 
-const statusesOf = (surprise) => ({
-  purchaseStatus: 'purchasePlan',
-  childViewPurchaseStatus: surprise ? 'notPurchased' : 'purchasePlan',
-});
+// Both fields hold the status children may see.
+const statusesOf = (surprise) => {
+  const status = surprise ? 'notPurchased' : 'purchasePlan';
+  return {purchaseStatus: status, childViewPurchaseStatus: status};
+};
 
 const released = {
   purchaseStatus: 'notPurchased',
@@ -235,6 +236,22 @@ describe('purchase reservation', () => {
     assert.equal(purchase.uid, parents[0]);
     assert.equal(purchase.memo, 'second');
     assertConsistent(item, purchase);
+  });
+
+  it('rejects the surprise written by previous apps', async () => {
+    const db = firestoreOf(parents[0]);
+
+    await assert.rejects(runTransaction(db, async (transaction) => {
+      transaction.set(purchaseRef(db), purchaseOf(parents[0]));
+      transaction.update(itemRef(db), {
+        purchaseStatus: 'purchasePlan',
+        childViewPurchaseStatus: 'notPurchased',
+      });
+    }), {code: 'permission-denied'});
+
+    const [item, purchase] = await read();
+    assert.equal(purchase, undefined);
+    assert.equal(item.purchaseStatus, 'notPurchased');
   });
 
   it('can be reserved again after a release', async () => {

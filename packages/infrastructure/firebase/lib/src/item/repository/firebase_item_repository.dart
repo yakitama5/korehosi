@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:infrastructure_firebase/src/common/converter/json_key.dart';
 import 'package:infrastructure_firebase/src/common/enum/firestore_columns.dart';
 import 'package:infrastructure_firebase/src/common/state/firebase_storage_provider.dart';
 import 'package:infrastructure_firebase/src/item/model/firestore_item_model.dart';
@@ -44,35 +45,42 @@ class FirebaseItemRepository implements ItemRepository {
     late final List<QueryDocumentSnapshot<FirestoreItemModel>> docs;
     late final int totalCount;
     FirestoreItemsCursor? nextCursor;
-    if (query.itemsOrder.key == ItemOrderKey.wishDate) {
-      // アプリで並べるため全件を読む。続きのページは読み直さない
-      final sortedDocs = switch (previous) {
-        FirestoreSortedCursor(:final rest) => rest,
-        _ =>
-          (await itemsQuery.get(_fromServer)).docs.toList()..sort(
-            (left, right) => compareWishDates(
-              left.data().wishDate,
-              right.data().wishDate,
-              descending: query.itemsOrder.sortOrder == SortOrder.desc,
-            ),
-          ),
+    // 絞り込みに使った購入情報。読み直すと、条件に合わない状況を表示し得る
+    Map<ItemId, Purchase>? filteredPurchases;
+    var orderedQuery = itemsQuery;
+    for (final (:field, :descending) in itemsOrderBy(query)) {
+      orderedQuery = orderedQuery.orderBy(field, descending: descending);
+    }
+    if (query.itemsOrder.key == ItemOrderKey.wishDate ||
+        needsPurchaseToFilter(ageGroup, query.purchaseStatuses)) {
+      // アプリで並べる・絞り込むため全件を読む。続きのページは読み直さない
+      final (allDocs, allPurchases) = switch (previous) {
+        FirestoreSortedCursor(:final rest, :final purchases) => (
+          rest,
+          purchases,
+        ),
+        _ => await _fetchAllItems(
+          orderedQuery,
+          groupId: groupId,
+          ageGroup: ageGroup,
+          query: query,
+        ),
       };
-      docs = sortedDocs.take(pageSize).toList();
-      totalCount = previous?.totalCount ?? sortedDocs.length;
-      if (sortedDocs.length > pageSize) {
+      filteredPurchases = allPurchases;
+      docs = allDocs.take(pageSize).toList();
+      totalCount = previous?.totalCount ?? allDocs.length;
+      if (allDocs.length > pageSize) {
         nextCursor = FirestoreSortedCursor(
-          rest: sortedDocs.sublist(pageSize),
+          rest: allDocs.sublist(pageSize),
           totalCount: totalCount,
+          purchases: allPurchases,
         );
       }
     } else {
       // 全件数の取得は最初のページだけにする
       totalCount =
           previous?.totalCount ?? (await itemsQuery.count().get()).count ?? 0;
-      var pageQuery = itemsQuery;
-      for (final (:field, :descending) in itemsOrderBy(query)) {
-        pageQuery = pageQuery.orderBy(field, descending: descending);
-      }
+      var pageQuery = orderedQuery;
       if (previous case FirestoreQueryCursor(:final last)) {
         pageQuery = pageQuery.startAfterDocument(last);
       }
@@ -85,14 +93,16 @@ class FirebaseItemRepository implements ItemRepository {
       }
     }
 
-    final purchases = await fetchPurchasesForViewer(
-      ageGroup: ageGroup,
-      itemIds: [for (final doc in docs) ItemId(doc.id)],
-      fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
-        groupId: groupId,
-        itemIds: itemIds,
-      ),
-    );
+    final purchases =
+        filteredPurchases ??
+        await fetchPurchasesForViewer(
+          ageGroup: ageGroup,
+          itemIds: [for (final doc in docs) ItemId(doc.id)],
+          fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+            groupId: groupId,
+            itemIds: itemIds,
+          ),
+        );
 
     final items = await Future.wait(
       docs.map((e) async {
@@ -100,16 +110,7 @@ class FirebaseItemRepository implements ItemRepository {
         final purchase = purchases[ItemId(e.id)];
 
         // 画像をURL化
-        final storage = ref.read(firebaseStorageProvider);
-        final images = await Future.wait<ItemImage>(
-          e.data().imagesPath?.map((path) async {
-                final id = ImageId(path);
-                final url = await storage.ref(path).getDownloadURL();
-
-                return ItemImage(id: id, url: url);
-              }).toList() ??
-              List.empty(),
-        );
+        final images = await fetchItemImages(e.data().imagesPath, _downloadUrl);
 
         return e.data().toDomainModel(
           purchase: purchase,
@@ -126,6 +127,47 @@ class FirebaseItemRepository implements ItemRepository {
       totalCount: totalCount,
       nextCursor: nextCursor,
     );
+  }
+
+  /// 全件を読み、クエリではできない並び替えと絞り込みをする
+  ///
+  /// 絞り込んだ場合は、判定に使った購入情報も返す
+  Future<
+    (List<QueryDocumentSnapshot<FirestoreItemModel>>, Map<ItemId, Purchase>?)
+  >
+  _fetchAllItems(
+    Query<FirestoreItemModel> itemsQuery, {
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required ItemsSearchQuery query,
+  }) async {
+    final docs = (await itemsQuery.get(_fromServer)).docs.toList();
+    if (query.itemsOrder.key == ItemOrderKey.wishDate) {
+      docs.sort(
+        (left, right) => compareWishDates(
+          left.data().wishDate,
+          right.data().wishDate,
+          descending: query.itemsOrder.sortOrder == SortOrder.desc,
+        ),
+      );
+    }
+    if (needsPurchaseToFilter(ageGroup, query.purchaseStatuses)) {
+      final purchases = await fetchPurchasesForViewer(
+        ageGroup: ageGroup,
+        itemIds: [for (final doc in docs) ItemId(doc.id)],
+        fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+          groupId: groupId,
+          itemIds: itemIds,
+        ),
+      );
+      docs.retainWhere(
+        (doc) => query.purchaseStatuses.contains(
+          purchases[ItemId(doc.id)].status(AgeGroup.adult),
+        ),
+      );
+      return (docs, purchases);
+    }
+    return (docs, null);
   }
 
   @override
@@ -152,16 +194,7 @@ class FirebaseItemRepository implements ItemRepository {
         : null;
 
     // 画像をURL化
-    final storage = ref.read(firebaseStorageProvider);
-    final images = await Future.wait<ItemImage>(
-      item.imagesPath?.map((path) async {
-            final id = ImageId(path);
-            final url = await storage.ref(path).getDownloadURL();
-
-            return ItemImage(id: id, url: url);
-          }).toList() ??
-          List.empty(),
-    );
+    final images = await fetchItemImages(item.imagesPath, _downloadUrl);
     return item.toDomainModel(
       purchaseStatus: ageGroup == AgeGroup.adult
           ? purchase.status(ageGroup)
@@ -182,14 +215,26 @@ class FirebaseItemRepository implements ItemRepository {
         .read(itemCollectionRefProvider(groupId: groupId))
         .get(_fromServer);
 
-    return [
+    final matched = [
       for (final doc in snapshot.docs)
-        if (hasNormalizedUrl(doc.data().urls, urls))
-          doc.data().toDomainModel(
-            purchaseStatus: ageGroup == AgeGroup.adult
-                ? doc.data().purchaseStatus
-                : doc.data().childViewPurchaseStatus,
-          ),
+        if (hasNormalizedUrl(doc.data().urls, urls)) doc,
+    ];
+    final purchases = await fetchPurchasesForViewer(
+      ageGroup: ageGroup,
+      itemIds: [for (final doc in matched) ItemId(doc.id)],
+      fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+        groupId: groupId,
+        itemIds: itemIds,
+      ),
+    );
+
+    return [
+      for (final doc in matched)
+        doc.data().toDomainModel(
+          purchaseStatus: ageGroup == AgeGroup.adult
+              ? purchases[ItemId(doc.id)].status(ageGroup)
+              : doc.data().childViewPurchaseStatus,
+        ),
     ];
   }
 
@@ -225,7 +270,6 @@ class FirebaseItemRepository implements ItemRepository {
       wanterName: normalizeWanterName(wanterName),
       wishSeason: wishSeason,
       wishDate: wishDate,
-      purchaseStatus: PurchaseStatus.notPurchased,
       childViewPurchaseStatus: PurchaseStatus.notPurchased,
     );
 
@@ -259,9 +303,10 @@ class FirebaseItemRepository implements ItemRepository {
     String? memo,
   }) async {
     // 更新前の内容を取得
-    final prevItem = await ref
-        .watch(itemDocumentRefProvider(groupId: groupId, itemId: itemId))
-        .get();
+    final docRef = ref.read(
+      itemDocumentRefProvider(groupId: groupId, itemId: itemId),
+    );
+    final prevItem = await docRef.get();
 
     if (!prevItem.exists) {
       throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
@@ -278,26 +323,28 @@ class FirebaseItemRepository implements ItemRepository {
     final imageIds = images?.map((e) => e.id).toList() ?? List<ImageId>.empty();
     final joinImageIds = imageIds + uploadImageIds;
 
-    // Firestore用のモデルに変換
-    final docModel = FirestoreItemModel(
-      id: itemId.value,
-      name: name,
-      wishRank: wishRank,
-      imagesPath: joinImageIds.map((e) => e.value).toList(),
-      memo: memo,
-      urls: urls,
-      urlThumbnails: urlThumbnails,
-      wanterName: normalizeWanterName(wanterName),
-      purchaseStatus: prevItem.data()!.purchaseStatus,
-      childViewPurchaseStatus: prevItem.data()!.childViewPurchaseStatus,
-      wishSeason: wishSeason,
-      wishDate: wishDate,
-    );
-
-    // 更新
-    return ref
-        .read(itemDocumentRefProvider(groupId: groupId, itemId: itemId))
-        .set(docModel);
+    // 編集した項目だけを書く。購入状況と登録日時は書かず、
+    // 編集中に入った他の人の予約を古い値で上書きしないようにする
+    try {
+      await docRef.update({
+        'imagesPath': joinImageIds.map((e) => e.value).toList(),
+        'name': name,
+        'wanterName': normalizeWanterName(wanterName),
+        'wishRank': wishRank,
+        'wishSeason': wishSeason,
+        'wishDate': timestampFromDateValue(wishDate),
+        'urls': urls,
+        'urlThumbnails': urlThumbnails,
+        'memo': memo,
+        FirestoreColumns.updatedAt.fieldName: FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      // 確認した後に削除された場合
+      if (e.code != 'not-found') {
+        rethrow;
+      }
+      throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
+    }
   }
 
   @override
@@ -319,6 +366,9 @@ class FirebaseItemRepository implements ItemRepository {
           .get()
           .then((snap) => snap.docs.map((doc) => doc.data().name).toList());
 
+  Future<String> _downloadUrl(String path) =>
+      ref.read(firebaseStorageProvider).ref(path).getDownloadURL();
+
   Future<List<ImageId>> _uploadItemImage(
     List<XFile>? uploadImages,
     GroupId groupId,
@@ -336,6 +386,26 @@ class FirebaseItemRepository implements ItemRepository {
   }
 }
 
+/// 画像をURL化する。Storageに無い画像は、一覧全体を失敗させずに飛ばす。
+Future<List<ItemImage>> fetchItemImages(
+  List<String>? paths,
+  Future<String> Function(String path) downloadUrl,
+) async {
+  final images = await Future.wait(
+    (paths ?? const <String>[]).map((path) async {
+      try {
+        return ItemImage(id: ImageId(path), url: await downloadUrl(path));
+      } on FirebaseException catch (e) {
+        if (e.code != 'object-not-found') {
+          rethrow;
+        }
+        return null;
+      }
+    }),
+  );
+  return images.nonNulls.toList();
+}
+
 /// 保存されたURLのいずれかが、正規化した[urls]に含まれるか
 bool hasNormalizedUrl(List<String>? saved, Set<String> urls) =>
     saved?.any((url) => urls.contains(normalizeItemUrl(url))) ?? false;
@@ -345,18 +415,17 @@ Filter itemsSearchFilter({
   required AgeGroup ageGroup,
   required ItemsSearchQuery query,
 }) {
-  final purchaseStatusField = switch (ageGroup) {
-    AgeGroup.child => 'childViewPurchaseStatus',
-    AgeGroup.adult => 'purchaseStatus',
-  };
   final filters = [
     Filter(
-      purchaseStatusField,
-      whereIn: query.purchaseStatuses.map((e) => e.name),
+      'childViewPurchaseStatus',
+      whereIn: childViewStatuses(
+        ageGroup,
+        query.purchaseStatuses,
+      ).map((e) => e.name),
     ),
     if (query.minimumWishRank case final wishRank?)
       Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
-    if (query.wanterName case final wanterName?) _wanterNameFilter(wanterName),
+    if (query.wanterName case final wanterName?) wanterNameFilter(wanterName),
     // 入力後に消された名前は空文字で保存されている場合がある
     if (query.onlyUnsetWanter)
       Filter.or(
@@ -377,22 +446,45 @@ Filter itemsSearchFilter({
   };
 }
 
+/// クエリの結果を、購入情報でさらに絞り込む必要があるか
+///
+/// 大人と子どもの状況が違うのはサプライズの予定 (大人は「購入予定」、子どもは
+/// 「未購入」) だけ。大人がその片方だけを選んだ場合は、クエリでは区別できない。
+bool needsPurchaseToFilter(AgeGroup ageGroup, List<PurchaseStatus> statuses) =>
+    ageGroup == AgeGroup.adult &&
+    statuses.contains(PurchaseStatus.notPurchased) !=
+        statuses.contains(PurchaseStatus.purchasePlan);
+
+/// クエリで指定する、子どもに見せる状況
+///
+/// 購入情報で絞り込む場合は、サプライズの予定を含むように「未購入」も読む
+List<PurchaseStatus> childViewStatuses(
+  AgeGroup ageGroup,
+  List<PurchaseStatus> statuses,
+) => needsPurchaseToFilter(ageGroup, statuses)
+    ? {...statuses, PurchaseStatus.notPurchased}.toList()
+    : statuses;
+
 /// ほしい人の名前が一致する条件
 ///
-/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
-/// どちらで保存されていても一致させる。
 /// 状況(最大3)との組み合わせは最大9通りで、`in` の上限(30)に収まる。
-Filter _wanterNameFilter(String wanterName) {
-  final variants = {
-    wanterName,
-    wanterName.replaceAll('　', ' '),
-    wanterName.replaceAll(' ', '　'),
-  }.toList();
+Filter wanterNameFilter(String wanterName) {
+  final variants = nameVariants(wanterName);
 
   return variants.length == 1
       ? Filter('wanterName', isEqualTo: wanterName)
       : Filter('wanterName', whereIn: variants);
 }
+
+/// 一致とみなす名前の候補
+///
+/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
+/// どちらで保存されていても一致させる。
+List<String> nameVariants(String name) => {
+  name,
+  name.replaceAll('　', ' '),
+  name.replaceAll(' ', '　'),
+}.toList();
 
 /// クエリで並べる場合の順序
 ///

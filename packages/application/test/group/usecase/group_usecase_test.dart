@@ -120,9 +120,14 @@ void main() {
       [leavingGroupId, nextGroupId],
       nextGroupId,
     ),
-    ('falls back from a removed group', leavingGroupId, [
+    (
+      'falls back from a removed group',
+      leavingGroupId,
+      [
+        nextGroupId,
+      ],
       nextGroupId,
-    ], nextGroupId),
+    ),
     ('has nothing to fall back to', leavingGroupId, [], null),
   ];
   for (final (name, saved, joined, expected) in currentCases) {
@@ -352,14 +357,25 @@ class _FakeUserSessionRepository implements UserSessionRepository {
   ViewLayout? fetchItemsPageViewLayout() => throw UnimplementedError();
 
   @override
-  DateTime? fetchTokenTimestamp({required UserId userId}) =>
+  String? fetchRegisteredToken({required UserId userId}) =>
       throw UnimplementedError();
 
   @override
-  Future<void> removeTokenTimestamp({
+  DateTime? fetchTokenTimestamp({
     required UserId userId,
-    required DateTime dateTime,
+    required String token,
   }) => throw UnimplementedError();
+
+  @override
+  bool fetchTokenReleasePending() => throw UnimplementedError();
+
+  @override
+  Future<void> removeTokenTimestamp({required UserId userId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> updateTokenReleasePending({required bool pending}) =>
+      throw UnimplementedError();
 
   @override
   Future<void> updateItemsPageViewLayout({required ViewLayout viewLayout}) =>
@@ -368,6 +384,7 @@ class _FakeUserSessionRepository implements UserSessionRepository {
   @override
   Future<void> updateTokenTimestamp({
     required UserId userId,
+    required String token,
     required DateTime dateTime,
   }) => throw UnimplementedError();
 }

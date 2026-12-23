@@ -1,5 +1,6 @@
 common:
   groupName: グループ名
+  groupNameTooLong: ${max:int}文字以内で入力して下さい（絵文字は複数の文字として数える場合があります）
   leaveGroup: グループから脱退
   leaveConfirmDialog:
     title: 離脱の確認

@@ -6,11 +6,11 @@ import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/common/state/app_build_config_provider.dart';
 import 'package:packages_application/src/group/state/current_group_id_provider.dart';
 import 'package:packages_application/src/group/state/group_provider.dart';
+import 'package:packages_application/src/notification/usecase/notification_token_usecase.dart';
 import 'package:packages_application/src/share/state/incoming_shares_provider.dart';
 import 'package:packages_application/src/user/state/auth_status_provider.dart';
 import 'package:packages_application/src/user/state/auth_user_provider.dart';
 import 'package:packages_application/src/user/state/group_join_users_provider.dart';
-import 'package:packages_application/src/user/state/token_timestamp_provider.dart';
 import 'package:packages_application/src/user/state/user_provider.dart';
 import 'package:packages_core/util.dart';
 import 'package:packages_domain/common.dart';
@@ -129,11 +129,22 @@ class UserUsecase with RunUsecaseMixin {
     await execute(
       ref,
       action: () async {
+        // 認証が切れるとトークンを削除できないため、先に登録を解除する
+        final userId = ref.read(authStatusProvider).value?.userId;
+        final notificationToken = ref.read(notificationTokenUsecaseProvider);
+        await notificationToken.unregister(userId: userId);
+
         // サインアウト
-        await ref.read(userRepositoryProvider).signOut();
+        try {
+          await ref.read(userRepositoryProvider).signOut();
+        } on Object {
+          // ログインしたままになるため、解除した登録を戻す。待たずに元の例外を返す
+          unawaited(notificationToken.retryRelease());
+          rethrow;
+        }
 
         // 認証状態の変更後の処理を行う
-        await _onSignedOut();
+        await _onSignedOut(userId);
       },
     );
   }
@@ -155,7 +166,7 @@ class UserUsecase with RunUsecaseMixin {
         await ref.read(userRepositoryProvider).delete(userId: userId);
 
         // 認証状態の変更後の処理を行う
-        await _onSignedOut();
+        await _onSignedOut(userId);
       },
     );
   }
@@ -203,7 +214,10 @@ class UserUsecase with RunUsecaseMixin {
 
   /// サインアウト後の処理
   /// 退会の際も含める
-  Future<void> _onSignedOut() async {
+  Future<void> _onSignedOut(UserId? userId) async {
+    // 前のユーザー宛の通知が、この端末に届かないようにする
+    await ref.read(notificationTokenUsecaseProvider).release(userId: userId);
+
     // 共有された内容は、後続の処理が失敗しても残さない
     await _clearIncomingShares();
 
@@ -273,36 +287,9 @@ class UserUsecase with RunUsecaseMixin {
     unawaited(ref.read(messagingServiceProvider).requestPermission());
 
     // トークンのリフレッシュ
-    await refreshFCMToken(user.userId);
-  }
-
-  /// トークンのリフレッシュ
-  Future<void> refreshFCMToken(UserId userId) async {
-    // トークンを取得する
-    final token = await ref.read(messagingServiceProvider).getToken();
-    if (token == null) {
-      return;
-    }
-
-    // 前回取得から30日経過している場合のみ処理する
-    final tokenTimestamp = await ref.read(
-      tokenTimestampProvider(token: token).future,
-    );
-    final now = DateTime.now();
-    if (tokenTimestamp != null &&
-        now.add(const Duration(days: -30)).isBefore(tokenTimestamp)) {
-      return;
-    }
-
-    // トークンが存在しなければ追加、存在すればタイムスタンプを更新する
     await ref
-        .read(notificationTokenRepositoryProvider)
-        .set(userId: userId, token: token);
-
-    // ローカル上にタイムスタンプを設定
-    await ref
-        .read(userSessionRepositoryProvider)
-        .updateTokenTimestamp(userId: userId, dateTime: now);
+        .read(notificationTokenUsecaseProvider)
+        .register(userId: user.userId);
   }
 
   Future<void> updateWishReminderSettings(

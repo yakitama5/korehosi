@@ -1,5 +1,8 @@
 const assert = require('node:assert/strict');
-const {createDailyStatusHandler} = require('../src/purchase-status-sync');
+const {
+  createDailyStatusHandler,
+  syncPurchaseStatus,
+} = require('../src/purchase-status-sync');
 
 const itemDoc = (id) => ({
   ref: {
@@ -72,5 +75,52 @@ describe('daily purchase status', () => {
       'groups/g1/items/planned',
     ]);
     assert.equal(errors.length, 1);
+  });
+
+  const stored = (status) => ({
+    purchaseStatus: status,
+    childViewPurchaseStatus: status,
+  });
+  const cases = [
+    ['a surprise plan', {surprise: true}, 'notPurchased'],
+    ['a plan', {surprise: false}, 'purchasePlan'],
+    ['a sent surprise', {surprise: true, sentAt: new Date()}, 'purchased'],
+    ['a sent item', {surprise: false, sentAt: new Date()}, 'purchased'],
+    ['no purchase', undefined, 'notPurchased'],
+  ];
+
+  for (const [name, purchase, status] of cases) {
+    it(`stores only the status for children: ${name}`, async () => {
+      const {updates} = await run({
+        listed: ['gift'],
+        documents: {
+          // 旧アプリや以前の版が残した値
+          'groups/g1/items/gift': {
+            purchaseStatus: 'old',
+            childViewPurchaseStatus: status,
+          },
+          'groups/g1/purchases/gift': purchase,
+        },
+      });
+
+      assert.deepEqual(updates, [['groups/g1/items/gift', stored(status)]]);
+    });
+  }
+
+  it('does not write with dryRun', async () => {
+    const db = {
+      doc: (path) => path,
+      runTransaction: (action) => action({
+        get: async (path) => ({
+          exists: true,
+          data: () => path.includes('/items/') ?
+            stored('notPurchased') : {surprise: false},
+        }),
+        update: assert.fail,
+      }),
+    };
+
+    assert.equal(await syncPurchaseStatus(
+      {db, groupId: 'g1', itemId: 'gift', dryRun: true}), true);
   });
 });

@@ -10,14 +10,15 @@ class AppLifecycleBuilder extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final appLifecycle = useState(AppLifecycleState.detached);
-    useRef(
-      AppLifecycleListener(
+    useEffect(() {
+      final listener = AppLifecycleListener(
         onStateChange: (state) {
           logger.d(state.name);
           appLifecycle.value = state;
         },
-      ),
-    );
+      );
+      return listener.dispose;
+    }, const []);
 
     if (builder == null) {
       return const SizedBox.shrink();

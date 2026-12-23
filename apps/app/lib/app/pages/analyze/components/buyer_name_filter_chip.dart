@@ -4,8 +4,10 @@ import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/analyze.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/user.dart';
 
 /// 購入者名の`FilterChip`
 class BuyerNameFilterChip extends HookConsumerWidget {
@@ -16,12 +18,18 @@ class BuyerNameFilterChip extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 購入者名の履歴は大人だけが読めるため、子どもには出さない
+    final ageGroup = ref.watch(authUserProvider).value?.ageGroup;
+    if (ageGroup != AgeGroup.adult) {
+      return const SizedBox.shrink();
+    }
+
     final defaultTitle = i18n.item.common.buyerName;
 
     final query = ref.watch(itemAnalyzeQueryProvider);
     final selected = query.buyerName != null;
 
-    return LeadingIconInputChip(
+    final chip = LeadingIconInputChip(
       label: Text(
         query.buyerName ?? defaultTitle,
         overflow: TextOverflow.ellipsis,
@@ -63,5 +71,8 @@ class BuyerNameFilterChip extends HookConsumerWidget {
         }
       },
     );
+
+    // 隠す時に余白が残らないように、隣との間隔はここで持つ
+    return Padding(padding: const EdgeInsets.only(right: 8), child: chip);
   }
 }

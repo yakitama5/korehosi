@@ -46,7 +46,7 @@ jobs:
           cache: true
 
       - name: Cider のインストール
-        run: dart pub global activate cider
+        run: dart pub global activate cider 0.2.10
 
       - name: バージョンのバンプ
         id: bump

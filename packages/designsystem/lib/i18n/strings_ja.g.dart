@@ -436,6 +436,9 @@ class Translations$designsystem$appUpdate$ja {
 
   /// ja: 'ストアを開く'
   String get navigateStore => 'ストアを開く';
+
+  /// ja: 'ストアを開けませんでした。お手数ですが、ストアから手動で更新してください。'
+  String get storeOpenFailed => 'ストアを開けませんでした。お手数ですが、ストアから手動で更新してください。';
 }
 
 // Path: designsystem.validationError
@@ -631,6 +634,8 @@ extension on Translations {
       'designsystem.appUpdate.forceUpdate.message' =>
         'ご利用のバージョンは現在ご利用出来ません。 ストアから新しいバージョンをご利用下さい。',
       'designsystem.appUpdate.navigateStore' => 'ストアを開く',
+      'designsystem.appUpdate.storeOpenFailed' =>
+        'ストアを開けませんでした。お手数ですが、ストアから手動で更新してください。',
       'designsystem.validationError.required' => '必須項目を入力して下さい',
       'designsystem.validationError.url' => '正しいURL形式で入力して下さい',
       'designsystem.format.percent' => ({

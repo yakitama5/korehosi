@@ -1,5 +1,6 @@
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/group/components/group_name_text_field.dart';
 import 'package:flutter_app/app/pages/group/components/not_group_view.dart';
 import 'package:flutter_app/app/pages/item/components/list_loader_view.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
@@ -87,6 +88,7 @@ class _Fab extends HookConsumerWidget with PresentationMixin {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return FloatingActionButton.extended(
+      heroTag: null,
       label: Text(i18n.group.groupsPage.createGroup),
       icon: const Icon(Icons.add),
       onPressed: () => onAdd(context, ref),
@@ -100,18 +102,7 @@ class _Fab extends HookConsumerWidget with PresentationMixin {
       context: context,
       title: i18n.group.common.groupName,
       textFields: [
-        DialogTextField(
-          hintText: i18n.group.common.groupName,
-          maxLength: 40,
-          validator: (value) {
-            // 必須チェック
-            if (value?.isNotEmpty != true) {
-              return commonI18n.designsystem.validationError.required;
-            }
-
-            return null;
-          },
-        ),
+        groupNameTextField(),
       ],
       okLabel: commonI18n.common.save,
     );

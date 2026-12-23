@@ -16,6 +16,9 @@ abstract class NotificationTokenRepository {
   /// トークンを設定
   Future<void> set({required UserId userId, required String token});
 
+  /// トークンを削除
+  Future<void> remove({required UserId userId, required String token});
+
   Stream<WishReminderSettings> watchWishReminderSettings({
     required UserId userId,
   });

@@ -24,6 +24,9 @@ CollectionReference<FirestoreItemModel> itemCollectionRef(
         toFirestore: (value, options) => {
           ...value.toJson(),
 
+          // 旧アプリが必須とする項目。子どもも読めるため、大人の状況は入れない
+          'purchaseStatus': value.childViewPurchaseStatus.name,
+
           // 日付項目は自動更新
           FirestoreColumns.updatedAt.fieldName: FieldValue.serverTimestamp(),
           if (value.createdAt == null)

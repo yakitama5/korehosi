@@ -37,10 +37,10 @@ Firestoreのドキュメント構造は下記の通り
 | Field     | Type          | Description                  | Sample              |
 | --------- | ------------- | ---------------------------- | ------------------- |
 | id        | string        | サロゲートキー(UUID)         | XXXX (UUID)         |
-| name      | string        | グループ名                   | サンプルグループ    |
+| name      | string        | グループ名(1〜40文字)        | サンプルグループ    |
 | ownerUid  | string        | グループを作成したユーザーID | YYYY                |
 | joinUids  | array<string> | 参加中のユーザーID配列       | XXXX, YYYY          |
-| itemCount | number        | 登録された欲しい物の数       | 10                  |
+| itemCount | number?       | 登録された欲しい物の数。`v2OnItemCountChanged` が実数を数えて反映する | 10                  |
 | premium   | boolean       | プレミアムグループフラグ     | true                |
 | createdAt | Timestamp     | 作成日時                     | 1987-12-01 00:00:00 |
 | updatedAt | Timestamp     | 更新日時                     | 1987-12-01 00:00:00 |
@@ -67,12 +67,18 @@ Firestoreのドキュメント構造は下記の通り
 | memo       | string?        | メモ                 | おばあちゃんに買ってほしい |
 | createdAt  | Timestamp      | 作成日時             | 1987-12-01 00:00:00        |
 | updatedAt  | Timestamp      | 更新日時             | 1987-12-01 00:00:00        |
+| childViewPurchaseStatus | string | 子どもに見せてよい購入状況 | notPurchased |
+| purchaseStatus | string     | 旧アプリ用。`childViewPurchaseStatus` と常に同じ値 | notPurchased |
+
+子どもも読めるため、`items`には大人用の購入状況を保存しない。大人の状況は`purchases`から求める。
 
 ### groups/{groupId}/_ditems/{itemId}
 
 削除した欲しい物情報を保持するコレクション
 
 `items`コレクションと**SameID構造**で、構成も完全に一致するため割愛
+
+以前の購入状況が残っている可能性があるため、大人だけが読める。
 
 ### groups/{groupId}/purchases/{purchaseId}
 
@@ -81,6 +87,8 @@ Firestoreのドキュメント構造は下記の通り
 `items`コレクションとSameID構造とする
 
 購入状況は、ドキュメントなしが未購入、`sentAt`ありが購入済、それ以外が購入予定
+
+ほしい人は保存しない。ふりかえりの「ほしい人」の絞り込みは、`items`の`wanterName`で商品を選び、同じIDの購入情報を集計する
 
 | Field     | Type       | Description                                | Sample              |
 | --------- | ---------- | ------------------------------------------ | ------------------- |
@@ -100,6 +108,11 @@ Firestoreのドキュメント構造は下記の通り
 欲しい物の購入情報を保持するコレクション
 
 `purchases`コレクションと**SameID構造**で、構成も完全に一致するため割愛
+
+### groups/{groupId}/wanterNames/{nameId}, buyerNames/{nameId}
+
+入力された人名の候補。Functionsだけが書き込む。
+`buyerNames`は、サプライズの予約で増えた名前から子どもが気づけるため、大人だけが読める。
 
 ### groups/{groupId}/participants/{userId}
 
@@ -135,6 +148,8 @@ Firestoreのドキュメント構造は下記の通り
 
 プッシュ通知用のFCMトークンを保持するコレクション
 
+ログアウト時に、アプリがその端末のドキュメントだけを削除し、端末のトークンも無効にする。通信できない場合は、次の起動時か前面復帰時にトークンを無効にする。残ったドキュメントは、次の通知の送信時にFunctionsが削除する。
+
 | Field     | Type      | Description | Sample              |
 | --------- | --------- | ----------- | ------------------- |
 | token     | string    | FCMトークン | XXXX                |
@@ -154,3 +169,13 @@ Firestoreのドキュメント構造は下記の通り
 | target    | string    |                      |                     |
 | createdAt | Timestamp | 作成日時             | 1987-12-01 00:00:00 |
 | updatedAt | Timestamp | 更新日時             | 1987-12-01 00:00:00 |
+
+### _imageDeletionJobs/{sha256(path)}
+
+使われなくなった商品画像の削除の予約。Functionsと補正スクリプトだけが読み書きする(クライアントは不可)。
+予約から7日後以降の定期処理で、どのほしい物も参照していなければ画像を削除し、予約も消す。
+
+| Field       | Type      | Description       | Sample                    |
+| ----------- | --------- | ----------------- | ------------------------- |
+| path        | string    | Storageの画像パス | group/XXXX/item/YYYY/ZZZZ |
+| requestedAt | Timestamp | 予約日時          | 1987-12-01 00:00:00       |

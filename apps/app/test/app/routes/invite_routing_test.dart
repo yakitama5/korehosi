@@ -269,6 +269,26 @@ void main() {
     expect(app.location, '/items');
   });
 
+  testWidgets('moves to the items after joining', (tester) async {
+    final app = await _App.start(tester, signedIn: true, registered: true);
+    app.repository.results['invite-a'] = Future.syncValue(null);
+    await app.open(_invite);
+    expect(app.location, '/settings/groups');
+
+    app.container.read(goRouterProvider).go('/items');
+    await app.settle();
+
+    expect(app.location, '/items');
+    expect(tester.takeException(), isNull);
+
+    // 両方の追加ボタンが組み立てられた状態で、画面全体が切り替わる
+    app.repository.results['invite-b'] = Future.syncValue(null);
+    await app.open('/share_link/invite-b');
+
+    expect(app.location, '/settings/groups');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('processes a link while it is shown only once', (tester) async {
     final app = await _App.start(
       tester,

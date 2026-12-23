@@ -33,11 +33,25 @@ service cloud.firestore {
         ).data.ageGroup == 'adult';
     }
 
+    // Previous apps require `purchaseStatus`, but children can read items.
+    // It must never differ from the status shown to children.
+    function hidesSurprise() {
+      let after = request.resource.data;
+      return after.get('purchaseStatus', null)
+        == after.get('childViewPurchaseStatus', null);
+    }
+
     // The limit matches userConfig.maxNameLength in the app. string.size()
     // counts an emoji as two, so count code points with a regular expression.
     function isValidUserName(name) {
       return name == null
         || (name is string && name.matches('^[\\s\\S]{0,30}$'));
+    }
+
+    // The limit matches groupConfig.maxNameLength in the app. Code points are
+    // counted for the same reason as in isValidUserName().
+    function isValidGroupName(name) {
+      return name is string && name.matches('^[\\s\\S]{1,40}$');
     }
 
     // Onboarding creates the user and their first group in one transaction.
@@ -100,11 +114,13 @@ service cloud.firestore {
     }
 
     function isAllowedGroupNameUpdate() {
-      return request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 30;
+      let affectedKeys =
+        request.resource.data.diff(resource.data).affectedKeys();
+      // The app rewrites the same name after a purchase, so an unchanged name
+      // is not re-validated.
+      return affectedKeys.hasOnly(['name', 'updatedAt'])
+        && (!affectedKeys.hasAny(['name'])
+          || isValidGroupName(request.resource.data.name));
     }
 
     function isAllowedSelfLeave() {
@@ -167,10 +183,13 @@ service cloud.firestore {
     match /groups/{groupId} {
       allow create: if isSignedIn()
         && request.resource.data.id == groupId
+        && isValidGroupName(request.resource.data.name)
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.joinUids == [request.auth.uid]
         // Premium is granted by trusted code only.
         && request.resource.data.premium == false
+        // The number of items is counted by trusted code only.
+        && request.resource.data.get('itemCount', null) in [null, 0]
         // A deleted ID must not be reused while its subcollections remain.
         && !exists(/databases/$(database)/documents/_dgroups/$(groupId));
       allow read: if isGroupMember(groupId);
@@ -188,7 +207,13 @@ service cloud.firestore {
       }
 
       match /items/{itemId} {
-        allow read, write: if isGroupMember(groupId);
+        allow read, delete: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId) && hidesSurprise();
+        // Items not migrated yet can still be edited.
+        allow update: if isGroupMember(groupId)
+          && (hidesSurprise()
+            || !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['purchaseStatus', 'childViewPurchaseStatus']));
       }
 
       // Only the adult who reserved an item may edit or release it.
@@ -213,13 +238,15 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // A surprise can add a new buyer, which would tell a child about it.
       match /buyerNames/{nameId} {
-        allow read: if isGroupMember(groupId);
+        allow read: if isAdultGroupMember(groupId);
         allow write: if false;
       }
 
+      // Old copies of items may hold the adult status.
       match /_ditems/{itemId} {
-        allow read: if isGroupMember(groupId);
+        allow read: if isAdultGroupMember(groupId);
         allow write: if false;
       }
 

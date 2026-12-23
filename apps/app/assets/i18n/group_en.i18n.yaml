@@ -1,4 +1,6 @@
 hoge: hoge
+common:
+  groupNameTooLong: Enter up to ${max:int} characters. Some emoji count as more than one.
 shareLinkPage:
   joinedGroupDialog:
     title: Join group
