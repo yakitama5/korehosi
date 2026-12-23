@@ -49,6 +49,13 @@ class UrlMetadataFetch extends _$UrlMetadataFetch {
     }
   }
 
+  /// 失敗した取得をやり直す
+  Future<void> retry() async {
+    if (state is UrlMetadataFailed) {
+      await _run();
+    }
+  }
+
   Future<void> _run() async {
     _cancel();
     final abort = _abort = Completer<void>();

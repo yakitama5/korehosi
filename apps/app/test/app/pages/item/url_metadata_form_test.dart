@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/item.dart';
 
 import '../../../test_utils/src/incoming_share_app.dart';
@@ -129,6 +130,116 @@ void main() {
     expect(name(tester), '次');
     expect(app.metadata.aborted, [Uri.parse(_url)]);
   });
+
+  const failedMessage = '商品情報を取得できませんでした。このまま保存できます';
+  const offlineMessage = '接続できませんでした。URLを残して、あとで再試行できます';
+  UrlMetadataResult error(UrlMetadataFailure failure) =>
+      UrlMetadataError(failure);
+
+  for (final (label, result, message) in [
+    ('image', titled('a', image: 'https://example.invalid/a.png'),
+        '商品情報を取得しました'),
+    ('no image', titled('a'), '画像は見つかりませんでした'),
+    ('timeout', error(UrlMetadataFailure.timeout), failedMessage),
+    ('failed', error(UrlMetadataFailure.failed), failedMessage),
+    ('unsupported', error(UrlMetadataFailure.unsupported), failedMessage),
+    ('offline', error(UrlMetadataFailure.offline), offlineMessage),
+  ]) {
+    testWidgets('shows the status: $label', (tester) async {
+      final response = Completer<UrlMetadataResult>();
+      final app = await open(tester, (_) => response.future);
+      await input(app, urlField(), _url);
+      expect(find.text('商品情報を取得中'), findsOneWidget);
+
+      response.complete(result);
+      await app.settle();
+
+      expect(find.text('商品情報を取得中'), findsNothing);
+      expect(find.text(message), findsOneWidget);
+    });
+  }
+
+  testWidgets('retries and ignores the earlier result', (tester) async {
+    var count = 0;
+    final app = await open(
+      tester,
+      (_) async => ++count == 1
+          ? error(UrlMetadataFailure.timeout)
+          : titled('商品名'),
+    );
+    await input(app, urlField(), _url);
+
+    await app.tap('再試行');
+
+    expect(name(tester), '商品名');
+    expect(app.metadata.requests, hasLength(2));
+    expect(find.text('再試行'), findsNothing);
+  });
+
+  testWidgets('moves to manual input when offline', (tester) async {
+    final app = await open(
+      tester,
+      (_) async => error(UrlMetadataFailure.offline),
+    );
+    await input(app, urlField(), _url);
+
+    await app.tap('手入力する');
+
+    expect(find.text(offlineMessage), findsNothing);
+    expect(
+      tester.widget<TextField>(nameField()).focusNode!.hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('saves without waiting for the page', (tester) async {
+    final response = Completer<UrlMetadataResult>();
+    // 共有から開くと、追加先のグループが選ばれる
+    final app = await ShareApp.start(
+      tester,
+      shared: [_url],
+      prepare: (app) => app.metadata.handler = (_) => response.future,
+    );
+    expect(find.text('商品情報を取得中'), findsOneWidget);
+    await input(app, nameField(), '自分の名前');
+
+    await tester.tap(find.byType(SaveButton));
+    await app.settle();
+
+    expect(app.items.added.single[#urls], [_url]);
+    expect(app.location, '/items');
+    // 画面を閉じた後に届いても、何も起きない
+    expect(app.metadata.aborted, [Uri.parse(_url)]);
+    response.complete(titled('商品名'));
+    await app.settle();
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final locale in ['ja', 'en']) {
+    testWidgets('fits a narrow screen with large text: $locale', (
+      tester,
+    ) async {
+      unawaited(LocaleSettings.setLocaleRaw(locale));
+      final app = await open(
+        tester,
+        (_) async => error(UrlMetadataFailure.offline),
+      );
+      tester.view
+        ..physicalSize = const Size(320, 4000)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await app.settle();
+
+      await input(app, urlField(), _url);
+
+      expect(
+        find.text(i18n.item.itemEditPage.metadata.offline),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('does not upload by reading a page', (tester) async {
     final app = await open(

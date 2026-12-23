@@ -894,6 +894,27 @@ class Translations$item$itemEditPage$metadata$ja {
 
   /// ja: 'ページの情報から入力しました'
   String get filled => 'ページの情報から入力しました';
+
+  /// ja: '商品情報を取得中'
+  String get loading => '商品情報を取得中';
+
+  /// ja: '商品情報を取得しました'
+  String get success => '商品情報を取得しました';
+
+  /// ja: '画像は見つかりませんでした'
+  String get noImage => '画像は見つかりませんでした';
+
+  /// ja: '商品情報を取得できませんでした。このまま保存できます'
+  String get failed => '商品情報を取得できませんでした。このまま保存できます';
+
+  /// ja: '接続できませんでした。URLを残して、あとで再試行できます'
+  String get offline => '接続できませんでした。URLを残して、あとで再試行できます';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  /// ja: '手入力する'
+  String get manual => '手入力する';
 }
 
 // Path: item.itemEditPage.wishSeason
@@ -1463,6 +1484,13 @@ extension on Translations {
       'item.itemPage.transfer.copied' => 'コピーしました。',
       'item.itemPage.transfer.moved' => '移動しました。',
       'item.itemEditPage.metadata.filled' => 'ページの情報から入力しました',
+      'item.itemEditPage.metadata.loading' => '商品情報を取得中',
+      'item.itemEditPage.metadata.success' => '商品情報を取得しました',
+      'item.itemEditPage.metadata.noImage' => '画像は見つかりませんでした',
+      'item.itemEditPage.metadata.failed' => '商品情報を取得できませんでした。このまま保存できます',
+      'item.itemEditPage.metadata.offline' => '接続できませんでした。URLを残して、あとで再試行できます',
+      'item.itemEditPage.metadata.retry' => '再試行',
+      'item.itemEditPage.metadata.manual' => '手入力する',
       'item.itemEditPage.editTitle' => 'ほしいものを編集',
       'item.itemEditPage.createTitle' => 'ほしいものを作成',
       'item.itemEditPage.wishSeason.hint' => '例：クリスマス、誕生日',

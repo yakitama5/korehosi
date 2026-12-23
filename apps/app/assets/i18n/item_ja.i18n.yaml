@@ -56,6 +56,13 @@ itemPage:
 itemEditPage:
   metadata:
     filled: ページの情報から入力しました
+    loading: 商品情報を取得中
+    success: 商品情報を取得しました
+    noImage: 画像は見つかりませんでした
+    failed: 商品情報を取得できませんでした。このまま保存できます
+    offline: 接続できませんでした。URLを残して、あとで再試行できます
+    retry: 再試行
+    manual: 手入力する
   editTitle: ほしいものを編集
   createTitle: ほしいものを作成
   wishSeason:

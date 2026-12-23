@@ -6,6 +6,13 @@ common:
 itemEditPage:
   metadata:
     filled: Filled in from the page
+    loading: Getting product details
+    success: Got product details
+    noImage: No image was found
+    failed: Couldn't get product details. You can still save.
+    offline: Couldn't connect. Keep the URL and retry later.
+    retry: Retry
+    manual: Enter manually
 purchasePage:
   purchasePlanDate:
     hint: Enter a date if you have already decided when to buy

@@ -63,7 +63,7 @@ final class UrlMetadataFetchProvider
   }
 }
 
-String _$urlMetadataFetchHash() => r'a38ef12393fe42bc1246d1e596ecb7b6a08f1d46';
+String _$urlMetadataFetchHash() => r'541ee271ecd0e95a8657699562fb12cb3643d3c8';
 
 /// URLごとの商品ページの取得。使わなくなったら通信を中断する。
 

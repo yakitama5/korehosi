@@ -51,7 +51,7 @@
 - `invite_join_result` の対応: 成功→`success`、`joinedGroup`→`already_joined`、`invalidDate`→`expired`、`overCount`→`over_limit`、`invalidRequest`→`invalid`、`notAuth`→`not_auth`、例外→`failed`。
 - `purchase_reserve_result` の `conflict` は、現行の登録が `set` で上書きするため判定できない(`packages/infrastructure/firebase/lib/src/item/repository/firebase_purchase_repository.dart:83-91`)。競合検出(#134)の実装後に送る。
 - 現行の招待画面は描画直後に参加する(`apps/app/lib/app/pages/group/share_link_page.dart:14-21`)。確認画面を入れる場合(#160)も、`invite_opened` は画面を開いた時、`invite_join_result` は参加要求の結果とする。
-- `metadata_fetch` の現行実装は失敗を画像なしに丸め、timeoutを区別しない(`apps/app/lib/app/pages/item/services/url_thumbnail_fetcher.dart`)。#164で `partial`(情報はあるが画像なし等)の定義と打ち切り時間を決める。
+- `metadata_fetch_result` の `partial` は、取得に成功して商品名か画像の片方だけが得られた場合。打ち切りは10秒(`urlMetadataTimeout`)で、`timeout` は打ち切りに達した場合。`offline` と `unsupported` は `failed` に含める。
 
 ## 禁止する値
 

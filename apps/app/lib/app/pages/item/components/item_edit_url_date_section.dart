@@ -99,6 +99,8 @@ class _UrlField extends HookConsumerWidget {
       return () => debounce.value?.cancel();
     }, [control]);
 
+    // 手入力へ切り替えて、状況の表示を閉じたURL
+    final dismissed = useState<String?>(null);
     final url = target.value;
     final provider = url == null ? null : urlMetadataFetchProvider(url);
     final state = provider == null ? null : ref.watch(provider);
@@ -128,13 +130,83 @@ class _UrlField extends HookConsumerWidget {
       return null;
     }, [url, state]);
 
-    return ReactiveOutlinedTextField<String>(
-      formControlName: '$index',
-      labelText: i18n.item.common.url,
-      maxLength: itemConfig.maxUrlLength,
-      textInputType: TextInputType.url,
-      counterText: '',
-      onChanged: scheduleFetch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ReactiveOutlinedTextField<String>(
+          formControlName: '$index',
+          labelText: i18n.item.common.url,
+          maxLength: itemConfig.maxUrlLength,
+          textInputType: TextInputType.url,
+          counterText: '',
+          onChanged: scheduleFetch,
+        ),
+        if (state != null && dismissed.value != url)
+          _UrlMetadataStatus(
+            state: state,
+            onRetry: () => unawaited(ref.read(provider!.notifier).retry()),
+            onManualInput: () {
+              dismissed.value = url;
+              formModel.nameControl.focus();
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// URLの読み取り状況を1行で示す
+class _UrlMetadataStatus extends StatelessWidget {
+  const _UrlMetadataStatus({
+    required this.state,
+    required this.onRetry,
+    required this.onManualInput,
+  });
+
+  final UrlMetadataState state;
+  final VoidCallback onRetry;
+  final VoidCallback onManualInput;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = i18n.item.itemEditPage.metadata;
+    final (message, failure) = switch (state) {
+      UrlMetadataIdle() => (null, null),
+      UrlMetadataLoading() => (messages.loading, null),
+      UrlMetadataLoaded(:final metadata) => (
+        metadata.imageUrl == null ? messages.noImage : messages.success,
+        null,
+      ),
+      UrlMetadataFailed(:final failure) => (
+        failure == UrlMetadataFailure.offline
+            ? messages.offline
+            : messages.failed,
+        failure,
+      ),
+    };
+    if (message == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          if (state is UrlMetadataLoading)
+            const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          Text(message, style: Theme.of(context).textTheme.bodySmall),
+          if (failure != null)
+            TextButton(onPressed: onRetry, child: Text(messages.retry)),
+          if (failure == UrlMetadataFailure.offline)
+            TextButton(onPressed: onManualInput, child: Text(messages.manual)),
+        ],
+      ),
     );
   }
 }

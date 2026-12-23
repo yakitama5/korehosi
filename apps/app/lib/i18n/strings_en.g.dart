@@ -523,6 +523,20 @@ class _Translations$item$itemEditPage$metadata$en
   // Translations
   @override
   String get filled => 'Filled in from the page';
+  @override
+  String get loading => 'Getting product details';
+  @override
+  String get success => 'Got product details';
+  @override
+  String get noImage => 'No image was found';
+  @override
+  String get failed => 'Couldn\'t get product details. You can still save.';
+  @override
+  String get offline => 'Couldn\'t connect. Keep the URL and retry later.';
+  @override
+  String get retry => 'Retry';
+  @override
+  String get manual => 'Enter manually';
 }
 
 // Path: item.purchasePage.purchasePlanDate
@@ -943,6 +957,15 @@ extension on TranslationsEn {
       'item.common.wanterName' => 'Wanted by',
       'item.common.status' => 'Status',
       'item.itemEditPage.metadata.filled' => 'Filled in from the page',
+      'item.itemEditPage.metadata.loading' => 'Getting product details',
+      'item.itemEditPage.metadata.success' => 'Got product details',
+      'item.itemEditPage.metadata.noImage' => 'No image was found',
+      'item.itemEditPage.metadata.failed' =>
+        'Couldn\'t get product details. You can still save.',
+      'item.itemEditPage.metadata.offline' =>
+        'Couldn\'t connect. Keep the URL and retry later.',
+      'item.itemEditPage.metadata.retry' => 'Retry',
+      'item.itemEditPage.metadata.manual' => 'Enter manually',
       'item.purchasePage.purchasePlanDate.hint' =>
         'Enter a date if you have already decided when to buy',
       'item.purchasePage.sentDate.hint' =>
