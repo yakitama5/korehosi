@@ -18,6 +18,7 @@ describe('Functions runtime', () => {
         'v2JoinGroup',
         'v2OnCreateMessage',
         'v2OnDeleteGroup',
+        'v2OnUpdateGroup',
         'v2OnWriteUser',
       ]);
       for (const handler of Object.values(handlers)) {

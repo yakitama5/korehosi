@@ -426,6 +426,37 @@ describe('Firebase security rules', () => {
     await assertSucceeds(deleteDoc(adultPurchase));
   });
 
+  it('lets only the reserving adult edit or release a purchase', async () => {
+    const purchaseOf = (db) => doc(db, 'groups', groupId, 'purchases', 'gift');
+    const reserved = purchaseOf(adultFirestore());
+    const other = purchaseOf(memberFirestore());
+    const child = purchaseOf(childFirestore());
+    const data = (uid, price = 1) => ({id: 'gift', uid, price});
+
+    await assertFails(setDoc(reserved, data(memberId)));
+    await assertFails(setDoc(child, data(childId)));
+    await assertSucceeds(setDoc(reserved, data(adultId)));
+
+    await assertSucceeds(getDoc(reserved));
+    await assertSucceeds(getDoc(other));
+    await assertFails(getDoc(child));
+
+    await assertSucceeds(updateDoc(reserved, {price: 2}));
+    await assertFails(updateDoc(reserved, {uid: memberId}));
+    await assertFails(updateDoc(other, {price: 3}));
+    await assertFails(updateDoc(other, {uid: memberId}));
+    // Previous apps overwrite the whole document with their own user ID.
+    await assertFails(setDoc(other, data(memberId, 3)));
+    await assertFails(updateDoc(child, {price: 3}));
+
+    await assertFails(deleteDoc(other));
+    await assertFails(deleteDoc(child));
+    await assertSucceeds(deleteDoc(reserved));
+    // Releasing a missing purchase stays harmless.
+    await assertSucceeds(deleteDoc(other));
+    await assertFails(deleteDoc(child));
+  });
+
   it('protects archived purchase details from children', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       for (const collection of ['_cpurchases', '_dpurchases']) {

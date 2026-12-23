@@ -2,6 +2,7 @@ const {
   normalizeSuggestionName,
   suggestionDocumentId,
 } = require('./name-suggestions');
+const {memberUids, releaseReservation} = require('./purchase-cleanup');
 
 const INVALID_PURCHASE_PLAN = 'purchasePlan;';
 const VALID_PURCHASE_PLAN = 'purchasePlan';
@@ -114,8 +115,38 @@ function createOperationSink(db, dryRun, maxInFlight = 100) {
 }
 
 /**
- * Fixes historical invalid statuses and rewrites suggestion documents to the
- * deterministic IDs used by current triggers.
+ * Releases unfinished reservations left by users who already left a group.
+ * Groups without a member list are not touched.
+ * @param {Firestore} db Firestore instance
+ * @param {boolean} dryRun whether writes should be skipped
+ * @return {Promise<number>} number of released (or releasable) reservations
+ */
+async function releaseOrphanedReservations(db, dryRun) {
+  let count = 0;
+  for await (const group of db.collection('groups').stream()) {
+    const joinUids = memberUids(group.data().joinUids);
+    if (joinUids === null) continue;
+
+    const purchases = await group.ref.collection('purchases').get();
+    for (const purchase of purchases.docs) {
+      const {uid, sentAt} = purchase.data();
+      if (typeof uid !== 'string' || sentAt != null || joinUids.includes(uid)) {
+        continue;
+      }
+      if (dryRun || await releaseReservation(
+        {db, groupId: group.id, purchaseId: purchase.id, uid},
+      )) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+/**
+ * Fixes historical invalid statuses, rewrites suggestion documents to the
+ * deterministic IDs used by current triggers and releases orphaned
+ * reservations.
  * @param {Firestore} db Firestore instance
  * @param {Object} options migration options
  * @return {Promise<Object>} operation counts
@@ -146,10 +177,13 @@ async function migrateFirestoreData(
   }
 
   await sink.close();
-  logger.log(
-    `${dryRun ? 'DRY RUN' : 'APPLY'}: ${JSON.stringify(sink.summary)}`,
-  );
-  return sink.summary;
+  // Runs after the queued writes so that they cannot restore a released status.
+  const summary = {
+    ...sink.summary,
+    releasedReservations: await releaseOrphanedReservations(db, dryRun),
+  };
+  logger.log(`${dryRun ? 'DRY RUN' : 'APPLY'}: ${JSON.stringify(summary)}`);
+  return summary;
 }
 
 module.exports = {

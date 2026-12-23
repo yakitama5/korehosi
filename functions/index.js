@@ -13,6 +13,7 @@ const {
   onDocumentWritten,
   onDocumentDeleted,
   onDocumentCreated,
+  onDocumentUpdated,
 } = require('firebase-functions/v2/firestore');
 const {
   log,
@@ -41,6 +42,7 @@ const {
 } = require('./src/delete-group');
 const {createItemWriteHandler} = require('./src/item-write');
 const {createPurchaseWriteHandler} = require('./src/purchase-write');
+const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
@@ -85,6 +87,7 @@ const handlePurchaseWrite = createPurchaseWriteHandler({
   db,
   updateSuggestion: updateBuyerSuggestion,
 });
+const releaseReservations = createMemberRemovedHandler({db});
 const handleItemWrite = createItemWriteHandler({
   db,
   updateSuggestion: updateWanterSuggestion,
@@ -174,6 +177,18 @@ exports.v2OnDeleteGroup = onDocumentDeleted(
     retry: true,
   },
   handleGroupDeleted,
+);
+
+/**
+ * 【監視処理】
+ * メンバーが脱退・退会した場合に未完了の購入予約を解除する.
+ */
+exports.v2OnUpdateGroup = onDocumentUpdated(
+  {
+    document: 'groups/{groupId}',
+    retry: true,
+  },
+  releaseReservations,
 );
 
 /**

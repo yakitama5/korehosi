@@ -189,8 +189,17 @@ service cloud.firestore {
         allow read, write: if isGroupMember(groupId);
       }
 
+      // Only the adult who reserved an item may edit or release it.
       match /purchases/{purchaseId} {
-        allow read, write: if isAdultGroupMember(groupId);
+        allow read: if isAdultGroupMember(groupId);
+        allow create: if isAdultGroupMember(groupId)
+          && request.resource.data.uid == request.auth.uid;
+        allow update: if isAdultGroupMember(groupId)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid;
+        // Deleting a missing purchase stays a harmless no-op for old clients.
+        allow delete: if isAdultGroupMember(groupId)
+          && (resource == null || resource.data.uid == request.auth.uid);
       }
 
       match /messages/{messageId} {
