@@ -67,8 +67,8 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 - パスは `group/{g}/item/{i}/{uuid}` (`FB/item/repository/firebase_item_repository.dart:301`)。閲覧・削除権限はグループメンバー(`storage.rules`)。
 - 取得は `getDownloadURL()`。このURLを知る者はRulesを経ずに読める可能性がある(未確認)。
-- content typeは常に `image/png` 固定(`FB/common/service/firebase_storage_service.dart:28-29`)。
-- 画像は切り抜き後の内容を送り、切り抜き時にEXIF(位置情報など)を除く。共有で受けた画像(JPEG/PNG/WebP/HEIC)は、切り抜かない場合も向きを反映して再エンコードし、EXIFを除く。GIFはそのまま送る。端末での確認は未実施。
+- content typeは先頭バイトから判定し、判定できない場合は `image/png`(`FB/common/service/firebase_storage_service.dart`)。
+- 画像は切り抜き後の内容を送り、切り抜き時にEXIF(位置情報など)を除く。共有で受けた画像(JPEG/PNG/WebP/HEIC)は、切り抜かない場合も向きを反映して再エンコードし、EXIFを除く。GIFはそのまま送る(メタデータも残る)。動くWebPとアニメーションPNGは静止画になる。端末での確認は未実施。
 
 ## 端末内
 

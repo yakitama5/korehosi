@@ -23,6 +23,9 @@ const int maxSharedImagePixels = 64 * 1000 * 1000;
 /// 再エンコードを待つ時間
 const Duration _encodeTimeout = Duration(seconds: 20);
 
+/// 取り込みの試行の記録を残す期間。受信の保持期間(24時間)より長くする。
+const Duration _attemptLifetime = Duration(hours: 48);
+
 /// 共有された画像を、受信ごとのフォルダに保存する
 ///
 /// cacheはOSに消されるため、Application Supportに置く。
@@ -52,7 +55,17 @@ class FileSharedImageStore implements SharedImageStore {
     if (!_safeName.hasMatch(id.value)) {
       return unreadable;
     }
+    File? attempt;
     try {
+      // 変換中にプロセスが落ちた画像を、次の起動でくり返さない。
+      // 落ちた場合は記録が残る。
+      final marker = File('${(await _resolveAttempts()).path}/${id.value}');
+      if (marker.existsSync()) {
+        return unreadable;
+      }
+      await marker.create(recursive: true);
+      attempt = marker;
+
       final source = File(sourcePath);
       if (await source.length() >= maxSharedImageBytes) {
         return tooLarge;
@@ -107,6 +120,12 @@ class FileSharedImageStore implements SharedImageStore {
       // 例外の内容にはファイル名が含まれ得る
       logger.w('Shared image import failed: ${e.runtimeType}');
       return unreadable;
+    } finally {
+      try {
+        await attempt?.delete();
+      } on FileSystemException {
+        // 残った記録は[retain]で期限後に消える
+      }
     }
   }
 
@@ -122,8 +141,25 @@ class FileSharedImageStore implements SharedImageStore {
     return file.existsSync() ? file.path : null;
   }
 
+  Future<Directory> _resolveAttempts() async =>
+      Directory('${(await _resolveRoot()).path}_attempts');
+
+  Future<void> _pruneAttempts() async {
+    final attempts = await _resolveAttempts();
+    if (!attempts.existsSync()) {
+      return;
+    }
+    final limit = DateTime.now().subtract(_attemptLifetime);
+    await for (final entity in attempts.list()) {
+      if (entity.statSync().modified.isBefore(limit)) {
+        await entity.delete(recursive: true);
+      }
+    }
+  }
+
   @override
   Future<void> retain(Set<IncomingShareId> ids) async {
+    await _pruneAttempts();
     final root = await _resolveRoot();
     if (!root.existsSync()) {
       return;
