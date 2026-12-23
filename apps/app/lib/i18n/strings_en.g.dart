@@ -102,6 +102,9 @@ class _Translations$group$en extends Translations$group$ja {
   // Translations
   @override
   String get hoge => 'hoge';
+  @override
+  late final _Translations$group$shareLinkPage$en shareLinkPage =
+      _Translations$group$shareLinkPage$en._(_root);
 }
 
 // Path: item
@@ -167,6 +170,21 @@ class _Translations$user$en extends Translations$user$ja {
       _Translations$user$profilePage$en._(_root);
   @override
   String get hoge => 'hoge';
+}
+
+// Path: group.shareLinkPage
+class _Translations$group$shareLinkPage$en
+    extends Translations$group$shareLinkPage$ja {
+  _Translations$group$shareLinkPage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get pendingInvite =>
+      'You opened an invite link. You will join the group after you sign up.';
 }
 
 // Path: item.common
@@ -597,6 +615,8 @@ extension on TranslationsEn {
     return switch (path) {
       'analyze.hoge' => 'hoge',
       'group.hoge' => 'hoge',
+      'group.shareLinkPage.pendingInvite' =>
+        'You opened an invite link. You will join the group after you sign up.',
       'item.hoge' => 'hoge',
       'item.common.itemName' => 'Item name',
       'item.common.wanterName' => 'Wanted by',

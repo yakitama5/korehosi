@@ -8,6 +8,7 @@ shareLinkPage:
   joinedGroupDialog:
     title: グループへ参加
     message: グループに参加しました。
+  pendingInvite: 招待リンクを開いています。登録が終わるとグループに参加します
 groupsPage:
   title: 参加中のグループ
   help: ヘルプ

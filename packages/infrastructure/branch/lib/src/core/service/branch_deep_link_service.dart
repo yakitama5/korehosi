@@ -3,6 +3,16 @@ import 'package:packages_core/util.dart';
 import 'package:packages_domain/common.dart';
 import 'package:riverpod/riverpod.dart';
 
+/// Branchのセッション情報から、開かれたリンクのURLを取り出す。
+/// リンク経由でない場合やURLがない場合はnull。
+Uri? parseBranchSessionLink(Map<dynamic, dynamic> data) {
+  final url = data['\$canonical_url'];
+  if (data['+clicked_branch_link'] != true || url is! String) {
+    return null;
+  }
+  return Uri.tryParse(url);
+}
+
 class BranchDeepLinkService implements DeepLinkService {
   const BranchDeepLinkService(this.ref);
 
@@ -44,13 +54,7 @@ class BranchDeepLinkService implements DeepLinkService {
   @override
   Stream<Uri> fetchDynamicLink() {
     return FlutterBranchSdk.listSession()
-        .map((data) {
-          if (data.containsKey('+clicked_branch_link') &&
-              data['+clicked_branch_link'] == true) {
-            return Uri.tryParse(data['\$canonical_url'] as String);
-          }
-          return null;
-        })
+        .map(parseBranchSessionLink)
         .where((uri) => uri != null)
         .map((uri) => uri!);
   }

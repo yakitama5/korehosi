@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/routes/src/providers/pending_route_provider.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:go_router/go_router.dart';
 import 'package:packages_application/item.dart';
@@ -31,6 +32,10 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     BuildContext context,
     GoRouterState routeState,
   ) async {
+    // 招待を直接開いた場合に、認証の確認前に画面を表示しないよう準備を待つ
+    if (state.isLoading && resolvePendingLocation(routeState.uri) != null) {
+      await future;
+    }
     if (state.isLoading || state.hasError) {
       return null;
     }
@@ -45,6 +50,7 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     final authUser = await ref.watch(authStatusProvider.future);
     if (authUser == null && (isSplash || !isNotAuthLocations)) {
       // オンボーディングへ
+      ref.read(pendingRouteProvider.notifier).hold(routeState.uri);
       return const OnboardStartRouteData().location;
     }
 
@@ -53,9 +59,13 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
       final user = await ref.watch(authUserProvider.future);
       if (user == null &&
           !location.startsWith(const AccountRouteData().location)) {
+        ref.read(pendingRouteProvider.notifier).hold(routeState.uri);
         return const OnboardFormRouteData().location;
       } else if (isSplash || isNotAuthLocations) {
-        return const ItemsRouteData().location;
+        // 保持した遷移先は並行する redirect でも失わないよう、ここでは消さない。
+        // 利用する画面が消す。
+        return ref.read(pendingRouteProvider) ??
+            const ItemsRouteData().location;
       }
     }
 

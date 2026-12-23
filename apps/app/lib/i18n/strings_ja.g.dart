@@ -206,6 +206,9 @@ class Translations$group$shareLinkPage$ja {
   late final Translations$group$shareLinkPage$joinedGroupDialog$ja
   joinedGroupDialog =
       Translations$group$shareLinkPage$joinedGroupDialog$ja.internal(_root);
+
+  /// ja: '招待リンクを開いています。登録が終わるとグループに参加します'
+  String get pendingInvite => '招待リンクを開いています。登録が終わるとグループに参加します';
 }
 
 // Path: group.groupsPage
@@ -1131,6 +1134,7 @@ extension on Translations {
       }) => '「${groupName}」から離脱しますか？',
       'group.shareLinkPage.joinedGroupDialog.title' => 'グループへ参加',
       'group.shareLinkPage.joinedGroupDialog.message' => 'グループに参加しました。',
+      'group.shareLinkPage.pendingInvite' => '招待リンクを開いています。登録が終わるとグループに参加します',
       'group.groupsPage.title' => '参加中のグループ',
       'group.groupsPage.help' => 'ヘルプ',
       'group.groupsPage.shareGroupHelpDialog.title' => 'グループの共有/参加',

@@ -35,7 +35,7 @@ final class RouterNotifierProvider
   RouterNotifier create() => RouterNotifier();
 }
 
-String _$routerNotifierHash() => r'3114b2b3aa441224684f62d8e857fb9c339cafa6';
+String _$routerNotifierHash() => r'eedada412725f2cb60b260da0c5ac454f49835d7';
 
 abstract class _$RouterNotifier extends $AsyncNotifier<void> {
   FutureOr<void> build();
