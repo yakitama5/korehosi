@@ -87,6 +87,8 @@ class _SwipeableItemDetailView extends StatelessWidget {
     }
 
     return ItemDetailPager(
+      // 通知などで別の欲しい物を開いた場合は、そのページから表示し直す
+      key: ValueKey(initialItem.id),
       items: items,
       initialItemId: initialItem.id,
       itemBuilder: (_, item) => _ItemDetailView(item: item, user: user),
