@@ -25,7 +25,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 |---|---|---|---|---|---|
 | Firebase Auth | uid、匿名認証、Apple/Googleの認証情報(メール等) / 認証 | 関連 | 削除まで。削除後180日以内に消去。IPログは数週間(資料) | HTTPS / あり(資料) | Google。退会でアカウント削除 `functions/src/delete-user.js:11-21` |
 | Cloud Firestore | 次章 / 機能提供 | 関連 | 次章 | HTTPS / あり([Firestore資料](https://firebase.google.com/docs/firestore/enterprise/server-side-encryption)) | Google |
-| Cloud Storage | 商品画像 / 表示・共有 | group/item IDで関連 | 削除処理なし(後述) | HTTPS(資料) / 未確認 | Google。`FB/common/service/firebase_storage_service.dart:20-37` |
+| Cloud Storage | 商品画像 / 表示・共有 | group/item IDで関連 | 参照がなくなってから7日後以降に削除(後述) | HTTPS(資料) / 未確認 | Google。`FB/common/service/firebase_storage_service.dart:20-37` |
 | Analytics | 画面のルートテンプレート(IDなし)、`documents/analytics-events.md` のイベント、login、sign_up、SDK自動収集 / 利用分析 | 端末識別子あり(詳細未確認)。`setUserId` 呼び出しなし | 保持期間はGA4管理画面次第(未確認) | 未確認 | Google。`packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart` |
 | Crashlytics | 例外、スタック、端末情報(例外の文字列にドキュメントのID等が入りうる) / 障害調査 | インストールUUID(資料) | 90日(資料) | HTTPS / あり(資料) | Google。`FB/common/initializer/initializer.dart:87-92` |
 | Messaging (FCM) / fcm_config | 登録token、通知本文(ユーザー名・商品名) / 通知 | 関連 | Installation IDは削除APIまで(資料) | HTTPS(資料) / 未確認 | Google、APNs。`FB/common/initializer/initializer.dart:69` |
@@ -61,6 +61,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | `messageNotificationDeliveries` | groupId、messageId または purchaseId、状態、時刻(IDはtoken由来の値を含む) `functions/src/push-delivery.js`, `purchase-notifications.js` |
 | `wishReminderDeliveries` | userId、groupId、itemId `functions/src/wish-reminder.js:140-163` |
 | `_userDeletionJobs/{uid}` | uid、状態。成功で削除、失敗は残る `functions/src/delete-user.js:11-21,133` |
+| `_imageDeletionJobs/{sha256}` | 削除を予約した画像のパス(group/item IDを含む)、予約時刻。処理後に削除 `functions/src/unused-images.js` |
 | `_dusers/{uid}`, `_dgroups/{g}` | 削除したユーザー/グループの複製 |
 
 ## Storage
@@ -108,10 +109,11 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | 操作 | コードで確認した動作 | 残るもの |
 |---|---|---|
 | 退会 | 所有グループがあると中止。所属から除外し、participants削除、usersを `_dusers` へ複製して削除、Auth削除(`functions/src/delete-user.js:41-91`) | `_dusers`、`fcmTokens` などサブコレクション(親の削除では消えない)、items/purchases/messages内の名前、participantSyncStates、RevenueCat/Branch/Analytics側のデータ(削除呼び出しなし) |
-| グループ削除 | `_dgroups` へ複製(`FB/group/repository/firebase_group_repository.dart:87-102`)、`v2OnDeleteGroup` が配下を再帰削除(`functions/index.js:147-162`) | `_dgroups`、shareLinks、Storage画像 |
-| 欲しい物削除 | itemとpurchaseを削除(`functions/src/item-write.js:11-17`) | Storage画像、messages、名前の候補 |
+| グループ削除 | `_dgroups` へ複製(`FB/group/repository/firebase_group_repository.dart:87-102`)、`v2OnDeleteGroup` が配下を再帰削除(`functions/index.js:147-162`) | `_dgroups`、shareLinks。Storage画像は下記の猶予後に削除 |
+| 欲しい物削除 | itemとpurchaseを削除(`functions/src/item-write.js:11-17`) | messages、名前の候補。Storage画像は下記の猶予後に削除 |
 
-- Storageのオブジェクトを削除するコードは、`StorageService` にもFunctionsにも見つからない。画像を差し替え・削除しても実体は残る。
+- 画像の差し替え・ほしい物の削除・グループの削除で参照がなくなった画像は、Functionsが予約し、7日後以降の日次処理で削除する。別のほしい物が参照していれば残す。失敗時は翌日以降に再試行する(`functions/src/unused-images.js`)。本番への反映は未実施。
+- アップロード後にitemの保存に失敗した画像はトリガーでは拾えない。反映前から残る画像と合わせて、`npm run request:unused-images` の再実行が必要。
 - wanterNames/buyerNamesは追加のみで、個別の削除処理はない(`functions/src/name-suggestions.js`)。
 - `_ditems` / `_dpurchases` / `_dmessages` / `_cpurchases` は参照定義(`FB/common/extension/collection_reference.dart:18-28`)とRulesの読み取り定義がある。現行コードに書き込み元は見つからない。過去版が書いた可能性と本番の残存は未確認。
 - `_dusers`、`_dgroups`、配信記録の保持期限(TTL)はコードにも `firestore.indexes.json` にも定義がない。コンソール側のTTLは未確認。
@@ -122,7 +124,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 2. (対応済み、#164)token・招待URL・URI・通知タイトルのログを削除する。
 3. (ログは対応済み)Branchの属性レベル `FULL` の必要性を見直す。
 4. 退会時に `fcmTokens`、`notificationSettings` を削除する。`_dusers` / `_dgroups` は目的と保持期限を決める。
-5. Storage画像の削除(item削除・差し替え・グループ削除)。
+5. (対応済み、#190)Storage画像の削除(item削除・差し替え・グループ削除)。
 6. 配信記録にTTLを設定する。
 7. debugビルドではCrashlytics収集を止める(Analyticsのアプリからの送信は対応済み。SDKの自動収集は残る)。
 8. 画像のEXIF除去(実装済み)を端末で確認する。
@@ -149,5 +151,6 @@ Issue #161には、調査時点で「Play Storeの表示は収集なし」との
 | 日付 | 内容 | 担当 |
 |---|---|---|
 | 2026-12-23 | 初版(実装列のみ) | |
+| 2026-12-23 | 使われなくなった商品画像の削除(#190)を反映 | |
 
 SDKの追加・削除、データ項目の追加時にこの表を更新する。未完了は、3者照合、最小化の実装、担当・更新日の記入。
