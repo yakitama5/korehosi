@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/misc.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/common.dart';
+import 'package:packages_core/util.dart';
 import 'package:packages_designsystem/i18n/strings.g.dart';
 import 'package:packages_designsystem/src/components/src/dialogs.dart';
 import 'package:packages_designsystem/src/keys/root_navigator_key.dart';
@@ -146,8 +148,25 @@ class _UpdateRequiredDialog extends ConsumerWidget {
 }
 
 /// ストアページへ遷移する.
-Future<void> _navigateToStore(WidgetRef ref) => StoreRedirect.redirect(
-  androidAppId: ref.read(appBuildConfigProvider).packageName,
-  // iOSはBundle IDではなく、App StoreのIDで開く
-  iOSAppId: appleStoreConfig.appStoreId,
-);
+///
+/// 開けない場合は、手動で更新するように案内する
+Future<void> _navigateToStore(WidgetRef ref) async {
+  try {
+    await StoreRedirect.redirect(
+      androidAppId: ref.read(appBuildConfigProvider).packageName,
+      // iOSはBundle IDではなく、App StoreのIDで開く
+      iOSAppId: appleStoreConfig.appStoreId,
+    );
+  } on PlatformException catch (e, stackTrace) {
+    logger.w('open store failed', error: e, stackTrace: stackTrace);
+    final navigatorContext = rootNavigatorKey.currentContext;
+    if (navigatorContext == null || !navigatorContext.mounted) {
+      return;
+    }
+    // 必須の更新案内より上に表示するため、SnackBarではなくダイアログにする
+    await showOkAlertDialog(
+      context: navigatorContext,
+      message: i18n.designsystem.appUpdate.storeOpenFailed,
+    );
+  }
+}

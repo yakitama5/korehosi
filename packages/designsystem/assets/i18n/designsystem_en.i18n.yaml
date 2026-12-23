@@ -27,14 +27,12 @@ sendUrlErrorDialog:
 appUpdate:
   updatePossible:
     message: >-
-      新しいバージョンが公開されています。
-      アップデートを行うと、新しい機能をご利用いただけます。
-      アップデートを行いますか？
+      A new version is available. Update to get the latest features. Would you like to update now?
   forceUpdate:
     message: >-
-      ご利用のバージョンは現在ご利用出来ません。
-      ストアから新しいバージョンをご利用下さい。
-  navigateStore: 'ストアを開く'
+      This version is no longer supported. Please update to the latest version from the store.
+  navigateStore: 'Open store'
+  storeOpenFailed: "Couldn't open the store. Please update the app manually from the store."
 validationError:
   required: '必須項目を入力して下さい'
   url: '正しいURL形式で入力して下さい'

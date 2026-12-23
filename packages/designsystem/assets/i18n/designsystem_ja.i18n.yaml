@@ -35,6 +35,7 @@ appUpdate:
       ご利用のバージョンは現在ご利用出来ません。
       ストアから新しいバージョンをご利用下さい。
   navigateStore: 'ストアを開く'
+  storeOpenFailed: 'ストアを開けませんでした。お手数ですが、ストアから手動で更新してください。'
 validationError:
   required: '必須項目を入力して下さい'
   url: '正しいURL形式で入力して下さい'

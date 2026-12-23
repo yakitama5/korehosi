@@ -11,6 +11,7 @@
 - [ ] `patrol_e2e` を手動で実行し、成功している
 - [ ] Firestoreのバックアップを取得した
 - [ ] `functions/` で `npm ci` を実行した
+- [ ] 本番の `DART_DEFINE_JSON` に `appStoreId` がある。無いとiOSで更新案内からストアを開けない (#184)
 - [ ] 本番のRemote Configの `force_update_app_version` と `latest_app_version` が、配布するアプリの版以下である。v1.2.0から実際に案内が表示され、`force_update_app_version` より古い版は操作できなくなる (#184)
 
 ## 手順
