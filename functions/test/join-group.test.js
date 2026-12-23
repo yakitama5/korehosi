@@ -8,7 +8,7 @@ function setup(overrides = {}) {
     ['shareLinks/invite', snap({
       groupId: 'group',
       createdAt: {toDate: () => new Date('2026-01-01T00:00:00Z')},
-      validDays: 30,
+      validDays: 3,
     })],
     ['groups/group', snap({joinUids: []})],
     ['users/user', snap({joinGroupIds: []})],
@@ -79,6 +79,31 @@ describe('join group', () => {
       validDays: 1,
     }});
     assert.deepEqual(await handler(request()), {errorCode: 'invalid-date'});
+  });
+
+  it('caps the validity period of stored links', async () => {
+    const {handler, updates} = setup({'shareLinks/invite': {
+      groupId: 'group',
+      createdAt: new Date('2025-12-30T00:00:00Z'),
+      validDays: 30,
+    }});
+    assert.deepEqual(await handler(request()), {errorCode: 'invalid-date'});
+    assert.deepEqual(updates, []);
+  });
+
+  it('rejects links dated in the future beyond clock skew', async () => {
+    const link = (createdAt) => ({'shareLinks/invite': {
+      groupId: 'group',
+      createdAt: new Date(createdAt),
+      validDays: 3,
+    }});
+    const skewed = setup(link('2026-01-02T00:05:00Z'));
+    assert.deepEqual(await skewed.handler(request()), {});
+    const future = setup(link('2026-01-02T00:05:00.001Z'));
+    assert.deepEqual(await future.handler(request()), {
+      errorCode: 'invalid-param',
+    });
+    assert.deepEqual(future.updates, []);
   });
 
   it('rejects missing users and groups with stable error codes', async () => {

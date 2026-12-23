@@ -6,6 +6,11 @@ const ERROR_CODE = Object.freeze({
   OVER_COUNT: 'over-count',
 });
 
+// 招待の有効日数の上限。firestore.rules の shareLinks と
+// アプリの groupConfig.validDays と揃える。
+const MAX_VALID_DAYS = 3;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 const responseError = (errorCode) => ({errorCode});
 
 /**
@@ -81,11 +86,13 @@ function createJoinGroupHandler({
       const createdAt = toDate(link.createdAt);
       const validDays = Number(link.validDays);
       if (!createdAt || !Number.isFinite(validDays) || validDays < 0 ||
-        !isDocumentId(link.groupId)) {
+        !isDocumentId(link.groupId) ||
+        createdAt.getTime() > now() + CLOCK_SKEW_MS) {
         return responseError(ERROR_CODE.INVALID_PARAM);
       }
       const expiresAt = new Date(createdAt.getTime());
-      expiresAt.setDate(expiresAt.getDate() + validDays);
+      expiresAt.setDate(expiresAt.getDate() +
+        Math.min(validDays, MAX_VALID_DAYS));
       if (expiresAt.getTime() <= now()) {
         return responseError(ERROR_CODE.INVALID_DATE);
       }
