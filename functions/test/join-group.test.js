@@ -1,9 +1,16 @@
 const assert = require('node:assert/strict');
 const {createJoinGroupHandler} = require('../src/join-group');
 
-const snap = (data) => ({exists: data != null, data: () => data});
+const snap = (data, createTime) => ({
+  exists: data != null,
+  data: () => data,
+  createTime,
+});
 
-function setup(overrides = {}) {
+function setup(overrides = {}, {
+  now = '2026-01-02T00:00:00Z',
+  linkCreateTime,
+} = {}) {
   const records = new Map([
     ['shareLinks/invite', snap({
       groupId: 'group',
@@ -14,7 +21,10 @@ function setup(overrides = {}) {
     ['users/user', snap({joinGroupIds: []})],
   ]);
   for (const [path, value] of Object.entries(overrides)) {
-    records.set(path, snap(value));
+    records.set(path, snap(
+      value,
+      path === 'shareLinks/invite' ? linkCreateTime : undefined,
+    ));
   }
   const updates = [];
   const transactionReads = [];
@@ -44,7 +54,7 @@ function setup(overrides = {}) {
       }),
     },
     fieldValue: {arrayUnion: (value) => ({arrayUnion: value})},
-    now: () => new Date('2026-01-02T00:00:00Z').getTime(),
+    now: () => new Date(now).getTime(),
   });
   return {handler, records, transactionReads, updates};
 }
@@ -104,6 +114,25 @@ describe('join group', () => {
       errorCode: 'invalid-param',
     });
     assert.deepEqual(future.updates, []);
+  });
+
+  it('expires a future-dated link based on when it was stored', async () => {
+    const link = {'shareLinks/invite': {
+      groupId: 'group',
+      createdAt: new Date('2026-02-01T00:00:00Z'),
+      validDays: 3,
+    }};
+    const stored = {
+      toDate: () => new Date('2026-01-01T00:00:00Z'),
+    };
+    const later = setup(link, {
+      now: '2026-02-02T00:00:00Z',
+      linkCreateTime: stored,
+    });
+    assert.deepEqual(await later.handler(request()), {
+      errorCode: 'invalid-date',
+    });
+    assert.deepEqual(later.updates, []);
   });
 
   it('rejects missing users and groups with stable error codes', async () => {

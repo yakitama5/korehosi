@@ -90,7 +90,11 @@ function createJoinGroupHandler({
         createdAt.getTime() > now() + CLOCK_SKEW_MS) {
         return responseError(ERROR_CODE.INVALID_PARAM);
       }
-      const expiresAt = new Date(createdAt.getTime());
+      // createdAt is written by clients. The server-assigned creation time of
+      // the document bounds it, so a future date cannot extend the link.
+      const storedAt = toDate(linkSnap.createTime) || createdAt;
+      const expiresAt = new Date(
+        Math.min(createdAt.getTime(), storedAt.getTime()));
       expiresAt.setDate(expiresAt.getDate() +
         Math.min(validDays, MAX_VALID_DAYS));
       if (expiresAt.getTime() <= now()) {
