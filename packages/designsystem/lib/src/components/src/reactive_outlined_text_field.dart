@@ -126,6 +126,7 @@ class ReactiveOutlinedTextField<T> extends ReactiveFormField<T, T> {
     bool autofocus = false,
     List<TextInputFormatter>? inputFormatters,
     void Function(FormControl<T>)? onChanged,
+    String? helperText,
   }) : super(
          formControlName: formControlName,
          builder: (ReactiveFormFieldState<T, T> field) =>
@@ -145,6 +146,7 @@ class ReactiveOutlinedTextField<T> extends ReactiveFormField<T, T> {
                inputFormatters: inputFormatters,
                autofocus: autofocus,
                onChanged: onChanged,
+               helperText: helperText,
              ),
        );
 }
@@ -167,6 +169,7 @@ class _ReactiveOutlinedTextField<T> extends HookWidget {
     this.inputFormatters,
     this.autofocus = false,
     this.onChanged,
+    this.helperText,
   });
 
   final ReactiveFormFieldState<T, T> field;
@@ -184,6 +187,9 @@ class _ReactiveOutlinedTextField<T> extends HookWidget {
   final bool autofocus;
   final List<TextInputFormatter>? inputFormatters;
   final void Function(FormControl<T>)? onChanged;
+
+  /// 指定がなければ必須の説明を表示する
+  final String? helperText;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +212,9 @@ $labelText${isRequired ? commonI18n.common.requiredMark : ''}
         hintText: hintText,
         counterText: counterText,
         alignLabelWithHint: true,
-        helperText: isRequired ? commonI18n.common.requiredHelper : '',
+        helperText:
+            helperText ??
+            (isRequired ? commonI18n.common.requiredHelper : ''),
         border: const OutlineInputBorder(),
         suffixIcon: field.errorText?.isNotEmpty == true
             ? Icon(Icons.error, color: Theme.of(context).colorScheme.error)

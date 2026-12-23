@@ -38,7 +38,6 @@ dependencies:
   intl: ^0.20.3
   introduction_screen: ^4.0.0
   lottie: ^3.8.2
-  metadata_fetch: ^0.4.2
   nested: ^1.0.0
   package_info_plus: ^10.2.2
   packages_application:

@@ -122,6 +122,9 @@ class _Translations$item$en extends Translations$item$ja {
   late final _Translations$item$common$en common =
       _Translations$item$common$en._(_root);
   @override
+  late final _Translations$item$itemEditPage$en itemEditPage =
+      _Translations$item$itemEditPage$en._(_root);
+  @override
   late final _Translations$item$purchasePage$en purchasePage =
       _Translations$item$purchasePage$en._(_root);
   @override
@@ -216,6 +219,21 @@ class _Translations$item$common$en extends Translations$item$common$ja {
   String get wanterName => 'Wanted by';
   @override
   String get status => 'Status';
+}
+
+// Path: item.itemEditPage
+class _Translations$item$itemEditPage$en
+    extends Translations$item$itemEditPage$ja {
+  _Translations$item$itemEditPage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  late final _Translations$item$itemEditPage$metadata$en metadata =
+      _Translations$item$itemEditPage$metadata$en._(_root);
 }
 
 // Path: item.purchasePage
@@ -491,6 +509,20 @@ class _Translations$group$shareLinkPage$result$en
   @override
   late final _Translations$group$shareLinkPage$result$unknown$en unknown =
       _Translations$group$shareLinkPage$result$unknown$en._(_root);
+}
+
+// Path: item.itemEditPage.metadata
+class _Translations$item$itemEditPage$metadata$en
+    extends Translations$item$itemEditPage$metadata$ja {
+  _Translations$item$itemEditPage$metadata$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get filled => 'Filled in from the page';
 }
 
 // Path: item.purchasePage.purchasePlanDate
@@ -910,6 +942,7 @@ extension on TranslationsEn {
       'item.common.itemName' => 'Item name',
       'item.common.wanterName' => 'Wanted by',
       'item.common.status' => 'Status',
+      'item.itemEditPage.metadata.filled' => 'Filled in from the page',
       'item.purchasePage.purchasePlanDate.hint' =>
         'Enter a date if you have already decided when to buy',
       'item.purchasePage.sentDate.hint' =>

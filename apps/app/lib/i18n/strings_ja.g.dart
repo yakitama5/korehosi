@@ -421,6 +421,8 @@ class Translations$item$itemEditPage$ja {
   final Translations _root; // ignore: unused_field
 
   // Translations
+  late final Translations$item$itemEditPage$metadata$ja metadata =
+      Translations$item$itemEditPage$metadata$ja.internal(_root);
 
   /// ja: 'ほしいものを編集'
   String get editTitle => 'ほしいものを編集';
@@ -880,6 +882,18 @@ class Translations$item$itemPage$transfer$ja {
 
   /// ja: '移動しました。'
   String get moved => '移動しました。';
+}
+
+// Path: item.itemEditPage.metadata
+class Translations$item$itemEditPage$metadata$ja {
+  Translations$item$itemEditPage$metadata$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'ページの情報から入力しました'
+  String get filled => 'ページの情報から入力しました';
 }
 
 // Path: item.itemEditPage.wishSeason
@@ -1448,6 +1462,7 @@ extension on Translations {
       'item.itemPage.transfer.noDestination' => 'コピー・移動できる他のグループがありません。',
       'item.itemPage.transfer.copied' => 'コピーしました。',
       'item.itemPage.transfer.moved' => '移動しました。',
+      'item.itemEditPage.metadata.filled' => 'ページの情報から入力しました',
       'item.itemEditPage.editTitle' => 'ほしいものを編集',
       'item.itemEditPage.createTitle' => 'ほしいものを作成',
       'item.itemEditPage.wishSeason.hint' => '例：クリスマス、誕生日',

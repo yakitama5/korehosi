@@ -19,6 +19,8 @@ dependencies:
     path: ../infrastructure/share
   infrastructure_shared_preferences:
     path: ../infrastructure/shared_preferences
+  infrastructure_url_metadata:
+    path: ../infrastructure/url_metadata
   packages_domain:
     path: ../domain
   riverpod: ^3.4.3

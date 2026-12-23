@@ -54,6 +54,8 @@ itemPage:
     copied: コピーしました。
     moved: 移動しました。
 itemEditPage:
+  metadata:
+    filled: ページの情報から入力しました
   editTitle: ほしいものを編集
   createTitle: ほしいものを作成
   wishSeason:

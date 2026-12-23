@@ -35,6 +35,7 @@ class ShareApp {
   final auth = StreamController<AuthStatus?>.broadcast();
   final user = StreamController<User?>.broadcast();
   final links = StreamController<Uri>.broadcast();
+  final metadata = FakeUrlMetadataService();
   final notifications = StreamController<NotificationMessage>.broadcast();
   NotificationMessage? initialNotification;
   final receiver = FakeReceiver();
@@ -110,6 +111,7 @@ class ShareApp {
           (ref) => app.initialNotification,
         ),
         incomingShareReceiverProvider.overrideWithValue(app.receiver),
+        urlMetadataServiceProvider.overrideWithValue(app.metadata),
         pendingIncomingShareStoreProvider.overrideWithValue(app.store),
         // 取得結果のキャッシュはタイマーが残るため、一覧は空にする
         searchItemsProvider.overrideWith((ref, page) => PageInfo.empty()),
@@ -468,4 +470,22 @@ class _FakeAnalytics implements AnalyticsService {
 class _FakeMessaging implements MessagingService {
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+}
+
+class FakeUrlMetadataService implements UrlMetadataService {
+  /// 取得を要求されたURL
+  final requests = <Uri>[];
+
+  /// 中断を要求されたURL
+  final aborted = <Uri>[];
+
+  Future<UrlMetadataResult> Function(Uri url) handler = (_) async =>
+      const UrlMetadataSuccess(UrlMetadata());
+
+  @override
+  Future<UrlMetadataResult> fetch(Uri url, {Future<void>? abortTrigger}) {
+    requests.add(url);
+    unawaited(abortTrigger?.then((_) => aborted.add(url)));
+    return handler(url);
+  }
 }

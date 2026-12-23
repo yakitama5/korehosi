@@ -3,6 +3,9 @@ common:
   itemName: Item name
   wanterName: Wanted by
   status: Status
+itemEditPage:
+  metadata:
+    filled: Filled in from the page
 purchasePage:
   purchasePlanDate:
     hint: Enter a date if you have already decided when to buy

@@ -8,7 +8,6 @@ import 'package:flutter_app/app/pages/item/components/item_image_carousel_slider
 import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
 import 'package:flutter_app/app/pages/item/controllers/item_edit_form_controller.dart';
-import 'package:flutter_app/app/pages/item/services/url_thumbnail_fetcher.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -85,6 +84,8 @@ class _ItemForm extends HookConsumerWidget {
       () => FormControl<DateTime>(value: draft.wishDate),
       [item?.id],
     );
+    // 読み取った商品名。取得できた順に並ぶ。
+    final urlTitles = useState<Map<String, String>>({});
     _useHandOver(ref, activeShareId);
     _useExpiredNotice(expired: shareId != null && sharedUrl == null);
     useStream(wishDateControl.valueChanges);
@@ -124,7 +125,10 @@ class _ItemForm extends HookConsumerWidget {
                 children: [
                   _ImageFields(urlThumbnails: urlThumbnails),
                   const Gap(16),
-                  const _NameField(),
+                  _NameField(
+                    urlTitles: urlTitles,
+                    autofillEnabled: item == null,
+                  ),
                   const Gap(16),
                   const _WanterNameField(),
                   const _WishRankField(),
@@ -133,7 +137,10 @@ class _ItemForm extends HookConsumerWidget {
                   const Gap(16),
                   _WishDateField(control: wishDateControl),
                   const Gap(16),
-                  _UrlFields(urlThumbnails: urlThumbnails),
+                  _UrlFields(
+                    urlThumbnails: urlThumbnails,
+                    urlTitles: urlTitles,
+                  ),
                   _UrlAddButton(
                     onAdd: () {
                       formModel.addUrlsItem('');
@@ -335,15 +342,50 @@ class _DeleteButton extends HookConsumerWidget with PresentationMixin {
 
 /// 欲しい物の名称
 class _NameField extends HookConsumerWidget {
-  const _NameField();
+  const _NameField({required this.urlTitles, required this.autofillEnabled});
+
+  final ValueNotifier<Map<String, String>> urlTitles;
+
+  /// 作成の場合だけ自動で入力する
+  final bool autofillEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final control = ReactiveItemFormModelForm.of(context)!.nameControl;
+    final titles = useValueListenable(urlTitles);
+    final candidate = autofillEnabled
+        ? autofillName(titles.values.firstOrNull)
+        : null;
+    final autofilled = useRef<String?>(null);
+    useStream(control.valueChanges);
+
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final previous = autofilled.value;
+        if (!context.mounted ||
+            (candidate == null && previous == null) ||
+            control.hasFocus ||
+            !canAutofill(control, previous: previous)) {
+          return;
+        }
+        autofilled.value = candidate;
+        // 利用者の変更ではないため、dirtyにしない
+        control.value = candidate;
+      });
+      return null;
+    }, [candidate]);
+
+    final showsNotice =
+        autofilled.value != null &&
+        control.value == autofilled.value &&
+        !control.dirty;
+
     return ReactiveOutlinedTextField<String>(
       formControlName: ItemFormModelForm.nameControlName,
       labelText: i18n.item.common.itemName,
       maxLength: itemConfig.maxNameLength,
       isRequired: true,
+      helperText: showsNotice ? i18n.item.itemEditPage.metadata.filled : null,
     );
   }
 }
