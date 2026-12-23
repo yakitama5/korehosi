@@ -185,6 +185,15 @@ describe('item secrecy', () => {
     });
   }
 
+  for (const uid of ['adult', 'child']) {
+    // 削除済みの商品の編集は、権限ではなく対象なしとして扱う (アプリが区別する)
+    it(`tells the ${uid} that a deleted item is not found`, async () => {
+      await assertSucceeds(deleteDoc(itemOf(uid)));
+      await assert.rejects(
+        updateDoc(itemOf(uid), {name: 'c'}), {code: 'not-found'});
+    });
+  }
+
   describe('previous apps before the items rules are deployed', () => {
     before(async () => {
       await testEnv.cleanup();
