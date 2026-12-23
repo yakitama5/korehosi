@@ -55,7 +55,7 @@ const reserve = async (db, uid) => {
   } catch (e) {
     if (conflictCodes.includes(e.code) &&
         (await getDocFromServer(purchaseRef(db))).exists()) {
-      throw new Error('alreadyReserved');
+      throw new Error('alreadyReserved', {cause: e});
     }
     throw e;
   }
