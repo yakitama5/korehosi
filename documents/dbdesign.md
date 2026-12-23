@@ -67,12 +67,18 @@ Firestoreのドキュメント構造は下記の通り
 | memo       | string?        | メモ                 | おばあちゃんに買ってほしい |
 | createdAt  | Timestamp      | 作成日時             | 1987-12-01 00:00:00        |
 | updatedAt  | Timestamp      | 更新日時             | 1987-12-01 00:00:00        |
+| childViewPurchaseStatus | string | 子どもに見せてよい購入状況 | notPurchased |
+| purchaseStatus | string     | 旧アプリ用。`childViewPurchaseStatus` と常に同じ値 | notPurchased |
+
+子どもも読めるため、`items`には大人用の購入状況を保存しない。大人の状況は`purchases`から求める。
 
 ### groups/{groupId}/_ditems/{itemId}
 
 削除した欲しい物情報を保持するコレクション
 
 `items`コレクションと**SameID構造**で、構成も完全に一致するため割愛
+
+以前の購入状況が残っている可能性があるため、大人だけが読める。
 
 ### groups/{groupId}/purchases/{purchaseId}
 
@@ -100,6 +106,11 @@ Firestoreのドキュメント構造は下記の通り
 欲しい物の購入情報を保持するコレクション
 
 `purchases`コレクションと**SameID構造**で、構成も完全に一致するため割愛
+
+### groups/{groupId}/wanterNames/{nameId}, buyerNames/{nameId}
+
+入力された人名の候補。Functionsだけが書き込む。
+`buyerNames`は、サプライズの予約で増えた名前から子どもが気づけるため、大人だけが読める。
 
 ### groups/{groupId}/participants/{userId}
 
