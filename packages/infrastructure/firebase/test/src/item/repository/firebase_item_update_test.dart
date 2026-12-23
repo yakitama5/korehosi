@@ -81,6 +81,136 @@ void main() {
     expect(await idsByCreatedAt(SortOrder.desc), ['c', 'b', 'a']);
   });
 
+  /// すべての項目を持つ商品
+  Map<String, dynamic> full() => {
+    'id': 'a',
+    'name': 'a',
+    'wishRank': 1,
+    'imagesPath': ['image'],
+    'wanterName': 'Hanako',
+    'wishSeason': 'season',
+    'wishDate': Timestamp(5000, 0),
+    'urls': ['https://example.com/a'],
+    'urlThumbnails': {'https://example.com/a': 'https://example.com/a.png'},
+    'memo': 'memo',
+    'purchaseStatus': 'notPurchased',
+    'childViewPurchaseStatus': 'notPurchased',
+    'createdAt': Timestamp(1000, 0),
+    'updatedAt': Timestamp(1000, 0),
+  };
+
+  Future<void> edit() => repository.update(
+    groupId: groupId,
+    itemId: ItemId('a'),
+    name: 'edited',
+    wishRank: 2,
+  );
+
+  test('keeps a reservation made while editing', () async {
+    database.collections['groups/group/items'] = {'a': full()};
+    database.beforeUpdate = () => saved('a').addAll({
+      'purchaseStatus': 'purchasePlan',
+      'childViewPurchaseStatus': 'purchasePlan',
+    });
+
+    await edit();
+
+    expect(saved('a')['name'], 'edited');
+    expect(saved('a')['purchaseStatus'], 'purchasePlan');
+    expect(saved('a')['childViewPurchaseStatus'], 'purchasePlan');
+  });
+
+  test('clears the values that were removed', () async {
+    database.collections['groups/group/items'] = {'a': full()};
+
+    await edit();
+
+    expect(saved('a'), {
+      'id': 'a',
+      'name': 'edited',
+      'wishRank': 2,
+      'imagesPath': <String>[],
+      'wanterName': null,
+      'wishSeason': null,
+      'wishDate': null,
+      'urls': null,
+      'urlThumbnails': null,
+      'memo': null,
+      'purchaseStatus': 'notPurchased',
+      'childViewPurchaseStatus': 'notPurchased',
+      'createdAt': Timestamp(1000, 0),
+      'updatedAt': Timestamp.fromDate(database.serverTime),
+    });
+  });
+
+  test('replaces the thumbnails keyed by URL', () async {
+    database.collections['groups/group/items'] = {'a': full()};
+
+    await repository.update(
+      groupId: groupId,
+      itemId: ItemId('a'),
+      name: 'a',
+      wanterName: ' Taro ',
+      wishRank: 1,
+      wishDate: DateTime(2026, 3),
+      urls: ['https://example.com/b'],
+      urlThumbnails: {'https://example.com/b': null},
+    );
+
+    expect(saved('a')['urlThumbnails'], {'https://example.com/b': null});
+    expect(saved('a')['urls'], ['https://example.com/b']);
+    expect(saved('a')['wanterName'], 'Taro');
+    expect(saved('a')['wishDate'], Timestamp.fromDate(DateTime(2026, 3)));
+  });
+
+  test('writes the fields an old item does not have', () async {
+    database.collections['groups/group/items'] = {
+      'a': {
+        'id': 'a',
+        'name': 'a',
+        'wishRank': 1,
+        'childViewPurchaseStatus': 'notPurchased',
+        'createdAt': Timestamp(1000, 0),
+        'updatedAt': Timestamp(1000, 0),
+      },
+    };
+
+    await repository.update(
+      groupId: groupId,
+      itemId: ItemId('a'),
+      name: 'a',
+      wishRank: 1,
+      memo: 'memo',
+    );
+
+    expect(saved('a')['memo'], 'memo');
+    expect(saved('a'), isNot(contains('purchaseStatus')));
+  });
+
+  final notFound = throwsA(
+    isA<BusinessException>().having(
+      (e) => e.exceptionType,
+      'type',
+      BusinessExceptionType.updateTargetNotFound,
+    ),
+  );
+
+  test('does not restore an item deleted while editing', () async {
+    database.collections['groups/group/items'] = {'a': full()};
+    database.beforeUpdate = () =>
+        database.collections['groups/group/items']!.remove('a');
+
+    await expectLater(edit(), notFound);
+
+    expect(database.collections['groups/group/items'], isEmpty);
+  });
+
+  test('does not add an item that was deleted', () async {
+    await expectLater(edit(), notFound);
+
+    expect(database.collections['groups/group/items'], isNull);
+  });
+
   test('sets both dates when an item is added', () async {
     database.serverTime = DateTime(2026, 12);
 

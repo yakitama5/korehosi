@@ -15,8 +15,22 @@ class FakeFirestore extends Fake implements FirebaseFirestore {
   /// クエリで読んだコレクションのパスと、読み込み元
   final queryReads = <(String, Source?)>[];
 
+  /// クエリで読んだコレクションのパスと、件数
+  final readCounts = <(String, int)>[];
+
+  /// 件数を数えたコレクションのパス
+  final counts = <String>[];
+
+  /// 文書の `update` の直前に呼ぶ。他の端末の書き込みを再現する
+  void Function()? beforeUpdate;
+
   /// `FieldValue.serverTimestamp` として保存する日時
   DateTime serverTime = DateTime(2026);
+
+  _Raw _resolve(_Raw data) => {
+    for (final MapEntry(:key, :value) in data.entries)
+      key: value is FieldValue ? Timestamp.fromDate(serverTime) : value,
+  };
 
   @override
   CollectionReference<Map<String, dynamic>> collection(String collectionPath) =>
@@ -70,11 +84,22 @@ class _Document<T> extends Fake implements DocumentReference<T> {
 
   @override
   Future<void> set(T data, [SetOptions? options]) async {
-    parent.database.collections.putIfAbsent(parent.path, () => {})[id] = {
-      for (final MapEntry(:key, :value) in parent.write(data).entries)
-        key: value is FieldValue
-            ? Timestamp.fromDate(parent.database.serverTime)
-            : value,
+    parent.database.collections.putIfAbsent(parent.path, () => {})[id] = parent
+        .database
+        ._resolve(parent.write(data));
+  }
+
+  /// 指定した先頭の項目だけを差し替える。文書がなければ失敗する
+  @override
+  Future<void> update(Map<Object, Object?> data) async {
+    parent.database.beforeUpdate?.call();
+    final current = parent.documents[id];
+    if (current == null) {
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'not-found');
+    }
+    parent.documents[id] = {
+      ...current,
+      ...parent.database._resolve(data.cast<String, dynamic>()),
     };
   }
 }
@@ -87,6 +112,7 @@ class _Query<T> extends Fake implements Query<T> {
     this.filters = const [],
     this.orders = const [],
     this.maxCount,
+    this.after,
   ]);
 
   final FakeFirestore database;
@@ -95,6 +121,7 @@ class _Query<T> extends Fake implements Query<T> {
   final List<Map<String, Object?>> filters;
   final List<(String, bool)> orders;
   final int? maxCount;
+  final _Entry? after;
 
   Map<String, _Raw> get documents => database.collections[path] ?? {};
 
@@ -102,19 +129,23 @@ class _Query<T> extends Fake implements Query<T> {
     final entries = [
       for (final entry in documents.entries)
         if (filters.every((filter) => _matches(entry, filter))) entry,
-    ];
-    if (orders.isNotEmpty) {
-      entries.sort((left, right) {
-        for (final (field, descending) in orders) {
-          final result = _compare(left.value[field], right.value[field]);
-          if (result != 0) {
-            return descending ? -result : result;
-          }
-        }
-        return 0;
-      });
+    ]..sort(_order);
+    final rest = after == null
+        ? entries
+        : entries.where((entry) => _order(entry, after!) > 0).toList();
+    return rest.take(maxCount ?? rest.length).toList();
+  }
+
+  /// 同じ値は、最後の並び順と同じ向きのIDの順
+  int _order(_Entry left, _Entry right) {
+    for (final (field, descending) in orders) {
+      final result = _compare(left.value[field], right.value[field]);
+      if (result != 0) {
+        return descending ? -result : result;
+      }
     }
-    return entries.take(maxCount ?? entries.length).toList();
+    final result = left.key.compareTo(right.key);
+    return (orders.lastOrNull?.$2 ?? false) ? -result : result;
   }
 
   @override
@@ -155,6 +186,7 @@ class _Query<T> extends Fake implements Query<T> {
       [...filters, filter.toJson()],
       orders,
       maxCount,
+      after,
     );
   }
 
@@ -166,22 +198,42 @@ class _Query<T> extends Fake implements Query<T> {
     filters,
     [...orders, (field as String, descending)],
     maxCount,
+    after,
   );
 
   @override
   Query<T> limit(int limit) =>
-      _Query(database, path, read, filters, orders, limit);
+      _Query(database, path, read, filters, orders, limit, after);
+
+  @override
+  Query<T> startAfterDocument(DocumentSnapshot documentSnapshot) {
+    final id = documentSnapshot.id;
+    return _Query(
+      database,
+      path,
+      read,
+      filters,
+      orders,
+      maxCount,
+      MapEntry(id, documents[id]!),
+    );
+  }
 
   @override
   Future<QuerySnapshot<T>> get([GetOptions? options]) async {
     database.queryReads.add((path, options?.source));
+    final matched = _matched;
+    database.readCounts.add((path, matched.length));
     return _QuerySnapshot([
-      for (final entry in _matched) _Snapshot(entry.key, entry, read),
+      for (final entry in matched) _Snapshot(entry.key, entry, read),
     ]);
   }
 
   @override
-  AggregateQuery count() => _Aggregate(_matched);
+  AggregateQuery count() {
+    database.counts.add(path);
+    return _Aggregate(_matched);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

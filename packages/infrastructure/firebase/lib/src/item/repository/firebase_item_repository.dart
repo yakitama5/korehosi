@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:infrastructure_firebase/src/common/converter/json_key.dart';
 import 'package:infrastructure_firebase/src/common/enum/firestore_columns.dart';
 import 'package:infrastructure_firebase/src/common/state/firebase_storage_provider.dart';
 import 'package:infrastructure_firebase/src/item/model/firestore_item_model.dart';
@@ -259,9 +260,10 @@ class FirebaseItemRepository implements ItemRepository {
     String? memo,
   }) async {
     // 更新前の内容を取得
-    final prevItem = await ref
-        .watch(itemDocumentRefProvider(groupId: groupId, itemId: itemId))
-        .get();
+    final docRef = ref.read(
+      itemDocumentRefProvider(groupId: groupId, itemId: itemId),
+    );
+    final prevItem = await docRef.get();
 
     if (!prevItem.exists) {
       throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
@@ -278,27 +280,28 @@ class FirebaseItemRepository implements ItemRepository {
     final imageIds = images?.map((e) => e.id).toList() ?? List<ImageId>.empty();
     final joinImageIds = imageIds + uploadImageIds;
 
-    // Firestore用のモデルに変換 (登録日時は引き継ぐ)
-    final docModel = FirestoreItemModel(
-      id: itemId.value,
-      name: name,
-      wishRank: wishRank,
-      imagesPath: joinImageIds.map((e) => e.value).toList(),
-      memo: memo,
-      urls: urls,
-      urlThumbnails: urlThumbnails,
-      wanterName: normalizeWanterName(wanterName),
-      purchaseStatus: prevItem.data()!.purchaseStatus,
-      childViewPurchaseStatus: prevItem.data()!.childViewPurchaseStatus,
-      wishSeason: wishSeason,
-      wishDate: wishDate,
-      createdAt: prevItem.data()!.createdAt,
-    );
-
-    // 更新
-    return ref
-        .read(itemDocumentRefProvider(groupId: groupId, itemId: itemId))
-        .set(docModel);
+    // 編集した項目だけを書く。購入状況と登録日時は書かず、
+    // 編集中に入った他の人の予約を古い値で上書きしないようにする
+    try {
+      await docRef.update({
+        'imagesPath': joinImageIds.map((e) => e.value).toList(),
+        'name': name,
+        'wanterName': normalizeWanterName(wanterName),
+        'wishRank': wishRank,
+        'wishSeason': wishSeason,
+        'wishDate': timestampFromDateValue(wishDate),
+        'urls': urls,
+        'urlThumbnails': urlThumbnails,
+        'memo': memo,
+        FirestoreColumns.updatedAt.fieldName: FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      // 確認した後に削除された場合
+      if (e.code != 'not-found') {
+        rethrow;
+      }
+      throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
+    }
   }
 
   @override
