@@ -21,5 +21,5 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   };
 
   await Firebase.initializeApp(options: firebaseOptions);
-  logger.d('TerminatedまたはBackgroundで通知受信: ${message.notification?.title}');
+  logger.d('TerminatedまたはBackgroundで通知受信');
 }

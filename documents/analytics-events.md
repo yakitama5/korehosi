@@ -1,15 +1,16 @@
 # 改善指標のイベント契約
 
-状態: 定義のみ(未実装)
+状態: 一部実装(共有受信・下書き・取得結果の送信は未実装、下の「実装状況」)
 対象Issue: #163(実装 #164、集計 #165)
 調査日: 2026-12-23
 調査時commit: 9c5bcbe
 
-## 現状
+## 実装状況
 
-- `AnalyticsService` は `screenView` / `signedUp` / `signedIn` だけ(`packages/domain/lib/src/common/interface/analytics_service.dart:12-21`)。実装は `packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart`。
-- 収集を止める設定と同意UIは見つからない。詳細は `documents/privacy-inventory.md` の「収集設定」。
-- 画面パスが実ID入りで送られている(下の「screen_view」)。
+- 型は `packages/domain/lib/src/common/value_object/analytics_event.dart`、送信は `packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart`。
+- `incoming_share_received`、`share_draft_shown`、`metadata_fetch_result` は型と契約テストだけで、呼び出し元は無い(外部共有 #142〜と取得のusecase化 #147〜の後に追加する)。`item_create_completed` の `input_source=share` も同じ。
+- `invite_preview_result` は #160 の画面が無いため型も作っていない。
+- 収集を止める設定と同意UIは無い。詳細は `documents/privacy-inventory.md` の「収集設定」。
 
 ## 共通ルール
 
@@ -53,6 +54,16 @@
 - 現行の招待画面は描画直後に参加する(`apps/app/lib/app/pages/group/share_link_page.dart:14-21`)。確認画面を入れる場合(#160)も、`invite_opened` は画面を開いた時、`invite_join_result` は参加要求の結果とする。
 - `metadata_fetch` の現行実装は失敗を画像なしに丸め、timeoutを区別しない(`apps/app/lib/app/pages/item/services/url_thumbnail_fetcher.dart`)。#164で `partial`(情報はあるが画像なし等)の定義と打ち切り時間を決める。
 
+### 実装で決めたこと
+
+- `auth_path` の優先順は `after_auth` > `after_group_select` > `direct`。プロセス終了後に再開した場合は `direct`。
+- `purchase_reserve_result` の `entry`: 一覧のシートは `list`、詳細のシートと `PurchasePage` は `detail`(一覧のシートから「詳しく入力」で進んだ場合も `detail`)。
+- `metadata_fetch_result` の `partial` は、タイトルか画像の片方だけを取得できた場合。どちらも無い取得成功、offline、非対応は `failed`。
+- `duration_bucket`: 1秒未満 / 1秒以上3秒未満 / 3秒以上10秒未満 / 10秒以上。
+- `wanter_filter_applied` は利用者の操作だけを数える。グループ切替による自動解除は送らない。一括解除は、ほしい人の条件があった場合だけ `clear`。
+- `invite_opened` は、招待を保持した時(認証・登録の前を含む)か、招待画面が処理を始めた時のどちらかで1回送る。保持中に同じリンクを開き直した分と、再試行ボタンは数えない。
+- `item_detail_viewed` は商品を最初に表示できた時に1回。削除済み・エラー・詳細内の横スワイプは数えない。
+
 ## 禁止する値
 
 次はイベント名・parameter・user property・画面名に入れない。
@@ -63,14 +74,9 @@ URL、ドメイン、商品名、ほしい人、購入者名、メモ等の自�
 
 ## screen_view
 
-現行は `uri.path` を screenName にする(`apps/app/lib/app/routes/src/providers/current_route_provider.dart:40-43`)ため、shareLinkId・itemId・groupId が送られる。これは上の禁止に反する。
+screenNameはgo_routerのルートテンプレート(例 `/items/item/:itemId`)。一覧は `AnalyticsScreen.templates` で、一致しないものは `unknown` を送り、実パスは送らない。routeを増やすときは一覧にも追加する(テストで一致を確認している)。
 
-#164の必須項目:
-
-1. screenNameをルートテンプレート(例 `/items/item/:itemId`)にする。go_router の `RouteMatchList.fullPath` に相当する値を使う。
-2. 一致するルートが無いときは固定値(`unknown`)を送り、実パスを送らない。
-3. 同じ箇所の `logger.i(uri)` も削除する。
-4. Webは自動収集の `page_location` / `page_view` にもパス(ID入り)が入りうる。GA4の拡張計測の設定と、実際の送信内容を確認して止める(未確認)。
+Webは、初期化時の `send_page_view: false` と `page_location` をoriginだけにし、各イベントの `page_location` を「origin + テンプレート」にする。**GA4の拡張計測の「ブラウザの履歴イベントに基づくページの変更」はコードから止められない。管理画面で無効にし、実際の通信を確認するまで未完了**とする。
 
 過去に収集した実IDの削除・保持の扱いは未確認(GA4の管理画面で判断する)。
 
@@ -84,7 +90,7 @@ URL、ドメイン、商品名、ほしい人、購入者名、メモ等の自�
 
 決定: URL・自由記述・IDを送らない、本書の契約内イベントだけを送る。収集のOS/地域別の同意の要否は #161 の人の確認事項とし、SDKの既定の収集設定は変えない。
 
-- 本書のイベントは、debugビルドとemulator利用時は送信実装で送らない。DebugViewで確認するときだけ明示的に有効化する。
+- 本書のイベント(とscreen_view、login、sign_up)は、debugビルドとemulator利用時は送信実装で送らない。DebugViewで確認するときだけ `--dart-define=analyticsDebug=true` で有効化する。
 - Debugログに出してよいのはイベント名と固定の列挙値だけ。
 - 現状の収集内容は `documents/privacy-inventory.md`(#161)の「収集設定」。
 

@@ -8,8 +8,11 @@ import 'package:packages_application/group.dart';
 import 'package:packages_application/item.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
+
+import '../../../test_utils/src/recording_analytics_service.dart';
 
 void main() {
   final cases = <(String, String, String)>[
@@ -40,9 +43,12 @@ void main() {
         updatedAt: DateTime(2026),
       );
 
+      final analytics = RecordingAnalyticsService();
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            analyticsServiceProvider.overrideWithValue(analytics),
             ItemDetailProviders.itemProvider.overrideWith((ref) => item),
             authUserProvider.overrideWith((ref) => user),
             searchAllItemsProvider.overrideWith((ref) => <Item>[]),
@@ -72,6 +78,40 @@ void main() {
         find.descendant(of: labeled('Taro'), matching: find.text(wanterLabel)),
         findsOne,
       );
+
+      // 再読込や再buildでは数え直さない
+      ProviderScope.containerOf(
+        tester.element(find.byType(ItemPage)),
+      ).invalidate(ItemDetailProviders.itemProvider);
+      await tester.pumpAndSettle();
+      expect(analytics.log, ['item_detail_viewed {}']);
     });
   }
+
+  testWidgets('does not count a deleted item', (tester) async {
+    final analytics = RecordingAnalyticsService();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          analyticsServiceProvider.overrideWithValue(analytics),
+          ItemDetailProviders.itemProvider.overrideWith((ref) => null),
+          authUserProvider.overrideWith(
+            (ref) => User(
+              id: UserId('uid'),
+              ageGroup: AgeGroup.adult,
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ),
+          ),
+          searchAllItemsProvider.overrideWith((ref) => <Item>[]),
+        ],
+        child: const MaterialApp(home: ItemPage()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(analytics.events, isEmpty);
+  });
 }

@@ -52,7 +52,7 @@ final class PendingRouteProvider
   }
 }
 
-String _$pendingRouteHash() => r'63199eaceb8633d9601e594bbee4908fe015dba2';
+String _$pendingRouteHash() => r'69775eaaf34de9ae10879dcaf54381cbee7e2023';
 
 /// 認証・登録が終わるまで保持している遷移先
 ///

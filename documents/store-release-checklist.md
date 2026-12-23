@@ -98,6 +98,8 @@ Full description:
 - [ ] `documents/privacy-inventory.md` の照合表を埋め、申告とポリシーを一致させる
 - [ ] 文案は、公開する版に入っている機能だけにする
 - [ ] 子ども向けの年齢レーティング・対象年齢の申告を確認する(子ども利用者がいる)
+- [ ] DebugViewで各イベントとscreen_viewを確認し、ID・URL・商品名がないことを見る。Androidは `adb shell setprop debug.firebase.analytics.app <applicationId>`(終わったら `.none.`)、iOSは起動引数 `-FIRDebugEnabled`(終わったら `-FIRDebugDisabled`)。debugビルドでは `--dart-define=analyticsDebug=true` も必要
+- [ ] Web: GA4の拡張計測の「ブラウザの履歴イベントに基づくページの変更」を無効にし、`page_location` にIDがないことを通信で確認する
 
 ### iOS(App Store Connect)
 
