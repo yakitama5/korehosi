@@ -66,6 +66,18 @@ service cloud.firestore {
         && isInitialGroup(data.joinGroupIds[0], userId);
     }
 
+    // Creating another group adds exactly its ID to the creator's list in the
+    // same transaction.
+    function isOwnNewGroupAdded(before, after) {
+      let previousIds = before.get('joinGroupIds', []);
+      let added = after.joinGroupIds.removeAll(previousIds);
+      return after.joinGroupIds.hasAll(previousIds)
+        && after.joinGroupIds.size() == previousIds.size() + 1
+        && added.size() == 1
+        && added[0] is string
+        && isInitialGroup(added[0], request.auth.uid);
+    }
+
     function isAllowedSelfUserUpdate() {
       let before = resource.data;
       let after = request.resource.data;
@@ -77,12 +89,14 @@ service cloud.firestore {
         && (!affectedKeys.hasAny(['updatedAt'])
           || after.updatedAt == request.time)
         // Joining is handled by the callable function. A client may only remove
-        // groups from its own membership list as part of the leave transaction.
+        // groups as part of the leave transaction, or add a group it creates.
         && (!affectedKeys.hasAny(['joinGroupIds'])
           || (after.joinGroupIds is list
-            && after.joinGroupIds.hasOnly(before.joinGroupIds)
-            && after.joinGroupIds.size() == after.joinGroupIds.toSet().size()
-            && after.joinGroupIds.size() < before.joinGroupIds.size()));
+            && ((after.joinGroupIds.hasOnly(before.joinGroupIds)
+                && after.joinGroupIds.size()
+                  == after.joinGroupIds.toSet().size()
+                && after.joinGroupIds.size() < before.joinGroupIds.size())
+              || isOwnNewGroupAdded(before, after))));
     }
 
     function isAllowedGroupNameUpdate() {

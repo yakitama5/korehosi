@@ -8,6 +8,7 @@ const {
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
 const {
+  arrayUnion,
   deleteDoc,
   doc,
   getDoc,
@@ -192,6 +193,53 @@ describe('Firebase security rules', () => {
       joinUids: [memberId],
       premium: true,
     }));
+  });
+
+  // The shape which the previous and current apps send to add a group.
+  const addGroups = (gids, {userId = memberId, create = gids} = {}) => {
+    const db = testEnv.authenticatedContext(userId).firestore();
+    return runTransaction(db, async (transaction) => {
+      for (const gid of create) {
+        transaction.set(doc(db, 'groups', gid), {
+          id: gid,
+          name: 'Another',
+          joinUids: [userId],
+          ownerUid: userId,
+          itemCount: 0,
+          premium: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      transaction.update(doc(db, 'users', userId), {
+        joinGroupIds: arrayUnion(...gids),
+      });
+    });
+  };
+
+  it('allows adding one newly created own group', async () => {
+    await seedProfile(memberId, {ageGroup: 'adult', joinGroupIds: [groupId]});
+
+    await assertSucceeds(addGroups(['second']));
+
+    const user = await getDoc(doc(memberFirestore(), 'users', memberId));
+    assert.deepEqual(user.data().joinGroupIds, [groupId, 'second']);
+  });
+
+  it('rejects adding any other group to own membership list', async () => {
+    await seedProfile(memberId, {ageGroup: 'adult', joinGroupIds: []});
+    await seedProfile(outsiderId, {ageGroup: 'adult', joinGroupIds: []});
+
+    // An existing own group, a group owned by someone else, and an unknown ID.
+    await assertFails(addGroups([groupId], {create: []}));
+    await assertFails(
+      addGroups([groupId], {userId: outsiderId, create: []}));
+    await assertFails(addGroups(['unknown'], {create: []}));
+    // Only one group per write, even when both are newly created.
+    await assertFails(addGroups(['first', 'second']));
+    // A new group does not allow another ID to come along.
+    await assertFails(
+      addGroups(['third', groupId], {create: ['third']}));
   });
 
   it('allows users to access only their own profile', async () => {
