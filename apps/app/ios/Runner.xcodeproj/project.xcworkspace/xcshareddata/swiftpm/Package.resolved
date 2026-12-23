@@ -131,8 +131,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/BranchMetrics/ios-branch-sdk-spm",
       "state" : {
-        "revision" : "ec34dd77d08cb8ae017def1e66b4bf59a62a5bce",
-        "version" : "3.14.2"
+        "revision" : "7e692282f8a66efef2216d2bb4000026db51f396",
+        "version" : "3.15.0"
       }
     },
     {
@@ -176,8 +176,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-hybrid-common.git",
       "state" : {
-        "revision" : "44a90582ad1e7c7e83dd3af236c23ac2e148c361",
-        "version" : "20.0.0"
+        "revision" : "d60311ce687fbec0f590b5b7f791eb0dfed3ea19",
+        "version" : "22.2.0"
       }
     },
     {
@@ -185,8 +185,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-ios-spm",
       "state" : {
-        "revision" : "338022faafce4675788e405fbcaa4246aae2c93b",
-        "version" : "5.99.0"
+        "revision" : "f745267fbb8bc105f55f78585bcfd9d288b29c83",
+        "version" : "5.114.0"
       }
     },
     {
