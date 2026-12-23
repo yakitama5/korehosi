@@ -1,5 +1,4 @@
 import 'package:packages_application/src/group/state/current_group_id_provider.dart';
-import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -14,16 +13,7 @@ class ItemsSearchQueryNotifier extends _$ItemsSearchQueryNotifier {
   ItemsSearchQuery build() {
     _resetWanterOnGroupChange();
 
-    return const ItemsSearchQuery(
-      purchaseStatuses: [
-        PurchaseStatus.notPurchased,
-        PurchaseStatus.purchasePlan,
-      ],
-      itemsOrder: ItemsOrder(
-        key: ItemOrderKey.createdAt,
-        sortOrder: SortOrder.desc,
-      ),
-    );
+    return ItemsSearchQuery.initial;
   }
 
   /// ほしい人の候補はグループ毎のため、グループが切り替わったら解除する
@@ -67,6 +57,11 @@ class ItemsSearchQueryNotifier extends _$ItemsSearchQueryNotifier {
   /// ほしい人が未設定のものに絞り込む
   void selectUnsetWanter() {
     state = state.copyWith(wanterName: null, onlyUnsetWanter: true);
+  }
+
+  /// 並び順を残して、絞り込み条件をすべて解除する
+  void clearFilters() {
+    state = ItemsSearchQuery.initial.copyWith(itemsOrder: state.itemsOrder);
   }
 
   void resetWanter() {

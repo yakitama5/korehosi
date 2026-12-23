@@ -230,6 +230,11 @@ class _Translations$item$itemsPage$en extends Translations$item$itemsPage$ja {
   String wanterFilterFormat({required String name}) => 'Wanted by: ${name}';
   @override
   String get wanterUnset => 'Unset';
+  @override
+  String clearFilters({required int count}) => 'Clear all (${count})';
+  @override
+  String clearFiltersTooltip({required int count}) =>
+      'Clear all applied filters (${count})';
 }
 
 // Path: item.itemPage
@@ -639,6 +644,12 @@ extension on TranslationsEn {
         required String name,
       }) => 'Wanted by: ${name}',
       'item.itemsPage.wanterUnset' => 'Unset',
+      'item.itemsPage.clearFilters' => ({
+        required int count,
+      }) => 'Clear all (${count})',
+      'item.itemsPage.clearFiltersTooltip' => ({
+        required int count,
+      }) => 'Clear all applied filters (${count})',
       'item.itemPage.reserve' => 'Plan to buy',
       'item.reserveSheet.detail' => 'Enter details',
       'item.reserveSheet.success' => 'Added to your purchase plans',

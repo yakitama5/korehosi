@@ -376,6 +376,12 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '未設定'
   String get wanterUnset => '未設定';
+
+  /// ja: 'すべて解除 (${count:int})'
+  String clearFilters({required int count}) => 'すべて解除 (${count})';
+
+  /// ja: '適用中の条件${count:int}件をすべて解除'
+  String clearFiltersTooltip({required int count}) => '適用中の条件${count}件をすべて解除';
 }
 
 // Path: item.itemPage
@@ -1202,6 +1208,12 @@ extension on Translations {
         required String name,
       }) => 'ほしい人: ${name}',
       'item.itemsPage.wanterUnset' => '未設定',
+      'item.itemsPage.clearFilters' => ({
+        required int count,
+      }) => 'すべて解除 (${count})',
+      'item.itemsPage.clearFiltersTooltip' => ({
+        required int count,
+      }) => '適用中の条件${count}件をすべて解除',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',

@@ -3,6 +3,7 @@ import 'package:flutter_app/app/pages/item/components/item_sort_key_chip.dart';
 import 'package:flutter_app/app/pages/item/components/items_wanter_chip.dart';
 import 'package:flutter_app/app/pages/item/components/purchase_status_chip.dart';
 import 'package:flutter_app/app/pages/item/components/wish_rank_chip.dart';
+import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/item.dart';
@@ -17,6 +18,7 @@ class ItemsChips extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final viewLayout = ref.watch(itemsViewLayoutProvider);
     final query = ref.watch(itemsSearchQueryProvider);
+    final filterCount = query.activeFilterCount;
 
     return PinnedHeaderSliver(
       child: Material(
@@ -26,6 +28,22 @@ class ItemsChips extends ConsumerWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                // 横スクロールでも気づけるように先頭に置く
+                if (filterCount > 0) ...[
+                  ActionChip(
+                    avatar: const Icon(Icons.filter_alt_off),
+                    label: Text(
+                      i18n.item.itemsPage.clearFilters(count: filterCount),
+                    ),
+                    tooltip: i18n.item.itemsPage.clearFiltersTooltip(
+                      count: filterCount,
+                    ),
+                    onPressed: () => ref
+                        .read(itemsSearchQueryProvider.notifier)
+                        .clearFilters(),
+                  ),
+                  const Gap(12),
+                ],
                 // 表示形式
                 ViewLayoutChip(
                   viewLayout: viewLayout,

@@ -1,23 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infrastructure_firebase/src/item/repository/firebase_item_repository.dart';
-import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
 
 void main() {
   group('itemsSearchFilter', () {
-    const statuses = [
-      PurchaseStatus.notPurchased,
-      PurchaseStatus.purchasePlan,
-    ];
-    const base = ItemsSearchQuery(
-      purchaseStatuses: statuses,
-      itemsOrder: ItemsOrder(
-        key: ItemOrderKey.createdAt,
-        sortOrder: SortOrder.desc,
-      ),
-    );
+    const base = ItemsSearchQuery.initial;
     Filter status(String field) =>
         Filter(field, whereIn: ['notPurchased', 'purchasePlan']);
     final wishRank = Filter('wishRank', isGreaterThanOrEqualTo: 2.5);

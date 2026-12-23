@@ -226,8 +226,8 @@ return $default(_that.minimumWishRank,_that.wanterName,_that.onlyUnsetWanter,_th
 /// @nodoc
 
 
-class _ItemsSearchQuery implements ItemsSearchQuery {
-  const _ItemsSearchQuery({this.minimumWishRank, this.wanterName, this.onlyUnsetWanter = false, required  List<PurchaseStatus> purchaseStatuses, required this.itemsOrder}): assert(wanterName == null || !onlyUnsetWanter, 'wanterName and onlyUnsetWanter are exclusive'),_purchaseStatuses = purchaseStatuses;
+class _ItemsSearchQuery extends ItemsSearchQuery {
+  const _ItemsSearchQuery({this.minimumWishRank, this.wanterName, this.onlyUnsetWanter = false, required  List<PurchaseStatus> purchaseStatuses, required this.itemsOrder}): assert(wanterName == null || !onlyUnsetWanter, 'wanterName and onlyUnsetWanter are exclusive'),_purchaseStatuses = purchaseStatuses,super._();
   
 
 @override final  double? minimumWishRank;
