@@ -162,17 +162,16 @@ class FirebasePurchaseRepository implements PurchaseRepository {
     DocumentReference<FirestorePurchaseModel> purchaseDocRef,
     FirestorePurchaseModel purchase,
   ) {
+    // 子どもも読めるため、大人の状況は書かない (大人は購入情報から判定する)。
+    // `purchaseStatus`は旧アプリが必須とするため、同じ値で残す
+    final status = purchase.purchaseStatus(ageGroup: AgeGroup.child).name;
     transaction
         // 購入状況の登録
         .set(purchaseDocRef, purchase)
         // 欲しいものドキュメントの購入状況を同時に更新する
         .update(itemDocRef, {
-          'purchaseStatus': purchase
-              .purchaseStatus(ageGroup: AgeGroup.adult)
-              .name,
-          'childViewPurchaseStatus': purchase
-              .purchaseStatus(ageGroup: AgeGroup.child)
-              .name,
+          'purchaseStatus': status,
+          'childViewPurchaseStatus': status,
         });
   }
 

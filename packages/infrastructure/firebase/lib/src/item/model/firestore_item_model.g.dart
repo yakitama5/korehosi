@@ -33,10 +33,6 @@ _FirestoreItemModel _$FirestoreItemModelFromJson(
       ),
     ),
     memo: $checkedConvert('memo', (v) => v as String?),
-    purchaseStatus: $checkedConvert(
-      'purchaseStatus',
-      (v) => $enumDecode(_$PurchaseStatusEnumMap, v),
-    ),
     childViewPurchaseStatus: $checkedConvert(
       'childViewPurchaseStatus',
       (v) => $enumDecode(_$PurchaseStatusEnumMap, v),
@@ -59,7 +55,6 @@ Map<String, dynamic> _$FirestoreItemModelToJson(_FirestoreItemModel instance) =>
       'urls': instance.urls,
       'urlThumbnails': instance.urlThumbnails,
       'memo': instance.memo,
-      'purchaseStatus': _$PurchaseStatusEnumMap[instance.purchaseStatus]!,
       'childViewPurchaseStatus':
           _$PurchaseStatusEnumMap[instance.childViewPurchaseStatus]!,
       'createdAt': timestampFromDateValue(instance.createdAt),

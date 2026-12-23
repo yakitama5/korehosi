@@ -81,7 +81,6 @@ void main() {
             id: 'item',
             name: 'item',
             wishRank: 1,
-            purchaseStatus: adult,
             childViewPurchaseStatus: child,
             createdAt: DateTime(2026),
             updatedAt: DateTime(2026),
@@ -137,7 +136,7 @@ void main() {
         expect((written as FirestorePurchaseModel).uid, 'me');
         expect(written.surprise, surprise);
         expect(database.written['items'], {
-          'purchaseStatus': adult.name,
+          'purchaseStatus': child.name,
           'childViewPurchaseStatus': child.name,
         });
       });
