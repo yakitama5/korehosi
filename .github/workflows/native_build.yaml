@@ -1,0 +1,63 @@
+name: Native Build
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - apps/app/android/**
+      - apps/app/ios/**
+      - .github/workflows/native_build.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# 秘密情報は使わない。ダミーの値でコンパイルとnativeのテストだけを行う。
+jobs:
+  android:
+    name: 🤖Android build and unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 💾Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare dummy environment
+        run: |
+          for ENV_PATH in packages/infrastructure/firebase/scripts/env packages/infrastructure/revenue_cat/scripts/env; do
+            mkdir -p "$ENV_PATH"
+            printf '%s\n' \
+              'RECPTCHA_SITE_KEY=local-test-only' \
+              'REVENUE_CAT_KEY_APPLE_STORE=local-test-only' \
+              'REVENUE_CAT_KEY_PLAY_STORE=local-test-only' > "$ENV_PATH/.env"
+            cp "$ENV_PATH/.env" "$ENV_PATH/.env.dev"
+          done
+          # Gradleはdebugビルドでもreleaseの署名設定を読むため、使わない値を置く
+          printf '%s\n' \
+            'storePassword=local-test-only' \
+            'keyPassword=local-test-only' \
+            'keyAlias=local-test-only' \
+            'storeFile=unused-ci-signing.jks' > apps/app/android/key.properties
+      - name: ⚙️Setup Application Runtime
+        uses: ./.github/actions/setup-application-runtime
+      - name: Build debug APK
+        working-directory: apps/app
+        run: >-
+          flutter build apk --debug
+          --dart-define-from-file ../../.github/e2e_dart_defines.json
+      - name: 🧪Unit test
+        working-directory: apps/app/android
+        # applicationIdなどはdart-definesで決まるため、Flutterと同じ形式で渡す
+        run: |
+          DART_DEFINES=$(jq -r 'to_entries | map("\(.key)=\(.value)" | @base64) | join(",")' ../../../.github/e2e_dart_defines.json)
+          ./gradlew :app:testDebugUnitTest -Pdart-defines="$DART_DEFINES"
