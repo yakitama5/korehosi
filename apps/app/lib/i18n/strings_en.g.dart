@@ -118,6 +118,9 @@ class _Translations$item$en extends Translations$item$ja {
   @override
   late final _Translations$item$common$en common =
       _Translations$item$common$en._(_root);
+  @override
+  late final _Translations$item$purchasePage$en purchasePage =
+      _Translations$item$purchasePage$en._(_root);
 }
 
 // Path: settings
@@ -170,6 +173,26 @@ class _Translations$item$common$en extends Translations$item$common$ja {
   String get itemName => 'Item name';
   @override
   String get wanterName => 'Wanted by';
+}
+
+// Path: item.purchasePage
+class _Translations$item$purchasePage$en
+    extends Translations$item$purchasePage$ja {
+  _Translations$item$purchasePage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  late final _Translations$item$purchasePage$purchasePlanDate$en
+  purchasePlanDate = _Translations$item$purchasePage$purchasePlanDate$en._(
+    _root,
+  );
+  @override
+  late final _Translations$item$purchasePage$sentDate$en sentDate =
+      _Translations$item$purchasePage$sentDate$en._(_root);
 }
 
 // Path: settings.settingsPage
@@ -259,6 +282,35 @@ class _Translations$user$profilePage$en
   @override
   String get ageGroupCannotBeChanged =>
       'Age group can\'t be changed after registration.';
+}
+
+// Path: item.purchasePage.purchasePlanDate
+class _Translations$item$purchasePage$purchasePlanDate$en
+    extends Translations$item$purchasePage$purchasePlanDate$ja {
+  _Translations$item$purchasePage$purchasePlanDate$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get hint => 'Enter a date if you have already decided when to buy';
+}
+
+// Path: item.purchasePage.sentDate
+class _Translations$item$purchasePage$sentDate$en
+    extends Translations$item$purchasePage$sentDate$ja {
+  _Translations$item$purchasePage$sentDate$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get hint =>
+      'Entering the date you gave it marks the item as purchased';
 }
 
 // Path: settings.settingsPage.account
@@ -476,6 +528,10 @@ extension on TranslationsEn {
       'item.hoge' => 'hoge',
       'item.common.itemName' => 'Item name',
       'item.common.wanterName' => 'Wanted by',
+      'item.purchasePage.purchasePlanDate.hint' =>
+        'Enter a date if you have already decided when to buy',
+      'item.purchasePage.sentDate.hint' =>
+        'Entering the date you gave it marks the item as purchased',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

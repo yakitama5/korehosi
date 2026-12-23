@@ -789,8 +789,8 @@ class Translations$item$purchasePage$purchasePlanDate$ja {
 
   // Translations
 
-  /// ja: '入力すると「購入予定」になります'
-  String get hint => '入力すると「購入予定」になります';
+  /// ja: '予定日が決まっている場合に入力して下さい'
+  String get hint => '予定日が決まっている場合に入力して下さい';
 }
 
 // Path: item.purchasePage.sentDate
@@ -801,8 +801,8 @@ class Translations$item$purchasePage$sentDate$ja {
 
   // Translations
 
-  /// ja: '入力すると「購入済」になります'
-  String get hint => '入力すると「購入済」になります';
+  /// ja: 'わたした日を入力すると「購入済」になります'
+  String get hint => 'わたした日を入力すると「購入済」になります';
 }
 
 // Path: settings.settingsPage.account
@@ -1147,8 +1147,8 @@ extension on Translations {
       'item.purchasePage.purchase' => '購入/購入予定情報',
       'item.purchasePage.surprise.label' => 'サプライズ',
       'item.purchasePage.surprise.caption' => '状況を子供に知られたくない',
-      'item.purchasePage.purchasePlanDate.hint' => '入力すると「購入予定」になります',
-      'item.purchasePage.sentDate.hint' => '入力すると「購入済」になります',
+      'item.purchasePage.purchasePlanDate.hint' => '予定日が決まっている場合に入力して下さい',
+      'item.purchasePage.sentDate.hint' => 'わたした日を入力すると「購入済」になります',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',
