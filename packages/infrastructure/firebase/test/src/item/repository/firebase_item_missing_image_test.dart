@@ -65,7 +65,7 @@ void main() {
       name: 'item',
       wishRank: 1,
     );
-    return document.saved!.imagesPath;
+    return (document.saved!['imagesPath']! as List).cast<String>();
   }
 
   List<String> ids(Item item) => [for (final e in item.images!) e.id.value];
@@ -125,14 +125,13 @@ class _Document extends Fake implements DocumentReference<FirestoreItemModel> {
         name: 'item',
         wishRank: 1,
         imagesPath: imagesPath,
-        purchaseStatus: PurchaseStatus.notPurchased,
         childViewPurchaseStatus: PurchaseStatus.notPurchased,
         createdAt: DateTime(2026),
         updatedAt: DateTime(2026),
       );
 
   final FirestoreItemModel model;
-  FirestoreItemModel? saved;
+  Map<Object, Object?>? saved;
 
   @override
   Future<DocumentSnapshot<FirestoreItemModel>> get([
@@ -140,8 +139,7 @@ class _Document extends Fake implements DocumentReference<FirestoreItemModel> {
   ]) async => _Snapshot(model);
 
   @override
-  Future<void> set(FirestoreItemModel data, [SetOptions? options]) async =>
-      saved = data;
+  Future<void> update(Map<Object, Object?> data) async => saved = data;
 }
 
 class _Snapshot extends Fake
