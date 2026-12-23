@@ -280,7 +280,7 @@ class Translations$exceptions$ja {
 
   // Translations
 
-  /// ja: '(deleted) {削除済です。} (updateTargetNotFound) {保存に失敗しました、あらためて操作を行ってください。} (notSelectedGroup) {グループが選択されていません。 グループを選択してください。} (notAuth) {ログイン情報が取得できませんでした。 ログインし直して、再度実行して下さい。} (createDynamicLinkUnknown) {招待リンクの作成に失敗しました。} (joinGroupPolicyJoinedGroup) {すでに参加しています。} (joinGroupPolicyExpired) {招待リンクの有効期限が切れています。} (joinGroupPolicyNotAuth) {認証エラーが発生しました。} (joinGroupPolicyLimitOver) {グループの参加上限(5件)に達しました。} (joinGroupPolicyInvalidShareLink) {招待リンクが正しくありません。} (leaveGroupPolicyOwner) {グループの所有者は脱退できません。グループを削除してください。} (deleteUserPolicyGroupOwner) {所有しているグループがあるため退会できません。 グループ一覧で、所有しているグループを削除してからもう一度お試しください。} (registrationItemPolicyLimitOver) {登録数の上限に達しました。 購入済のものを削除するか、プレミアムプランに変更して下さい。} (signInPolicyLinkedAccount) {すでに連携済のアカウントです。} (googleSignInUnknown) {Google認証に失敗しました。} (appInPurchasePolicyPackageNotExist) {購入処理に失敗しました。} (appInPurchasePolicyPackageNotActive) {購入処理に失敗しました。}'
+  /// ja: '(deleted) {削除済です。} (updateTargetNotFound) {保存に失敗しました、あらためて操作を行ってください。} (notSelectedGroup) {グループが選択されていません。 グループを選択してください。} (notAuth) {ログイン情報が取得できませんでした。 ログインし直して、再度実行して下さい。} (createDynamicLinkUnknown) {招待リンクの作成に失敗しました。} (joinGroupPolicyJoinedGroup) {すでに参加しています。} (joinGroupPolicyExpired) {招待リンクの有効期限が切れています。} (joinGroupPolicyNotAuth) {認証エラーが発生しました。} (joinGroupPolicyLimitOver) {グループの参加上限(5件)に達しました。} (joinGroupPolicyInvalidShareLink) {招待リンクが正しくありません。} (leaveGroupPolicyOwner) {グループの所有者は脱退できません。グループを削除してください。} (deleteUserPolicyGroupOwner) {所有しているグループがあるため退会できません。 グループ一覧で、所有しているグループを削除してからもう一度お試しください。} (registrationItemPolicyLimitOver) {登録数の上限に達しました。 購入済のものを削除するか、プレミアムプランに変更して下さい。} (signInPolicyLinkedAccount) {すでに連携済のアカウントです。} (googleSignInUnknown) {Google認証に失敗しました。} (appInPurchasePolicyPackageNotExist) {購入処理に失敗しました。} (appInPurchasePolicyPackageNotActive) {購入処理に失敗しました。} (purchaseAlreadyReserved) {すでに予約されています。最新の状況を確認してください。}'
   String businessException({required BusinessExceptionType context}) {
     switch (context) {
       case BusinessExceptionType.deleted:
@@ -317,6 +317,8 @@ class Translations$exceptions$ja {
         return '購入処理に失敗しました。';
       case BusinessExceptionType.appInPurchasePolicyPackageNotActive:
         return '購入処理に失敗しました。';
+      case BusinessExceptionType.purchaseAlreadyReserved:
+        return 'すでに予約されています。最新の状況を確認してください。';
     }
   }
 
@@ -760,6 +762,8 @@ extension on Translations {
               return '購入処理に失敗しました。';
             case BusinessExceptionType.appInPurchasePolicyPackageNotActive:
               return '購入処理に失敗しました。';
+            case BusinessExceptionType.purchaseAlreadyReserved:
+              return 'すでに予約されています。最新の状況を確認してください。';
           }
         },
       'exceptions.errorMessage.unexpected' => '予期せぬエラーが発生しました。',

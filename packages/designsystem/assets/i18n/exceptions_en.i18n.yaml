@@ -19,3 +19,4 @@ businessException(context=BusinessExceptionType):
   googleSignInUnknown: Google認証に失敗しました。
   appInPurchasePolicyPackageNotExist: 購入処理に失敗しました。
   appInPurchasePolicyPackageNotActive: 購入処理に失敗しました。
+  purchaseAlreadyReserved: Someone has already reserved this item. Check the latest status.
