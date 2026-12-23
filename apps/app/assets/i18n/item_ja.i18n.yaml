@@ -78,3 +78,20 @@ purchaseConflict:
   deleted: このほしいものは削除されました。
   showDetail: 詳細を見る
   backToList: 一覧へ戻る
+incomingShare:
+  noUrl: 共有された内容にURLがありません
+  openAfterEditing: 編集を終えると共有したURLを開きます
+  selectGroup: 追加するグループを選択
+  expired: 共有の期限が切れました
+  resume:
+    title: 前に共有したURLが残っています
+    message: "${host:String}"
+    resume: 再開
+    discard: 破棄
+    close: 閉じる
+  leave:
+    title: 共有したURLをどうしますか？
+    message: あとで続けると、URLだけが24時間残ります。入力した内容は残りません。
+    later: あとで続ける
+    discard: 破棄
+    back: 編集に戻る

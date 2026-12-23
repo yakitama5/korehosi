@@ -15,6 +15,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/item.dart';
@@ -26,7 +27,10 @@ part 'components/item_edit_image_section.dart';
 part 'components/item_edit_url_date_section.dart';
 
 class ItemEditPage extends HookConsumerWidget with RouteAware {
-  const ItemEditPage({super.key});
+  const ItemEditPage({super.key, this.shareId});
+
+  /// 他アプリからの共有で開いた場合の受信ID
+  final IncomingShareId? shareId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +41,7 @@ class ItemEditPage extends HookConsumerWidget with RouteAware {
 
     return item.when(
       data: (itemData) => _ItemForm(
+        shareId: shareId,
         item: itemData,
         titleData: itemId == null ? messages.createTitle : messages.editTitle,
       ),
@@ -49,8 +54,9 @@ class ItemEditPage extends HookConsumerWidget with RouteAware {
 
 /// 入力フォーム
 class _ItemForm extends HookConsumerWidget {
-  const _ItemForm({this.titleData, this.item});
+  const _ItemForm({this.titleData, this.item, this.shareId});
 
+  final IncomingShareId? shareId;
   final String? titleData;
   final Item? item;
 
@@ -67,6 +73,7 @@ class _ItemForm extends HookConsumerWidget {
       () => FormControl<DateTime>(value: draft.wishDate),
       [item?.id],
     );
+    _useHandOver(ref, shareId);
     useStream(wishDateControl.valueChanges);
     useEffect(() => wishDateControl.dispose, [wishDateControl]);
 
@@ -125,6 +132,28 @@ class _ItemForm extends HookConsumerWidget {
       ),
     );
   }
+}
+
+/// 共有の受信を、表示している間はこのフォームの下書きにする
+void _useHandOver(WidgetRef ref, IncomingShareId? shareId) {
+  final shares = ref.read(incomingSharesProvider.notifier);
+  final shown = ref.read(shownIncomingShareProvider.notifier);
+  useEffect(() {
+    if (shareId == null) {
+      return null;
+    }
+    var active = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (active) {
+        unawaited(shares.handOver(shareId));
+      }
+    });
+    // タブの切り替えなど、戻る確認を通らずに閉じる場合がある
+    return () {
+      active = false;
+      scheduleMicrotask(() => shown.release(shareId));
+    };
+  }, [shareId]);
 }
 
 /// 保存ボタン

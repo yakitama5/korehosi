@@ -22,3 +22,20 @@ purchaseConflict:
   deleted: This item has been deleted.
   showDetail: View details
   backToList: Back to list
+incomingShare:
+  noUrl: The shared content has no URL
+  openAfterEditing: The shared URL will open after you finish editing
+  selectGroup: Choose a group to add to
+  expired: The shared URL has expired
+  resume:
+    title: You have a URL you shared earlier
+    message: "${host:String}"
+    resume: Resume
+    discard: Discard
+    close: Close
+  leave:
+    title: What should we do with the shared URL?
+    message: If you continue later, only the URL is kept for 24 hours. What you typed is not kept.
+    later: Continue later
+    discard: Discard
+    back: Back to editing

@@ -1,0 +1,194 @@
+import 'package:flutter_app/app/pages/item/item_edit_page.dart';
+import 'package:flutter_app/app/routes/src/providers/pending_route_provider.dart';
+import 'package:flutter_app/i18n/strings.g.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:packages_application/share.dart';
+import 'package:packages_domain/group.dart';
+
+import '../../test_utils/src/incoming_share_app.dart';
+
+const _url = 'https://example.com/a';
+const _noUrl = '共有された内容にURLがありません';
+const _editing = '編集を終えると共有したURLを開きます';
+
+void main() {
+  setUp(() => LocaleSettings.setLocaleRaw('ja'));
+
+  testWidgets('starts at the item list without a share', (tester) async {
+    final app = await ShareApp.start(tester);
+
+    expect(app.location, '/items');
+    expect(find.byType(ItemEditPage), findsNothing);
+    expect(app.currentGroupId, isNull);
+  });
+
+  testWidgets('opens the form after sign-in and registration', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      signedIn: false,
+      registered: false,
+      shared: [_url],
+    );
+    expect(app.location, '/start');
+    expect(app.receiver.entries, isEmpty);
+
+    await app.signIn();
+    expect(app.location, '/onboard_form');
+    await app.register();
+
+    expect(app.location, '/items/edit');
+    expect(app.currentGroupId, GroupId('group0'));
+    expect(app.shares.draft?.url, Uri.parse(_url));
+    expect(app.shares.pending, isNull);
+  });
+
+  testWidgets('opens a share received while running', (tester) async {
+    final app = await ShareApp.start(tester);
+
+    await app.share('これ $_url');
+
+    expect(app.location, '/items/edit');
+  });
+
+  testWidgets('tells that the content has no URL once', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      signedIn: false,
+      shared: ['欲しい物', 'https://'],
+    );
+
+    expect(find.text(_noUrl), findsOneWidget);
+    expect(app.location, '/start');
+    expect(app.receiver.entries, isEmpty);
+  });
+
+  testWidgets('selects a group when there are two', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      groupNames: ['家族', '友達'],
+      shared: [_url],
+    );
+    expect(find.text('追加するグループを選択'), findsOneWidget);
+    expect(app.location, '/items');
+
+    await app.tap('友達');
+
+    expect(app.currentGroupId, GroupId('group1'));
+    expect(app.location, '/items/edit');
+  });
+
+  testWidgets('keeps the share when the selection is closed', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      groupNames: ['家族', '友達'],
+      shared: [_url],
+    );
+    await app.tap('キャンセル');
+    await app.tap('あとで続ける');
+
+    expect(app.location, '/items');
+    expect(app.shares.pending?.url, Uri.parse(_url));
+    expect(find.text('追加するグループを選択'), findsNothing);
+    await app.router.go('/settings');
+    expect(find.text('追加するグループを選択'), findsNothing);
+
+    await app.resume();
+    expect(find.text('追加するグループを選択'), findsOneWidget);
+    await app.tap('キャンセル');
+    await app.tap('あとで続ける');
+  });
+
+  testWidgets('discards the share from the selection', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      groupNames: ['家族', '友達'],
+      shared: [_url],
+    );
+    await app.tap('キャンセル');
+    await app.tap('破棄');
+
+    expect(app.shares.pending, isNull);
+    await app.resume();
+    expect(find.text('追加するグループを選択'), findsNothing);
+  });
+
+  testWidgets('keeps the share without a group', (tester) async {
+    final app = await ShareApp.start(tester, groupNames: [], shared: [_url]);
+    expect(find.text('グループが選択されていません'), findsOneWidget);
+    await app.tap('OK');
+
+    await app.resume();
+
+    expect(find.text('グループが選択されていません'), findsNothing);
+    expect(app.location, '/items');
+    expect(app.shares.pending, isNotNull);
+  });
+
+  testWidgets('processes the invite first', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      signedIn: false,
+      registered: false,
+      shared: [_url],
+    );
+    app.links.add(Uri.parse('https://example.com/share_link/invite-a'));
+    await app.settle();
+    await app.signIn();
+    await app.register();
+
+    expect(app.joinedInvites, ['invite-a']);
+    expect(app.container.read(pendingRouteProvider), isNull);
+    expect(app.location, '/share_link/:shareLinkId');
+    expect(app.shares.pending, isNotNull);
+
+    await app.router.go('/items');
+    expect(app.location, '/items/edit');
+  });
+
+  testWidgets('waits while another input is open', (tester) async {
+    final app = await ShareApp.start(tester);
+    await app.router.go('/settings/profile');
+
+    await app.share(_url);
+
+    expect(app.location, '/settings/profile');
+    expect(find.text(_editing), findsOneWidget);
+
+    await app.router.back();
+    expect(app.location, '/items/edit');
+  });
+
+  for (final (label, location, discarded) in [
+    ('再開', '/items/edit', false),
+    ('閉じる', '/items', false),
+    ('破棄', '/items', true),
+  ]) {
+    testWidgets('asks to resume a held draft: $label', (tester) async {
+      final app = await ShareApp.start(
+        tester,
+        prepare: (app) => app.store.state = IncomingShareState(
+          draft: IncomingShare(
+            id: IncomingShareId('held'),
+            receivedAt: app.now,
+            source: IncomingShareSource.androidSend,
+            url: Uri.parse('https://shop.example.com/secret'),
+          ),
+        ),
+      );
+      expect(find.text('前に共有したURLが残っています'), findsOneWidget);
+      expect(find.text('shop.example.com'), findsOneWidget);
+      expect(find.textContaining('secret'), findsNothing);
+
+      await app.tap(label);
+
+      expect(app.location, location);
+      expect(app.shares.draft == null, discarded);
+      if (label == '閉じる') {
+        await app.router.go('/settings');
+        expect(find.text('前に共有したURLが残っています'), findsNothing);
+        await app.resume();
+        expect(find.text('前に共有したURLが残っています'), findsOneWidget);
+      }
+    });
+  }
+}

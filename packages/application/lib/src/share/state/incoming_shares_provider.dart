@@ -34,7 +34,7 @@ class ShownIncomingShare extends _$ShownIncomingShare {
 
   /// 表示を終える。下書きは保持中になる。
   void release(IncomingShareId id) {
-    if (state == id) {
+    if (ref.mounted && state == id) {
       state = null;
     }
   }

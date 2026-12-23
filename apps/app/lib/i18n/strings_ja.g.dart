@@ -115,6 +115,8 @@ class Translations$item$ja {
       Translations$item$reserveSheet$ja.internal(_root);
   late final Translations$item$purchaseConflict$ja purchaseConflict =
       Translations$item$purchaseConflict$ja.internal(_root);
+  late final Translations$item$incomingShare$ja incomingShare =
+      Translations$item$incomingShare$ja.internal(_root);
 }
 
 // Path: settings
@@ -489,6 +491,32 @@ class Translations$item$purchaseConflict$ja {
 
   /// ja: '一覧へ戻る'
   String get backToList => '一覧へ戻る';
+}
+
+// Path: item.incomingShare
+class Translations$item$incomingShare$ja {
+  Translations$item$incomingShare$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '共有された内容にURLがありません'
+  String get noUrl => '共有された内容にURLがありません';
+
+  /// ja: '編集を終えると共有したURLを開きます'
+  String get openAfterEditing => '編集を終えると共有したURLを開きます';
+
+  /// ja: '追加するグループを選択'
+  String get selectGroup => '追加するグループを選択';
+
+  /// ja: '共有の期限が切れました'
+  String get expired => '共有の期限が切れました';
+
+  late final Translations$item$incomingShare$resume$ja resume =
+      Translations$item$incomingShare$resume$ja.internal(_root);
+  late final Translations$item$incomingShare$leave$ja leave =
+      Translations$item$incomingShare$leave$ja.internal(_root);
 }
 
 // Path: settings.settingsPage
@@ -897,6 +925,54 @@ class Translations$item$purchasePage$sentDate$ja {
 
   /// ja: 'わたした日を入力すると「購入済」になります'
   String get hint => 'わたした日を入力すると「購入済」になります';
+}
+
+// Path: item.incomingShare.resume
+class Translations$item$incomingShare$resume$ja {
+  Translations$item$incomingShare$resume$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '前に共有したURLが残っています'
+  String get title => '前に共有したURLが残っています';
+
+  /// ja: '${host:String}'
+  String message({required String host}) => '${host}';
+
+  /// ja: '再開'
+  String get resume => '再開';
+
+  /// ja: '破棄'
+  String get discard => '破棄';
+
+  /// ja: '閉じる'
+  String get close => '閉じる';
+}
+
+// Path: item.incomingShare.leave
+class Translations$item$incomingShare$leave$ja {
+  Translations$item$incomingShare$leave$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '共有したURLをどうしますか？'
+  String get title => '共有したURLをどうしますか？';
+
+  /// ja: 'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。'
+  String get message => 'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。';
+
+  /// ja: 'あとで続ける'
+  String get later => 'あとで続ける';
+
+  /// ja: '破棄'
+  String get discard => '破棄';
+
+  /// ja: '編集に戻る'
+  String get back => '編集に戻る';
 }
 
 // Path: settings.settingsPage.account
@@ -1366,6 +1442,23 @@ extension on Translations {
       'item.purchaseConflict.deleted' => 'このほしいものは削除されました。',
       'item.purchaseConflict.showDetail' => '詳細を見る',
       'item.purchaseConflict.backToList' => '一覧へ戻る',
+      'item.incomingShare.noUrl' => '共有された内容にURLがありません',
+      'item.incomingShare.openAfterEditing' => '編集を終えると共有したURLを開きます',
+      'item.incomingShare.selectGroup' => '追加するグループを選択',
+      'item.incomingShare.expired' => '共有の期限が切れました',
+      'item.incomingShare.resume.title' => '前に共有したURLが残っています',
+      'item.incomingShare.resume.message' => ({
+        required String host,
+      }) => '${host}',
+      'item.incomingShare.resume.resume' => '再開',
+      'item.incomingShare.resume.discard' => '破棄',
+      'item.incomingShare.resume.close' => '閉じる',
+      'item.incomingShare.leave.title' => '共有したURLをどうしますか？',
+      'item.incomingShare.leave.message' =>
+        'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。',
+      'item.incomingShare.leave.later' => 'あとで続ける',
+      'item.incomingShare.leave.discard' => '破棄',
+      'item.incomingShare.leave.back' => '編集に戻る',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',
