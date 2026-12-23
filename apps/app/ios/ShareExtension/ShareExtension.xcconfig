@@ -1,0 +1,3 @@
+#include "../Flutter/Generated.xcconfig"
+iosBundleId = com.yakuran.familyWishList
+#include "../Flutter/Dart-Defines.xcconfig"
