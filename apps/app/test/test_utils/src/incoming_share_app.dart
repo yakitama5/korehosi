@@ -49,6 +49,7 @@ class ShareApp {
   final groups = <GroupId, Group>{};
   final joinedInvites = <String>[];
   final analytics = RecordingAnalyticsService();
+  final versions = FakeAppVersionRepository();
   DateTime now = DateTime(2026, 12, 23, 12);
   late final ProviderContainer container;
 
@@ -110,6 +111,7 @@ class ShareApp {
         analyticsServiceProvider.overrideWithValue(app.analytics),
         messagingServiceProvider.overrideWithValue(_FakeMessaging()),
         appBuildConfigProvider.overrideWithValue(_config),
+        appVersionRepositoryProvider.overrideWithValue(app.versions),
         clockProvider.overrideWithValue(() => app.now),
         notificationMessageProvider.overrideWith(
           (ref) => app.notifications.stream,
@@ -293,6 +295,7 @@ class _Router extends ConsumerWidget {
       children: const [
         ResponsiveAutoScaleBox(),
         LoaderOverlay(),
+        AppUpdateListener(),
         AppReactiveFormConfig(),
         DynamicLinkListener(),
         BackgroundNotificationClickListener(),
@@ -301,6 +304,30 @@ class _Router extends ConsumerWidget {
       child: child,
     ),
   );
+}
+
+/// 配信中のバージョン。アプリは1.0.0
+class FakeAppVersionRepository implements AppVersionRepository {
+  Version _forceUpdate = Version(0, 0, 0);
+  Version _latest = Version(0, 0, 0);
+  final _changes = StreamController<void>.broadcast();
+
+  void publish({Version? forceUpdate, Version? latest}) {
+    _forceUpdate = forceUpdate ?? _forceUpdate;
+    _latest = latest ?? _latest;
+    _changes.add(null);
+  }
+
+  @override
+  Stream<Version> listenForceUpdateAppVersion() => _listen(() => _forceUpdate);
+
+  @override
+  Stream<Version> listenLatestAppVersion() => _listen(() => _latest);
+
+  Stream<Version> _listen(Version Function() read) async* {
+    yield read();
+    yield* _changes.stream.map((_) => read());
+  }
 }
 
 class FakeReceiver implements IncomingShareReceiver {

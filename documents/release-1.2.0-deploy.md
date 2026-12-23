@@ -11,6 +11,7 @@
 - [ ] `patrol_e2e` を手動で実行し、成功している
 - [ ] Firestoreのバックアップを取得した
 - [ ] `functions/` で `npm ci` を実行した
+- [ ] 本番のRemote Configの `force_update_app_version` と `latest_app_version` が、配布するアプリの版以下である。v1.2.0から実際に案内が表示され、`force_update_app_version` より古い版は操作できなくなる (#184)
 
 ## 手順
 
@@ -85,6 +86,7 @@ firebase deploy --project prod --only firestore:rules
 - [ ] 購入予定・解除・購入済みが、操作者以外の大人だけに通知される
 - [ ] 招待リンクから、アプリの起動前・起動中のどちらでも参加できる (iOSはTestFlight版で確認する。#191)
 - [ ] 旧アプリで、一覧の表示・ほしい物の登録・自分の予約の編集ができる
+- [ ] 内部テスト版で、任意・必須の更新案内からiOS / Androidのストアが開く。Remote Configの条件で試験端末だけ版を上げ、確認後に戻す (#184)
 
 ## 戻し方
 
