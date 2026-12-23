@@ -4,6 +4,7 @@ import 'package:flutter_app/app/routes/src/background_notification_click_listene
 import 'package:flutter_app/app/routes/src/dynamic_link_listener.dart';
 import 'package:flutter_app/app/routes/src/foreground_notification_click_listener.dart';
 import 'package:flutter_app/app/routes/src/incoming_share_listener.dart';
+import 'package:flutter_app/app/routes/src/review_prompt_listener.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -39,6 +40,7 @@ class App extends HookConsumerWidget {
           ForegroundNotificationClickListener(),
           BackgroundNotificationClickListener(),
           IncomingShareListener(),
+          ReviewPromptListener(),
         ],
         child: child,
       ),

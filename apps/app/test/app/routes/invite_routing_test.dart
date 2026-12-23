@@ -21,6 +21,8 @@ import 'package:packages_domain/designsystem.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/user.dart';
 
+import '../../test_utils/src/recording_analytics_service.dart';
+
 const _invite = '/share_link/invite-a';
 
 void main() {
@@ -75,6 +77,11 @@ void main() {
           expect(find.text(text), findsOneWidget);
           expect(app.repository.joined, ['invite-a']);
           expect(app.pending, isNull);
+          // 認証・登録をはさんでも、開いた数と参加要求は1回ずつ
+          expect(app.analytics.log, [
+            'invite_opened {}',
+            startsWith('invite_join_result'),
+          ]);
         });
       }
     }
@@ -293,6 +300,54 @@ void main() {
 
     expect(app.repository.joined, ['invite-a', 'invite-a']);
     expect(find.text('招待リンクの有効期限が切れています'), findsOneWidget);
+    expect(app.opened, 2);
+  });
+
+  testWidgets('counts a link opened while held only once', (tester) async {
+    final app = await _App.start(tester);
+    await app.open(_invite);
+    await app.open(_invite);
+
+    expect(app.opened, 1);
+    await app.signIn();
+    await app.register();
+    expect(app.opened, 1);
+  });
+
+  testWidgets('counts a direct URL before authentication once', (tester) async {
+    final app = await _App.start(tester, initialLocation: _invite);
+    expect(app.opened, 1);
+
+    await app.signIn();
+    await app.register();
+
+    expect(app.repository.joined, ['invite-a']);
+    expect(app.opened, 1);
+  });
+
+  testWidgets('counts a direct URL of a registered user once', (tester) async {
+    final app = await _App.start(
+      tester,
+      signedIn: true,
+      registered: true,
+      initialLocation: _invite,
+    );
+    await app.settle();
+
+    expect(app.repository.joined, ['invite-a']);
+    expect(app.opened, 1);
+  });
+
+  testWidgets('does not count a retry as opening', (tester) async {
+    final app = await _App.start(tester, signedIn: true, registered: true);
+    app.repository.error = Exception('offline');
+    await app.open(_invite);
+
+    await tester.tap(find.text('再試行'));
+    await app.settle();
+
+    expect(app.repository.joined, ['invite-a', 'invite-a']);
+    expect(app.opened, 1);
   });
 
   testWidgets('processes a later invite while the first is pending', (
@@ -335,6 +390,10 @@ class _App {
   AuthStatus? _auth;
   User? _user;
 
+  final analytics = RecordingAnalyticsService();
+
+  int get opened => analytics.events.whereType<InviteOpened>().length;
+
   String? get pending => container.read(pendingRouteProvider);
 
   String get location => container
@@ -360,6 +419,7 @@ class _App {
       retry: (_, _) => null,
       overrides: [
         initialLocationProvider.overrideWithValue(initialLocation),
+        analyticsServiceProvider.overrideWithValue(app.analytics),
         authStatusProvider.overrideWith(
           (ref) => app._replay(app.auth, () => app._auth),
         ),
@@ -578,6 +638,7 @@ class _FakeGroupRepository implements GroupRepository {
   final joined = <String>[];
   final results = <String, Future<JoinGroupErrorCode?>>{};
   GroupId? linkGroupId;
+  Exception? error;
 
   @override
   Future<JoinGroupErrorCode?> joinGroup({required ShareLinkId shareLinkId}) {
@@ -585,7 +646,7 @@ class _FakeGroupRepository implements GroupRepository {
     // 実際の通信と同じく、画面の切り替えが終わってから応答する
     return Future.delayed(
       const Duration(milliseconds: 500),
-      () => results[shareLinkId.value],
+      () => error == null ? results[shareLinkId.value] : throw error!,
     );
   }
 

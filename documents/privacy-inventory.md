@@ -26,14 +26,14 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | Firebase Auth | uid、匿名認証、Apple/Googleの認証情報(メール等) / 認証 | 関連 | 削除まで。削除後180日以内に消去。IPログは数週間(資料) | HTTPS / あり(資料) | Google。退会でアカウント削除 `functions/src/delete-user.js:11-21` |
 | Cloud Firestore | 次章 / 機能提供 | 関連 | 次章 | HTTPS / あり([Firestore資料](https://firebase.google.com/docs/firestore/enterprise/server-side-encryption)) | Google |
 | Cloud Storage | 商品画像 / 表示・共有 | group/item IDで関連 | 削除処理なし(後述) | HTTPS(資料) / 未確認 | Google。`FB/common/service/firebase_storage_service.dart:20-37` |
-| Analytics | 画面パス、login、sign_up、SDK自動収集 / 利用分析 | 端末識別子あり(詳細未確認)。`setUserId` 呼び出しなし | 保持期間はGA4管理画面次第(未確認) | 未確認 | Google。`APP/routes/src/providers/current_route_provider.dart:43` |
-| Crashlytics | 例外、スタック、端末情報 / 障害調査 | インストールUUID(資料) | 90日(資料) | HTTPS / あり(資料) | Google。`FB/common/initializer/initializer.dart:87-92` |
+| Analytics | 画面のルートテンプレート(IDなし)、`documents/analytics-events.md` のイベント、login、sign_up、SDK自動収集 / 利用分析 | 端末識別子あり(詳細未確認)。`setUserId` 呼び出しなし | 保持期間はGA4管理画面次第(未確認) | 未確認 | Google。`packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart` |
+| Crashlytics | 例外、スタック、端末情報(例外の文字列にドキュメントのID等が入りうる) / 障害調査 | インストールUUID(資料) | 90日(資料) | HTTPS / あり(資料) | Google。`FB/common/initializer/initializer.dart:87-92` |
 | Messaging (FCM) / fcm_config | 登録token、通知本文(ユーザー名・商品名) / 通知 | 関連 | Installation IDは削除APIまで(資料) | HTTPS(資料) / 未確認 | Google、APNs。`FB/common/initializer/initializer.dart:69` |
 | Remote Config | 設定取得 / メンテナンス・版確認 | Installation ID(詳細未確認) | 未確認 | HTTPS(資料) / 未確認 | Google。取得失敗はCrashlyticsへ `FB/common/state/remote_config_provider.dart:17-29` |
 | App Check | 端末証明(Play Integrity / DeviceCheck / Web reCAPTCHA v3) / 不正防止 | 端末 | 証明素材はApp Check側で保持しない。証明プロバイダの規約に従う(資料) | HTTPS(資料) / 未確認 | Google、Apple。`FB/common/initializer/initializer.dart:50-67` |
 | Cloud Functions | 呼び出し、uid / 参加・退会・通知 | 関連 | IPは一時的(資料)。ログ保持は未確認 | HTTPS(資料) / 未確認 | Google。`functions/index.js` |
 | Google Sign-In / Sign in with Apple | 認証情報 / ログイン | 関連 | 事業者の規約(未確認) | 未確認 | Google、Apple。`FB/common/initializer/initializer.dart:94-95` |
-| Branch (flutter_branch_sdk) | 招待リンクURL(shareLinkId入り)、端末情報 / ディープリンク | 端末 | 未確認 | 未確認 | Branch。初期化は `enableLogging: true`、属性レベル `FULL` (`packages/infrastructure/branch/lib/src/common/initializer/initializer.dart:7-13`) |
+| Branch (flutter_branch_sdk) | 招待リンクURL(shareLinkId入り)、端末情報 / ディープリンク | 端末 | 未確認 | 未確認 | Branch。初期化はreleaseでSDKログ無効、属性レベル `FULL` (`packages/infrastructure/branch/lib/src/common/initializer/initializer.dart:7-13`) |
 | RevenueCat (purchases_flutter) | 購入情報、Firebase uid / 課金 | 関連 (`Purchases.logIn(uid)`) | 未確認 | 未確認 | RevenueCat、各ストア。`packages/infrastructure/revenue_cat/lib/src/common/service/revenue_cat_app_in_purchase_service.dart:69-73`。dev・Webは初期化しない |
 | 商品ページの読み取り (`http`) | 商品URLへ端末から直接アクセス / 商品名と画像URLの候補の取得。Cookie・利用者やアプリを識別する値は送らない。本文は1MiBまで | IP等が相手サイトに渡る | 相手サイト次第 | URL次第(httpも許可。端末内部やプライベートIPの指定は拒否) | 任意の第三者。`packages/infrastructure/url_metadata/lib/src/http_url_metadata_service.dart`、`APP/pages/item/components/item_edit_url_date_section.dart` |
 | 他アプリから共有された内容 | URL・画像を端末内に一時保持（24時間、ログアウトで削除）。保存操作までは送信しない | 端末内 | アプリ専用領域（iOSは App Group） | 通信なし | 端末。`documents/adr/0001-external-share-receiving.md` |
@@ -72,26 +72,22 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 ## 端末内
 
-- SharedPreferences: 現在のグループID、FCMトークンの取得日時、表示設定(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
+- SharedPreferences: 現在のグループID、FCMトークンの取得日時、表示設定、レビュー依頼の記録(初回起動日時・操作回数・依頼日時と版。端末外へは送らない)(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
 - 画像キャッシュ(cached_network_image)、Firestoreのオフラインキャッシュ(SDK既定。アプリ側の設定・消去処理は検索で見つからない。実機は未確認)。
 - Androidは `allowBackup="false"`(`apps/app/android/app/src/main/AndroidManifest.xml:29`)。iOSのバックアップ対象は未確認。
 
 ## 外部送信で注意する経路
 
-1. 画面パスがそのままAnalyticsのscreenNameになる(`current_route_provider.dart:43`)。`/share_link/:shareLinkId`、`item/:itemId`、`group/:groupId` の実IDが含まれる(`APP/routes/src/routes_data.dart:129`、`APP/routes/src/item_branch.dart:40`、`APP/routes/src/settings_branch.dart:61`)。
+1. screen_viewのscreenNameはルートテンプレートで、実IDは送らない(#164)。過去の版は実ID入りのパスを送っていた。
 2. 招待URL(shareLinkId入り)を `canonicalUrl` としてBranchに渡す(`packages/application/lib/src/group/usecase/group_usecase.dart:214-227`、`packages/infrastructure/branch/lib/src/core/service/branch_deep_link_service.dart:17-27`)。
 3. 商品URLを入力すると、保存前に端末がそのサイトへアクセスする。サムネイルURLは保存され、他メンバーの端末も外部サイトから画像を読む。
 4. 通知本文にユーザー名と商品名が入り、FCM経由で配信される。
-5. Web版はGA4の自動収集(`page_location` など)にもID入りのパスが入りうる(Webは `usePathUrlStrategy` を使う `apps/app/lib/app/app_initializer.dart`。実際の送信内容は未確認)。
+5. Web版の `page_location` はoriginとルートテンプレートを指定する。GA4の拡張計測(履歴の変更によるpage_view)は管理画面で無効にする必要がある(実際の送信内容は未確認)。
 
 ## ログ
 
 | 出力 | 根拠 |
 |---|---|
-| FCM token | `packages/application/lib/src/user/usecase/user_usecase.dart:260` |
-| URI全体(ID入り) | `APP/routes/src/providers/current_route_provider.dart:40` |
-| 招待short URL | `branch_deep_link_service.dart:34` |
-| 通知タイトル(バックグラウンド受信) | `FB/common/state/background_handler.dart:24` |
 | 例外の文字列 | `packages/domain/lib/src/common/mixin/repository_mixin.dart:15,19` |
 | FunctionsのgroupId・itemId・userId | `functions/index.js` の購入状況一括更新、`functions/src/notifications.js:79,91` |
 
@@ -122,13 +118,13 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 ## 最小化の提案(後続Issue案)
 
-1. Analyticsのscreen_viewをルートテンプレートに変える(`documents/analytics-events.md`、#164)。
-2. token・招待URL・URI・通知タイトルのログを削除する。
-3. Branchの `enableLogging` をrelease無効にし、属性レベル `FULL` の必要性を見直す。
+1. (対応済み、#164)Analyticsのscreen_viewをルートテンプレートに変える。
+2. (対応済み、#164)token・招待URL・URI・通知タイトルのログを削除する。
+3. (ログは対応済み)Branchの属性レベル `FULL` の必要性を見直す。
 4. 退会時に `fcmTokens`、`notificationSettings` を削除する。`_dusers` / `_dgroups` は目的と保持期限を決める。
 5. Storage画像の削除(item削除・差し替え・グループ削除)。
 6. 配信記録にTTLを設定する。
-7. debugビルドではAnalytics/Crashlytics収集を止める。
+7. debugビルドではCrashlytics収集を止める(Analyticsのアプリからの送信は対応済み。SDKの自動収集は残る)。
 8. 画像のEXIF除去を確認し、必要なら実装する。
 
 ## 3者照合表

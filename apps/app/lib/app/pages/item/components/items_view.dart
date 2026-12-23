@@ -13,6 +13,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_core/util.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/designsystem.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
@@ -67,6 +68,7 @@ class ItemsView extends HookConsumerWidget {
                       context: listContext,
                       ref: ref,
                       item: item,
+                      entry: PurchaseEntry.list,
                     )
                   : null;
               return switch (viewLayout) {

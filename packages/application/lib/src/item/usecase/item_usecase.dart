@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:cross_file/cross_file.dart';
+import 'package:packages_application/common.dart';
 import 'package:packages_application/group.dart';
 import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/item.dart';
@@ -123,41 +126,46 @@ class ItemUsecase with RunUsecaseMixin {
     Map<String, String?>? urlThumbnails,
     String? memo,
     required GenerateItemDetailRoute generateItemDetailRoute,
+    ItemInputSource inputSource = ItemInputSource.manual,
   }) => execute(
     ref,
     action: () async {
-      // 登録数上限判定
-      await _validateItemCount();
+      final (groupId, item) = await _trackCreation(inputSource, () async {
+        // 登録数上限判定
+        await _validateItemCount();
 
-      // グループ所属判定
-      final groupId = await ref.read(
-        currentGroupProvider.selectAsync((group) => group?.id),
-      );
-      if (groupId == null) {
-        throw const BusinessException(BusinessExceptionType.notSelectedGroup);
-      }
+        // グループ所属判定
+        final groupId = await ref.read(
+          currentGroupProvider.selectAsync((group) => group?.id),
+        );
+        if (groupId == null) {
+          throw const BusinessException(BusinessExceptionType.notSelectedGroup);
+        }
 
-      // アップロード画像の変換(登録時は全件新規登録)
-      final uploadImages = selectedImages
-          ?.map((e) => e.uploadFile)
-          .nonNulls
-          .toList();
+        // アップロード画像の変換(登録時は全件新規登録)
+        final uploadImages = selectedImages
+            ?.map((e) => e.uploadFile)
+            .nonNulls
+            .toList();
 
-      // ドキュメントの登録
-      final item = await ref
-          .read(itemRepositoryProvider)
-          .add(
-            groupId: groupId,
-            uploadImages: uploadImages,
-            name: name,
-            wanterName: wanterName,
-            wishRank: wishRank,
-            wishSeason: wishSeason,
-            wishDate: wishDate,
-            urls: urls,
-            urlThumbnails: urlThumbnails,
-            memo: memo,
-          );
+        // ドキュメントの登録
+        final item = await ref
+            .read(itemRepositoryProvider)
+            .add(
+              groupId: groupId,
+              uploadImages: uploadImages,
+              name: name,
+              wanterName: wanterName,
+              wishRank: wishRank,
+              wishSeason: wishSeason,
+              wishDate: wishDate,
+              urls: urls,
+              urlThumbnails: urlThumbnails,
+              memo: memo,
+            );
+        return (groupId, item);
+      });
+      unawaited(ref.read(reviewUsecaseProvider).recordSuccess());
 
       // Providerへの反映
       ref
@@ -180,6 +188,30 @@ class ItemUsecase with RunUsecaseMixin {
           );
     },
   );
+
+  /// 登録の結果を1回だけ送る。通知の成否は含めない。
+  Future<T> _trackCreation<T>(
+    ItemInputSource inputSource,
+    Future<T> Function() register,
+  ) async {
+    var result = ItemCreateResult.failed;
+    try {
+      final value = await register();
+      result = ItemCreateResult.success;
+      return value;
+    } on BusinessException catch (e) {
+      if (e.exceptionType ==
+          BusinessExceptionType.registrationItemPolicyLimitOver) {
+        result = ItemCreateResult.limit;
+      }
+      rethrow;
+    } finally {
+      trackEvent(
+        ref,
+        ItemCreateCompleted(inputSource: inputSource, result: result),
+      );
+    }
+  }
 
   /// 欲しい物の更新
   Future<void> update({

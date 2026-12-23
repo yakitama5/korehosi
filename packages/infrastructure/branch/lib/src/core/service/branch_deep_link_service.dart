@@ -65,7 +65,6 @@ class BranchDeepLinkService implements DeepLinkService {
           BusinessExceptionType.createDynamicLinkUnknown,
         );
       }
-      logger.d('short url: ${response.result}');
 
       return response.result.toString();
     } on Exception catch (_) {

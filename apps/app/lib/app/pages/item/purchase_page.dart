@@ -173,6 +173,7 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
               surprise: surprise,
               sentAt: sentAt,
               memo: memo,
+              entry: PurchaseEntry.detail,
             );
           } else {
             await usecase.update(

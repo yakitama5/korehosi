@@ -122,6 +122,16 @@ android {
     }
 }
 
+// 課金SDKに含まれる Amazon の受信クラスは JVM の検証を通らない形式で、
+// Robolectric がマニフェストから生成する時に VerifyError になるため、
+// unit test の JVM だけで検証を省く。アプリのビルドには影響しない。
+tasks.withType<Test>().configureEach {
+    jvmArgs("-noverify")
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -134,6 +144,12 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.robolectric:robolectric:4.16.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+// 単体テストの資産をまとめる前に、Flutterの資産のコピーを終わらせる
+// (Flutterのプラグインが依存を宣言していないため、Gradleの検証で失敗する)
+tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
+    dependsOn("copyFlutterAssetsDebug")
 }
 
 flutter {

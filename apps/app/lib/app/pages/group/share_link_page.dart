@@ -32,9 +32,10 @@ class ShareLinkPage extends HookConsumerWidget {
     final processingId = useRef<ShareLinkId?>(null);
     final failure = useState<_Failure?>(null);
 
-    Future<void> join() => _join(
+    Future<void> join({bool opened = false}) => _join(
       context,
       ref,
+      opened: opened,
       latestId: latestId,
       processingId: processingId,
       failure: failure,
@@ -44,7 +45,7 @@ class ShareLinkPage extends HookConsumerWidget {
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
-          unawaited(join());
+          unawaited(join(opened: true));
         }
       });
       return null;
@@ -61,7 +62,7 @@ class ShareLinkPage extends HookConsumerWidget {
       // ほかの受け取り側が遷移先を保持し終えてから処理する
       scheduleMicrotask(() {
         if (context.mounted) {
-          unawaited(join());
+          unawaited(join(opened: true));
         }
       });
     });
@@ -78,7 +79,7 @@ class ShareLinkPage extends HookConsumerWidget {
                   ? null
                   : () => GroupRouteData(groupId.value).go(context),
               onShowGroups: () => const GroupsRouteData().go(context),
-              onRetry: join,
+              onRetry: () => unawaited(join()),
             ),
     );
   }
@@ -89,12 +90,17 @@ class ShareLinkPage extends HookConsumerWidget {
     required ObjectRef<ShareLinkId> latestId,
     required ObjectRef<ShareLinkId?> processingId,
     required ValueNotifier<_Failure?> failure,
+    // 招待を開いた操作かどうか(再試行は含まない)
+    required bool opened,
   }) async {
     final shareLinkId = latestId.value;
+    final location = ShareLinkRouteData(shareLinkId.value).location;
+    final pending = ref.read(pendingRouteProvider.notifier);
+    if (opened) {
+      pending.countOpen(location);
+    }
     // この招待の処理を始めるので、保持している遷移先は消す
-    ref
-        .read(pendingRouteProvider.notifier)
-        .consume(ShareLinkRouteData(shareLinkId.value).location);
+    pending.consume(location);
 
     // 連打などで重ねて処理しないよう、awaitより先に印を付ける
     if (processingId.value == shareLinkId) {

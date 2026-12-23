@@ -1,4 +1,6 @@
 import 'package:flutter_app/app/routes/src/routes_data.dart';
+import 'package:packages_application/common.dart';
+import 'package:packages_domain/common.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'pending_route_provider.g.dart';
@@ -26,6 +28,9 @@ class PendingRoute extends _$PendingRoute {
   /// 利用を始めた遷移先
   String? _consumed;
 
+  /// 招待を開いたことを計測済みで、招待画面がまだ処理していない遷移先
+  String? _counted;
+
   @override
   String? build() => null;
 
@@ -34,8 +39,24 @@ class PendingRoute extends _$PendingRoute {
     final location = resolvePendingLocation(uri);
     if (location != null) {
       _consumed = null;
+      // 保持中に同じリンクを開き直した分は数えない
+      if (state != location) {
+        _counted = location;
+        trackEvent(ref, const InviteOpened());
+      }
       state = location;
     }
+  }
+
+  /// 招待画面が処理を始める時の計測
+  ///
+  /// 保持した時に数えた招待は、認証後の再開も含めて数え直さない。
+  void countOpen(String location) {
+    if (_counted == location) {
+      _counted = null;
+      return;
+    }
+    trackEvent(ref, const InviteOpened());
   }
 
   /// redirectで離れる画面を保持する
@@ -53,5 +74,8 @@ class PendingRoute extends _$PendingRoute {
     state = null;
   }
 
-  void clear() => state = null;
+  void clear() {
+    _counted = null;
+    state = null;
+  }
 }
