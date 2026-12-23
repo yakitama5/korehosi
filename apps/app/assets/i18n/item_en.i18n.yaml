@@ -2,6 +2,7 @@ hoge: hoge
 common:
   itemName: Item name
   wanterName: Wanted by
+  status: Status
 purchasePage:
   purchasePlanDate:
     hint: Enter a date if you have already decided when to buy

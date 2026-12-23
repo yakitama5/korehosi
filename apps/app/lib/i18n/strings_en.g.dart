@@ -182,6 +182,8 @@ class _Translations$item$common$en extends Translations$item$common$ja {
   String get itemName => 'Item name';
   @override
   String get wanterName => 'Wanted by';
+  @override
+  String get status => 'Status';
 }
 
 // Path: item.purchasePage
@@ -600,6 +602,7 @@ extension on TranslationsEn {
       'item.hoge' => 'hoge',
       'item.common.itemName' => 'Item name',
       'item.common.wanterName' => 'Wanted by',
+      'item.common.status' => 'Status',
       'item.purchasePage.purchasePlanDate.hint' =>
         'Enter a date if you have already decided when to buy',
       'item.purchasePage.sentDate.hint' =>

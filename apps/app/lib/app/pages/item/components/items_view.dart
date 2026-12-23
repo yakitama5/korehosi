@@ -38,6 +38,12 @@ class ItemsView extends HookConsumerWidget {
       ],
       child: SliverSwitchLayoutViewBuilder(
         viewLayout: viewLayout,
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 240,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+          mainAxisExtent: ItemsCard.gridMainAxisExtent(context),
+        ),
         itemCount: result?.totalCount ?? itemsPageConfig.pageSize,
         itemBuilder: (context, index) {
           final page = index ~/ itemsPageConfig.pageSize + 1;
