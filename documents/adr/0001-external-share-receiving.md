@@ -165,7 +165,7 @@
 
 - サーバー、Firestore Rules、既存の配布版に影響しない。
 - iOSは Extension target と App Group の追加でアプリの署名設定が変わる。
-- 参考（本ADRの対象外、要確認）: `RunnerRelease.entitlements` の associated-domains には `applinks:` 接頭辞がない（Release 構成が使う。`project.pbxproj:954`）。リリース版の Universal Links に影響する可能性がある。
+- 参考（本ADRの対象外）: `RunnerRelease.entitlements` の associated-domains に `applinks:` 接頭辞がなかったため、#191 で追加した。リリース版の実機では未確認。
 
 ## 未確認事項
 
