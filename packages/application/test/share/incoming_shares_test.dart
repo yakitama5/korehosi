@@ -97,6 +97,21 @@ void main() {
     });
   });
 
+  test('does not report a superseded image as having no URL', () async {
+    env.receiver.entries = [env.raw('new')];
+    await env.shares.sync();
+    env.receiver.entries = [
+      env.image('old').copyWith(
+        receivedAt: env.now.subtract(const Duration(minutes: 1)),
+      ),
+    ];
+
+    final receipts = await env.shares.sync();
+
+    expect(receipts.single.outcome, IncomingShareOutcome.accepted);
+    expect(env.state.pending?.id, IncomingShareId('new'));
+  });
+
   group('analytics', () {
     String received(String result, {String launch = 'cold'}) =>
         'incoming_share_received '

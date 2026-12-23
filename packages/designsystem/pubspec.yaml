@@ -26,6 +26,7 @@ dependencies:
   gauge_indicator: ^0.6.0
   google_fonts: ^8.2.1
   hooks_riverpod: ^3.4.3
+  image: ^4.5.4
   image_picker: ^1.2.4
   intl: ^0.20.3
   linked_scroll_controller: ^0.2.0

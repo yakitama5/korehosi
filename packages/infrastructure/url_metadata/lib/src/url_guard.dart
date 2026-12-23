@@ -15,7 +15,11 @@ bool isFetchableUrl(Uri url) {
   if (host.isEmpty ||
       host == 'localhost' ||
       host.endsWith('.localhost') ||
-      host.endsWith('.local')) {
+      host.endsWith('.local') ||
+      host.endsWith('.lan') ||
+      host.endsWith('.internal') ||
+      // ドットのない名前は、LAN内の機器を指す
+      !host.contains('.') && !host.contains(':')) {
     return false;
   }
   if (host.contains(':')) {
@@ -36,7 +40,7 @@ bool isFetchableUrl(Uri url) {
 }
 
 bool _isPublicIPv4(List<int> bytes) {
-  final [a, b, _, _] = bytes;
+  final [a, b, c, _] = bytes;
   return !(a == 0 ||
       a == 10 ||
       a == 127 ||
@@ -44,7 +48,9 @@ bool _isPublicIPv4(List<int> bytes) {
       (a == 100 && b >= 64 && b <= 127) ||
       (a == 169 && b == 254) ||
       (a == 172 && b >= 16 && b <= 31) ||
-      (a == 192 && b == 168));
+      (a == 192 && b == 168) ||
+      (a == 192 && b == 0 && c == 0) ||
+      (a == 198 && (b == 18 || b == 19)));
 }
 
 bool _isPublicIPv6(String host) {
@@ -66,6 +72,10 @@ bool _isPublicIPv6(String host) {
           zero(4, 12));
   if (embedded) {
     return _isPublicIPv4(bytes.sublist(12));
+  }
+  // 6to4は、埋め込まれたIPv4へ届く
+  if (bytes[0] == 0x20 && bytes[1] == 0x02) {
+    return _isPublicIPv4(bytes.sublist(2, 6));
   }
   // グローバルユニキャスト(2000::/3)だけを認める
   return bytes[0] & 0xe0 == 0x20;

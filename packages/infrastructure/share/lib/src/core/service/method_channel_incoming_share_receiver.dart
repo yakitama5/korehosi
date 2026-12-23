@@ -12,6 +12,9 @@ const incomingShareChannelName = 'korehosi/incoming_share';
 const _version = 1;
 const _textKind = 'text';
 
+/// nativeの応答を待つ時間。後続の操作を止めないために打ち切る。
+const Duration incomingShareTimeout = Duration(seconds: 5);
+
 /// MethodChannel による受け口
 ///
 /// Web と、native の受け口がないOSでは何も受け取らない。
@@ -65,7 +68,9 @@ class MethodChannelIncomingShareReceiver implements IncomingShareReceiver {
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {
-      return await _channel?.invokeMethod<T>(method, arguments);
+      return await _channel
+          ?.invokeMethod<T>(method, arguments)
+          .timeout(incomingShareTimeout);
     } on MissingPluginException {
       return null;
     }

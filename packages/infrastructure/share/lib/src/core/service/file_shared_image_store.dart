@@ -17,18 +17,24 @@ const _extensions = {
   'image/webp': 'webp',
 };
 
+/// 復号するとメモリを使い切るため、受け付けない画素数
+const int maxSharedImagePixels = 64 * 1000 * 1000;
+
+/// 再エンコードを待つ時間
+const Duration _encodeTimeout = Duration(seconds: 20);
+
 /// 共有された画像を、受信ごとのフォルダに保存する
 ///
 /// cacheはOSに消されるため、Application Supportに置く。
 class FileSharedImageStore implements SharedImageStore {
   FileSharedImageStore({
     Future<Directory> Function()? supportDirectory,
-    Future<Uint8List> Function(Uint8List bytes)? toJpeg,
+    Future<Uint8List> Function(Uint8List bytes, String mimeType)? encode,
   }) : _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
-       _toJpeg = toJpeg ?? _compressToJpeg;
+       _encode = encode ?? _compress;
 
   final Future<Directory> Function() _supportDirectory;
-  final Future<Uint8List> Function(Uint8List bytes) _toJpeg;
+  final Future<Uint8List> Function(Uint8List bytes, String mimeType) _encode;
   Directory? _root;
 
   Future<Directory> _resolveRoot() async => _root ??= Directory(
@@ -53,10 +59,24 @@ class FileSharedImageStore implements SharedImageStore {
       }
       var bytes = await source.readAsBytes();
       var mimeType = imageMimeTypeOf(bytes);
-      if (mimeType == 'image/heic') {
-        // 他の端末で表示できるようにJPEGへ変換する
+      final isHeic = mimeType == 'image/heic';
+      if (!isHeic) {
+        if (mimeType == null || !_extensions.containsKey(mimeType)) {
+          return unsupported;
+        }
+        final failure = await _inspect(bytes);
+        if (failure != null) {
+          return SharedImageRejected(failure);
+        }
+      }
+      // 位置情報などのEXIFを残さないため、向きを反映して作り直す。
+      // HEICは他の端末で表示できるJPEGにする。GIFは動きを保つためそのまま。
+      if (mimeType != 'image/gif') {
         try {
-          bytes = await _toJpeg(bytes);
+          bytes = await _encode(
+            bytes,
+            isHeic ? 'image/jpeg' : mimeType!,
+          ).timeout(_encodeTimeout);
         } on Object {
           return unsupported;
         }
@@ -69,8 +89,11 @@ class FileSharedImageStore implements SharedImageStore {
       if (mimeType == null || extension == null) {
         return unsupported;
       }
-      if (!await _decodes(bytes)) {
-        return unreadable;
+      if (isHeic) {
+        final failure = await _inspect(bytes);
+        if (failure != null) {
+          return SharedImageRejected(failure);
+        }
       }
 
       final fileName = 'image.$extension';
@@ -114,23 +137,42 @@ class FileSharedImageStore implements SharedImageStore {
     }
   }
 
-  /// 小さい大きさで復号して、画像として読めるかを確認する
-  Future<bool> _decodes(Uint8List bytes) async {
+  /// 画素数を確かめ、小さい大きさで復号して画像として読めるかを確認する
+  Future<SharedImageFailure?> _inspect(Uint8List bytes) async {
     try {
       final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
       final descriptor = await ui.ImageDescriptor.encoded(buffer);
-      final codec = await descriptor.instantiateCodec(targetWidth: 64);
-      final frame = await codec.getNextFrame();
-      frame.image.dispose();
-      codec.dispose();
-      descriptor.dispose();
-      buffer.dispose();
-      return true;
+      try {
+        if (descriptor.width * descriptor.height > maxSharedImagePixels) {
+          return SharedImageFailure.tooLarge;
+        }
+        final codec = await descriptor.instantiateCodec(targetWidth: 64);
+        final frame = await codec.getNextFrame();
+        frame.image.dispose();
+        codec.dispose();
+        return null;
+      } finally {
+        descriptor.dispose();
+        buffer.dispose();
+      }
     } on Object {
-      return false;
+      return SharedImageFailure.unreadable;
     }
   }
 
-  static Future<Uint8List> _compressToJpeg(Uint8List bytes) =>
-      FlutterImageCompress.compressWithList(bytes, quality: 90);
+  /// 短辺が4096を超える場合だけ縮小する
+  static Future<Uint8List> _compress(Uint8List bytes, String mimeType) =>
+      FlutterImageCompress.compressWithList(
+        bytes,
+        minWidth: 4096,
+        minHeight: 4096,
+        quality: 90,
+        format: switch (mimeType) {
+          'image/png' => CompressFormat.png,
+          'image/webp' => CompressFormat.webp,
+          _ => CompressFormat.jpeg,
+        },
+        // ignore: avoid_redundant_argument_values
+        keepExif: false,
+      );
 }

@@ -50,7 +50,10 @@ final class ShareViewController: UIViewController {
     // 読み込みが終わらない場合に閉じられるよう、キャンセルは有効のままにする
     primaryButton.isEnabled = false
     if let provider = imageProvider() {
-      loadImage(provider)
+      // 画像と一緒に渡されたURLやテキストも保留する
+      loadText { [weak self] text in
+        self?.loadImage(provider, text: text ?? "")
+      }
     } else {
       loadText { [weak self] text in
         DispatchQueue.main.async {
@@ -112,7 +115,7 @@ final class ShareViewController: UIViewController {
   }
 
   /// 渡されるファイルはコールバックを抜けると消えるため、その中でコピーする
-  private func loadImage(_ provider: NSItemProvider) {
+  private func loadImage(_ provider: NSItemProvider, text: String) {
     provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) {
       [weak self] url, _ in
       let copy = FileManager.default.temporaryDirectory
@@ -124,7 +127,7 @@ final class ShareViewController: UIViewController {
           guard copied else {
             return false
           }
-          try store.addImage(at: copy, text: "")
+          try store.addImage(at: copy, text: text)
           return true
         }
         try? FileManager.default.removeItem(at: copy)

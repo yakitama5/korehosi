@@ -205,6 +205,59 @@ class IncomingShareTest {
         assertEquals(0, files().size)
     }
 
+    private val copies = mutableListOf<Runnable>()
+    private val timeouts = mutableListOf<Runnable>()
+
+    private fun delayedHandler() = IncomingShareIntentHandler(
+        context,
+        store,
+        { copies.add(it) },
+        { _, task -> timeouts.add(task) },
+    ) { now }
+
+    @Test
+    fun returnsOtherSharesWhileCopying() {
+        provide(ByteArrayInputStream(byteArrayOf(1)))
+        delayedHandler().handle(shareImage())
+        handler.handle(share())
+
+        assertEquals(listOf("https://example.com"), texts())
+
+        copies.single().run()
+        timeouts.single().run()
+
+        assertEquals(2, store.pending(now).size)
+        assertNull(store.pending(now).single { it.isImage }.imageError)
+    }
+
+    @Test
+    fun givesUpACopyThatDoesNotFinish() {
+        provide(ByteArrayInputStream(byteArrayOf(1)))
+        var stored = 0
+        delayedHandler().handle(shareImage()) { stored++ }
+
+        timeouts.single().run()
+        copies.single().run()
+
+        assertEquals("unreadable", store.pending(now).single().imageError)
+        assertEquals(1, stored)
+        assertEquals(0, files().size)
+    }
+
+    @Test
+    fun doesNotStoreACopyStartedBeforeClearing() {
+        provide(ByteArrayInputStream(byteArrayOf(1)))
+        var stored = 0
+        delayedHandler().handle(shareImage()) { stored++ }
+
+        store.clear()
+        copies.single().run()
+
+        assertEquals(emptyList<PendingShare>(), store.pending(now))
+        assertEquals(0, stored)
+        assertEquals(0, files().size)
+    }
+
     @Test
     fun ignoresFilesAndOwnProviders() {
         for (uri in listOf(

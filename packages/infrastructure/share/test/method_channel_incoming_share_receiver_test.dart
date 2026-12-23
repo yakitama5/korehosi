@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infrastructure_share/core.dart';
@@ -111,6 +113,26 @@ void main() {
 
     expect(count, 1);
     await subscription.cancel();
+  });
+
+  testWidgets('stops waiting for a native that does not answer', (
+    tester,
+  ) async {
+    final never = Completer<Object?>();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      _channel,
+      (_) => never.future,
+    );
+    Object? error;
+    unawaited(
+      MethodChannelIncomingShareReceiver()
+          .ack(IncomingShareId('a'))
+          .catchError((Object e) => error = e),
+    );
+
+    await tester.pump(incomingShareTimeout);
+
+    expect(error, isA<TimeoutException>());
   });
 
   test('receives nothing without a native implementation or on web', () async {

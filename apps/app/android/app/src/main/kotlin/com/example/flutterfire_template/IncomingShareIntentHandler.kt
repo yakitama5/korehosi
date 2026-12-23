@@ -3,14 +3,20 @@ package com.yakuran.family_wish_list
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import java.util.UUID
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** 共有の Intent を保留へ書き込む。内容はログに出さない。 */
 class IncomingShareIntentHandler(
     private val context: Context,
     private val store: IncomingShareStore,
     private val executor: Executor,
+    private val schedule: (Long, Runnable) -> Unit = { delay, task ->
+        Handler(Looper.getMainLooper()).postDelayed(task, delay)
+    },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /**
@@ -55,14 +61,35 @@ class IncomingShareIntentHandler(
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
         val receivedAt = now()
         intent.putExtra(EXTRA_HANDLED, true)
-        // URI の権限があるうちに、別スレッドでコピーする
-        executor.execute {
+        val id = UUID.randomUUID().toString()
+        val generation = store.beginCopy(id)
+        val settled = AtomicBoolean()
+        fun register(error: String?) {
             try {
-                val id = UUID.randomUUID().toString()
-                store.addImage(id, text, receivedAt, copy(uri, id))
-                onStored()
+                if (store.finishCopy(id, generation, text, receivedAt, error)) {
+                    onStored()
+                }
             } catch (_: Exception) {
                 // 保留に登録できない場合は何も残さない
+            }
+        }
+        // 提供元が応答しないコピーは待ち続けず、読めなかった扱いにする
+        schedule(COPY_TIMEOUT_MILLIS, Runnable {
+            if (settled.compareAndSet(false, true)) {
+                register(ERROR_UNREADABLE)
+            }
+        })
+        // URI の権限があるうちに、別スレッドでコピーする
+        executor.execute {
+            val error = try {
+                copy(uri, id)
+            } catch (_: Exception) {
+                ERROR_UNREADABLE
+            }
+            if (settled.compareAndSet(false, true)) {
+                register(error)
+            } else {
+                store.discardImage(id)
             }
         }
         return true
@@ -121,6 +148,7 @@ class IncomingShareIntentHandler(
         const val MIME_TYPE = "text/plain"
         const val IMAGE_TYPE_PREFIX = "image/"
         const val MAX_IMAGE_BYTES = 10 * 1024 * 1024L
+        const val COPY_TIMEOUT_MILLIS = 30_000L
         const val ERROR_TOO_LARGE = "too_large"
         const val ERROR_UNREADABLE = "unreadable"
         const val EXTRA_HANDLED = "com.yakuran.family_wish_list.INCOMING_SHARE_HANDLED"

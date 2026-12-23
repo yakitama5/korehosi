@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:packages_domain/item.dart';
 
 import 'html_decoder.dart';
-import 'metadata_parser.dart';
+import 'metadata_parse_io.dart'
+    if (dart.library.js_interop) 'metadata_parse_web.dart';
 import 'url_guard.dart';
 
 /// リダイレクト先の取得を含めた打ち切り時間
@@ -132,7 +133,8 @@ class HttpUrlMetadataService implements UrlMetadataService {
     final bytes = await _readBytes(response.stream, abort);
     final decoded = decodeHtml(bytes, contentType: contentType);
     return UrlMetadataSuccess(
-      parseUrlMetadata(
+      await parseUrlMetadataUntil(
+        abort,
         decoded.text,
         baseUrl: url,
         reliableText: decoded.reliable,

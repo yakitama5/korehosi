@@ -11,7 +11,7 @@ import java.util.concurrent.Executors
 class MainActivity: FlutterActivity() {
     private val incomingShares by lazy { IncomingShareStore(applicationContext) }
     private val incomingShareHandler by lazy {
-        IncomingShareIntentHandler(applicationContext, incomingShares, shareExecutor)
+        IncomingShareIntentHandler(applicationContext, incomingShares, copyExecutor)
     }
     private var incomingShareChannel: MethodChannel? = null
 
@@ -49,7 +49,7 @@ class MainActivity: FlutterActivity() {
 
     private fun onIncomingShareCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            // 画像のコピーを終えてから応える
+            // コピー中の画像は含めず、登録後に合図で知らせる
             "getPending" -> onShareThread(result) {
                 incomingShares.pending(System.currentTimeMillis()).map {
                     mapOf(
@@ -78,12 +78,20 @@ class MainActivity: FlutterActivity() {
 
     private fun onShareThread(result: MethodChannel.Result, action: () -> Any?) {
         shareExecutor.execute {
-            val value = action()
-            runOnUiThread { result.success(value) }
+            try {
+                val value = action()
+                runOnUiThread { result.success(value) }
+            } catch (_: Exception) {
+                // 例外の内容には共有の情報が含まれ得るため、渡さない
+                runOnUiThread { result.error("incoming_share", null, null) }
+            }
         }
     }
 
     companion object {
         private val shareExecutor = Executors.newSingleThreadExecutor()
+
+        // 応答しない提供元があっても、他の操作とコピーを止めない
+        private val copyExecutor = Executors.newCachedThreadPool()
     }
 }

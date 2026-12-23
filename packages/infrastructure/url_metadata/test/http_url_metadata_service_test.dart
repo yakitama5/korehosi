@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:infrastructure_url_metadata/core.dart';
+import 'package:infrastructure_url_metadata/src/metadata_parse_web.dart' as web;
 import 'package:infrastructure_url_metadata/src/url_guard.dart';
 import 'package:packages_domain/item.dart';
 
@@ -357,9 +358,51 @@ void main() {
       'http://[fd00::1]/',
       'http://[::ffff:127.0.0.1]/',
       'http://[64:ff9b::a00:1]/',
+      'http://router/',
+      'http://nas.lan/',
+      'http://db.internal/',
+      'http://192.0.0.8/',
+      'http://198.19.0.1/',
+      'http://[2002:c0a8:101::1]/',
     ]) {
       expect(isFetchableUrl(Uri.parse(url)), isFalse, reason: url);
     }
+  });
+
+  group('heavy HTML', () {
+    // 閉じない入れ子は、解析時間が大きさの2乗で増える
+    final nested = '<title>a</title>${'<div>' * 100000}';
+
+    test('gives up while parsing without blocking', () async {
+      var ticks = 0;
+      final ticker = Timer.periodic(
+        const Duration(milliseconds: 50),
+        (_) => ticks++,
+      );
+      addTearDown(ticker.cancel);
+      final service = HttpUrlMetadataService(
+        client: MockClient.streaming((_, _) async => _response(nested)),
+        timeout: const Duration(seconds: 1),
+      );
+      final stopwatch = Stopwatch()..start();
+
+      expect(await _failure(service), UrlMetadataFailure.timeout);
+
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(ticks, greaterThan(5));
+    });
+
+    test('reads only the head of the text on the web', () async {
+      final metadata = await web.parseUrlMetadataUntil(
+        Completer<void>().future,
+        '<title>a</title>${' ' * web.webMetadataMaxLength}'
+        '<meta property="og:title" content="b">',
+        baseUrl: _url,
+        reliableText: true,
+      );
+
+      expect(metadata.title, 'a');
+    });
   });
 
   group('time limit', () {

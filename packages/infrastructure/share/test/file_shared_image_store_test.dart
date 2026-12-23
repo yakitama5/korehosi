@@ -12,6 +12,12 @@ final Uint8List _png = base64Decode(
   'WjR9awAAAABJRU5ErkJggg==',
 );
 
+/// 20000x20000と宣言するPNG
+final Uint8List _hugePng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAATiAAAE4gCAYAAADjcEY5AAAAC0lEQVR4nGNggAEA'
+  'AAoAAX+AdF4AAAAASUVORK5CYII=',
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,10 +33,10 @@ void main() {
   });
 
   FileSharedImageStore open({
-    Future<Uint8List> Function(Uint8List)? toJpeg,
+    Future<Uint8List> Function(Uint8List, String)? encode,
   }) => FileSharedImageStore(
     supportDirectory: () async => support,
-    toJpeg: toJpeg,
+    encode: encode ?? (bytes, _) async => bytes,
   );
 
   String source(List<int> bytes) =>
@@ -99,11 +105,11 @@ void main() {
     final heic = [0, 0, 0, 24, ...ascii.encode('ftypheic'), 0, 0, 0, 0];
 
     final failed = await open(
-      toJpeg: (_) async => throw UnsupportedError('no codec'),
+      encode: (_, _) async => throw UnsupportedError('no codec'),
     ).import(id, source(heic));
     // 変換後の内容も確認する
     final converted = await open(
-      toJpeg: (_) async => _png,
+      encode: (_, _) async => _png,
     ).import(id, source(heic));
 
     expect(
@@ -111,6 +117,39 @@ void main() {
       SharedImageFailure.unsupported,
     );
     expect((converted as SharedImageImported).image.mimeType, 'image/png');
+  });
+
+  test('stores the re-encoded image instead of the shared one', () async {
+    final requested = <String>[];
+    final original = Uint8List.fromList([..._png, 1, 2, 3]);
+    final store = open(
+      encode: (_, mimeType) async {
+        requested.add(mimeType);
+        return _png;
+      },
+    );
+
+    final result = await store.import(id, source(original));
+
+    final image = (result as SharedImageImported).image;
+    expect(requested, ['image/png']);
+    expect(File(store.pathOf(id, image)!).readAsBytesSync(), _png);
+  });
+
+  test('does not keep the original when re-encoding fails', () async {
+    final result = await open(
+      encode: (_, _) async => throw StateError('encode'),
+    ).import(id, source(_png));
+
+    expect(
+      (result as SharedImageRejected).failure,
+      SharedImageFailure.unsupported,
+    );
+    expect(folder('a').existsSync(), isFalse);
+  });
+
+  test('rejects too many pixels before decoding', () async {
+    expect(await importFailure(_hugePng), SharedImageFailure.tooLarge);
   });
 
   test('keeps only the given receipts', () async {

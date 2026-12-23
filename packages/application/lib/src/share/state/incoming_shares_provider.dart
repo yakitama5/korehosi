@@ -127,7 +127,10 @@ class IncomingShares extends _$IncomingShares {
             }
           }
         }
-        if (url != null || image != null) {
+        // 新しい受信に置き換えられる画像は取り込まないが、受け付けた扱いにする
+        final superseded =
+            !newest && raw.kind == imageShareKind && imageFailure == null;
+        if (url != null || image != null || superseded) {
           outcome = IncomingShareOutcome.accepted;
           if (newest) {
             pending = IncomingShare(

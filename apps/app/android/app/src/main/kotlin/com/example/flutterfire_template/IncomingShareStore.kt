@@ -29,19 +29,45 @@ class IncomingShareStore(context: Context) {
     fun add(text: String, now: Long) =
         put(UUID.randomUUID().toString(), text, now) {}
 
-    /** 画像のコピー先。コピーを終えてから [addImage] で保留にする。 */
+    /** 画像のコピー先。[beginCopy] の後に書き込む。 */
     fun imageFile(id: String): File {
         directory.mkdirs()
         return File(directory, id)
     }
 
-    fun addImage(id: String, text: String, now: Long, error: String?) =
+    /** コピー中のファイルを掃除の対象から外し、[finishCopy] に渡す値を返す */
+    fun beginCopy(id: String): Int = synchronized(LOCK) {
+        copying.add(id)
+        generation
+    }
+
+    /** コピーの結果を保留にする。開始後に [clear] した場合は残さず false。 */
+    fun finishCopy(
+        id: String,
+        startedAt: Int,
+        text: String,
+        now: Long,
+        error: String?,
+    ): Boolean = synchronized(LOCK) {
+        copying.remove(id)
+        if (startedAt != generation || error != null) {
+            discardImage(id)
+        }
+        if (startedAt != generation) {
+            return@synchronized false
+        }
         put(id, text, now) {
             it.put(KEY_IS_IMAGE, true)
             if (error != null) {
                 it.put(KEY_IMAGE_ERROR, error)
             }
         }
+        true
+    }
+
+    fun discardImage(id: String) {
+        File(directory, id).delete()
+    }
 
     private fun put(
         id: String,
@@ -62,16 +88,15 @@ class IncomingShareStore(context: Context) {
         Unit
     }
 
-    /**
-     * 受信時刻の昇順。保留にないファイルも削除するため、
-     * 画像のコピーと同じスレッドで呼ぶ。
-     */
+    /** 受信時刻の昇順。保留にもコピー中にもないファイルは削除する。 */
     fun pending(now: Long): List<PendingShare> = synchronized(LOCK) {
         val editor = preferences.edit()
         val entries = prune(editor, now)
         editor.commit()
         val ids = entries.map { it.id }.toSet()
-        directory.listFiles()?.filter { it.name !in ids }?.forEach { it.delete() }
+        directory.listFiles()
+            ?.filter { it.name !in ids && it.name !in copying }
+            ?.forEach { it.delete() }
         entries
     }
 
@@ -85,6 +110,7 @@ class IncomingShareStore(context: Context) {
     }
 
     fun clear() = synchronized(LOCK) {
+        generation++
         preferences.edit().clear().commit()
         directory.deleteRecursively()
         Unit
@@ -160,5 +186,9 @@ class IncomingShareStore(context: Context) {
         private const val KEY_IS_IMAGE = "isImage"
         private const val KEY_IMAGE_ERROR = "imageError"
         private val LOCK = Any()
+
+        // 同じファイルを扱うため、インスタンス間で共有する
+        private val copying = mutableSetOf<String>()
+        private var generation = 0
     }
 }

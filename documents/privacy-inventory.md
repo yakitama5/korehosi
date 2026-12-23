@@ -68,7 +68,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 - パスは `group/{g}/item/{i}/{uuid}` (`FB/item/repository/firebase_item_repository.dart:301`)。閲覧・削除権限はグループメンバー(`storage.rules`)。
 - 取得は `getDownloadURL()`。このURLを知る者はRulesを経ずに読める可能性がある(未確認)。
 - content typeは常に `image/png` 固定(`FB/common/service/firebase_storage_service.dart:28-29`)。
-- 画像は切り抜き後の内容を送る。EXIF(位置情報など)が除去されるかは未確認。
+- 画像は切り抜き後の内容を送り、切り抜き時にEXIF(位置情報など)を除く。共有で受けた画像(JPEG/PNG/WebP/HEIC)は、切り抜かない場合も向きを反映して再エンコードし、EXIFを除く。GIFはそのまま送る。端末での確認は未実施。
 
 ## 端末内
 
@@ -125,7 +125,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 5. Storage画像の削除(item削除・差し替え・グループ削除)。
 6. 配信記録にTTLを設定する。
 7. debugビルドではCrashlytics収集を止める(Analyticsのアプリからの送信は対応済み。SDKの自動収集は残る)。
-8. 画像のEXIF除去を確認し、必要なら実装する。
+8. 画像のEXIF除去(実装済み)を端末で確認する。
 
 ## 3者照合表
 
