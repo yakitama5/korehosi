@@ -6,6 +6,7 @@ import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/common/state/app_build_config_provider.dart';
 import 'package:packages_application/src/group/state/current_group_id_provider.dart';
 import 'package:packages_application/src/group/state/group_provider.dart';
+import 'package:packages_application/src/share/state/incoming_shares_provider.dart';
 import 'package:packages_application/src/user/state/auth_status_provider.dart';
 import 'package:packages_application/src/user/state/auth_user_provider.dart';
 import 'package:packages_application/src/user/state/group_join_users_provider.dart';
@@ -190,12 +191,24 @@ class UserUsecase with RunUsecaseMixin {
   /// サインアウト後の処理
   /// 退会の際も含める
   Future<void> _onSignedOut() async {
+    // 共有された内容は、後続の処理が失敗しても残さない
+    await _clearIncomingShares();
+
     // アプリ内購入情報の状態を更新
     await _appInPurchaseSignOut();
 
     // 現在のグループ情報などをリフレッシュする
     await ref.read(currentGroupIdProvider.notifier).remove();
     _invalidateStates();
+  }
+
+  Future<void> _clearIncomingShares() async {
+    try {
+      await ref.read(incomingSharesProvider.notifier).clearAll();
+    } on Object catch (e) {
+      // ログアウトは妨げない。内容は残さず、種類だけを記録する
+      logger.w('Clear incoming shares failed: ${e.runtimeType}');
+    }
   }
 
   // アプリ内購入情報にログインを連携

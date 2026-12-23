@@ -4,7 +4,8 @@ enum Preferences<T> {
   themeColor('COLOR_STYLE', 'appColor'),
   uiStyle('UI_STYLE', 'system'),
   themeMode('THEME_MODE', 'system'),
-  itemsViewLayout('ITEMS_VIEW_LAYOUT', 'grid');
+  itemsViewLayout('ITEMS_VIEW_LAYOUT', 'grid'),
+  incomingShare('INCOMING_SHARE', '');
 
   const Preferences(this.key, this.defaultValue);
 

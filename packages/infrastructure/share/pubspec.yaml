@@ -1,0 +1,22 @@
+name: infrastructure_share
+description: "This package receives contents shared from other apps."
+publish_to: "none"
+version: 0.0.1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  packages_core:
+    path: ../../core
+  packages_domain:
+    path: ../../domain
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pedantic_mono: ^1.38.1
+
+resolution: workspace
