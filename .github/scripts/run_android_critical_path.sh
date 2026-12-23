@@ -72,7 +72,7 @@ import sys
 
 path = Path(sys.argv[1])
 overrides = {
-    "org.gradle.jvmargs": "-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
+    "org.gradle.jvmargs": "-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8",
     "org.gradle.workers.max": "1",
     "org.gradle.parallel": "false",
     "org.gradle.daemon": "false",
