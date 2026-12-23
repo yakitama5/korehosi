@@ -24,7 +24,16 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     // RouterNotifier 自身の state は認証状態に依存しないため、listenSelf では
     // サインイン/サインアウトを検知できない。
     ref
-      ..listen(authStatusProvider, (_, _) => routerListener?.call())
+      ..listen(authStatusProvider, (previous, next) {
+        // 保持した遷移先は、サインアウトや別の利用者に引き継がない
+        final previousId = previous?.value?.userId;
+        if (previousId != null &&
+            next.hasValue &&
+            next.value?.userId != previousId) {
+          ref.read(pendingRouteProvider.notifier).clear();
+        }
+        routerListener?.call();
+      })
       ..listen(authUserProvider, (_, _) => routerListener?.call());
   }
 
@@ -50,7 +59,7 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     final authUser = await ref.watch(authStatusProvider.future);
     if (authUser == null && (isSplash || !isNotAuthLocations)) {
       // オンボーディングへ
-      ref.read(pendingRouteProvider.notifier).hold(routeState.uri);
+      ref.read(pendingRouteProvider.notifier).holdRedirected(routeState.uri);
       return const OnboardStartRouteData().location;
     }
 
@@ -59,7 +68,7 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
       final user = await ref.watch(authUserProvider.future);
       if (user == null &&
           !location.startsWith(const AccountRouteData().location)) {
-        ref.read(pendingRouteProvider.notifier).hold(routeState.uri);
+        ref.read(pendingRouteProvider.notifier).holdRedirected(routeState.uri);
         return const OnboardFormRouteData().location;
       } else if (isSplash || isNotAuthLocations) {
         // 保持した遷移先は並行する redirect でも失わないよう、ここでは消さない。

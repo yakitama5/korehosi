@@ -167,6 +167,61 @@ void main() {
     expect(app.repository.joined, ['invite-a']);
   });
 
+  for (final (name, nextUser) in [
+    ('signing out', null),
+    ('switching the account', 'other'),
+  ]) {
+    testWidgets('drops a leftover invite on $name', (tester) async {
+      final app = await _App.start(tester, signedIn: true, registered: true);
+      // 招待の画面に着く前に別の画面へ移り、保持だけが残る
+      app.links.add(Uri.parse('https://example.com$_invite'));
+      await tester.idle();
+      app.container.read(goRouterProvider).go('/settings');
+      await app.settle();
+      expect(app.pending, _invite);
+      expect(app.repository.joined, isEmpty);
+
+      app.emitAuth(signedIn: nextUser != null, userId: nextUser ?? 'member');
+      await app.settle();
+      expect(app.pending, isNull);
+
+      if (nextUser == null) {
+        app.emitAuth(signedIn: true, userId: 'other');
+        await app.settle();
+        await app.register();
+      }
+      expect(app.repository.joined, isEmpty);
+    });
+  }
+
+  testWidgets('does not hold a processed invite again on sign-out', (
+    tester,
+  ) async {
+    final app = await _App.start(tester, signedIn: true, registered: true);
+    app.repository.results['invite-a'] = Future.value(
+      JoinGroupErrorCode.invalidDate,
+    );
+    await app.open(_invite);
+
+    app.emitAuth(signedIn: false);
+    await app.settle();
+    expect(app.location, '/start');
+    expect(app.pending, isNull);
+    await app.signIn();
+    await app.register();
+    expect(app.location, '/items');
+    expect(app.repository.joined, ['invite-a']);
+
+    // 同じリンクを改めて開いた場合は保持する
+    app.emitAuth(signedIn: false);
+    await app.settle();
+    await app.open(_invite);
+    expect(app.pending, _invite);
+    await app.signIn();
+    await app.register();
+    expect(app.repository.joined, ['invite-a', 'invite-a']);
+  });
+
   testWidgets('forgets the invite when cancelled', (tester) async {
     final app = await _App.start(tester);
     await app.open(_invite);
@@ -377,8 +432,8 @@ class _App {
     }
   }
 
-  void emitAuth({required bool signedIn}) {
-    _auth = signedIn ? _authStatus : null;
+  void emitAuth({required bool signedIn, String userId = 'member'}) {
+    _auth = signedIn ? _authStatus.copyWith(userId: UserId(userId)) : null;
     if (!signedIn) {
       _user = null;
       user.add(null);

@@ -23,15 +23,34 @@ String? resolvePendingLocation(Uri uri) {
 /// 招待IDは参加の権限そのものなので、端末には保存せずメモリだけに持つ。
 @Riverpod(keepAlive: true)
 class PendingRoute extends _$PendingRoute {
+  /// 利用を始めた遷移先
+  String? _consumed;
+
   @override
   String? build() => null;
 
-  /// 保持できる遷移先の場合のみ置き換える(新しいリンクを優先する)
+  /// 開かれたリンクを保持する(新しいリンクを優先する)
   void hold(Uri uri) {
     final location = resolvePendingLocation(uri);
     if (location != null) {
+      _consumed = null;
       state = location;
     }
+  }
+
+  /// redirectで離れる画面を保持する
+  ///
+  /// 利用を始めた遷移先は、認証が切れても改めて保持しない。
+  void holdRedirected(Uri uri) {
+    if (resolvePendingLocation(uri) != _consumed) {
+      hold(uri);
+    }
+  }
+
+  /// 遷移先の利用を始める
+  void consume(String location) {
+    _consumed = location;
+    state = null;
   }
 
   void clear() => state = null;

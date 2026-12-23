@@ -92,7 +92,9 @@ class ShareLinkPage extends HookConsumerWidget {
   }) async {
     final shareLinkId = latestId.value;
     // この招待の処理を始めるので、保持している遷移先は消す
-    ref.read(pendingRouteProvider.notifier).clear();
+    ref
+        .read(pendingRouteProvider.notifier)
+        .consume(ShareLinkRouteData(shareLinkId.value).location);
 
     // 連打などで重ねて処理しないよう、awaitより先に印を付ける
     if (processingId.value == shareLinkId) {
