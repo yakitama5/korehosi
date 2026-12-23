@@ -250,6 +250,8 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
     if (!mounted) {
       return;
     }
+    // 表示中に前面へ戻っても、同じ確認を続けて出さない
+    _resumeDue = false;
     switch (action) {
       case ShareResumeAction.resume:
         await _open(draft.id);

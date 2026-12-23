@@ -217,6 +217,27 @@ void main() {
     expect(app.shares.draft?.url, Uri.parse('$_url/next'));
   });
 
+  testWidgets('does not ask again after returning while asking', (
+    tester,
+  ) async {
+    final app = await ShareApp.start(
+      tester,
+      prepare: (app) => app.store.state = IncomingShareState(
+        draft: IncomingShare(
+          id: IncomingShareId('held'),
+          receivedAt: app.now,
+          source: IncomingShareSource.androidSend,
+          url: Uri.parse(_url),
+        ),
+      ),
+    );
+
+    await app.resume();
+    await app.tap('閉じる');
+
+    expect(find.text('前に共有したURLが残っています'), findsNothing);
+  });
+
   testWidgets('opens a share received during the selection', (tester) async {
     final app = await ShareApp.start(
       tester,
