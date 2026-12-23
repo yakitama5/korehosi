@@ -8,6 +8,7 @@ abstract class GroupConfig with _$GroupConfig {
   const factory GroupConfig({
     required bool initialPremium,
     required int initialItemCount,
+    required int maxNameLength,
     required int validDays,
   }) = _GroupConfig;
 }

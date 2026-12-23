@@ -37,7 +37,7 @@ Firestoreのドキュメント構造は下記の通り
 | Field     | Type          | Description                  | Sample              |
 | --------- | ------------- | ---------------------------- | ------------------- |
 | id        | string        | サロゲートキー(UUID)         | XXXX (UUID)         |
-| name      | string        | グループ名                   | サンプルグループ    |
+| name      | string        | グループ名(1〜40文字)        | サンプルグループ    |
 | ownerUid  | string        | グループを作成したユーザーID | YYYY                |
 | joinUids  | array<string> | 参加中のユーザーID配列       | XXXX, YYYY          |
 | itemCount | number        | 登録された欲しい物の数       | 10                  |
