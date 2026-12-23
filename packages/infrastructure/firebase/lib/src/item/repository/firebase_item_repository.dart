@@ -357,7 +357,7 @@ Filter itemsSearchFilter({
     ),
     if (query.minimumWishRank case final wishRank?)
       Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
-    if (query.wanterName case final wanterName?) _wanterNameFilter(wanterName),
+    if (query.wanterName case final wanterName?) wanterNameFilter(wanterName),
     // 入力後に消された名前は空文字で保存されている場合がある
     if (query.onlyUnsetWanter)
       Filter.or(
@@ -383,7 +383,7 @@ Filter itemsSearchFilter({
 /// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
 /// どちらで保存されていても一致させる。
 /// 状況(最大3)との組み合わせは最大9通りで、`in` の上限(30)に収まる。
-Filter _wanterNameFilter(String wanterName) {
+Filter wanterNameFilter(String wanterName) {
   final variants = {
     wanterName,
     wanterName.replaceAll('　', ' '),
