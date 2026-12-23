@@ -55,7 +55,7 @@ jobs:
         uses: ./.github/actions/setup-application-runtime
       - name: Install E2E tools
         run: |
-          dart pub global activate patrol_cli 4.9.0
+          dart pub global activate patrol_cli 4.10.0
           dart pub global activate flutterfire_cli 1.4.1
           npm install --global firebase-tools@15.34.2
           npm ci --prefix functions
@@ -142,7 +142,7 @@ jobs:
           cache-dependency-path: functions/package-lock.json
       - name: Install E2E tools
         run: |
-          dart pub global activate patrol_cli 4.9.0
+          dart pub global activate patrol_cli 4.10.0
           dart pub global activate flutterfire_cli 1.4.1
           npm install --global firebase-tools@15.34.2
           npm ci --prefix functions

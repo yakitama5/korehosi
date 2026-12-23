@@ -6,7 +6,7 @@ SDK selected by `.fvmrc`; the CLI and application must use the same Dart SDK:
 
 ```sh
 export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
-dart pub global activate patrol_cli 4.9.0
+dart pub global activate patrol_cli 4.10.0
 patrol doctor
 ```
 
