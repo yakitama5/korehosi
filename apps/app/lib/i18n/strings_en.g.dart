@@ -183,6 +183,14 @@ class _Translations$group$shareLinkPage$en
 
   // Translations
   @override
+  late final _Translations$group$shareLinkPage$joinedGroupDialog$en
+  joinedGroupDialog = _Translations$group$shareLinkPage$joinedGroupDialog$en._(
+    _root,
+  );
+  @override
+  late final _Translations$group$shareLinkPage$result$en result =
+      _Translations$group$shareLinkPage$result$en._(_root);
+  @override
   String get pendingInvite =>
       'You opened an invite link. You will join the group after you sign up.';
 }
@@ -372,6 +380,58 @@ class _Translations$user$profilePage$en
   @override
   String get ageGroupCannotBeChanged =>
       'Age group can\'t be changed after registration.';
+}
+
+// Path: group.shareLinkPage.joinedGroupDialog
+class _Translations$group$shareLinkPage$joinedGroupDialog$en
+    extends Translations$group$shareLinkPage$joinedGroupDialog$ja {
+  _Translations$group$shareLinkPage$joinedGroupDialog$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'Join group';
+  @override
+  String get message => 'You joined the group.';
+}
+
+// Path: group.shareLinkPage.result
+class _Translations$group$shareLinkPage$result$en
+    extends Translations$group$shareLinkPage$result$ja {
+  _Translations$group$shareLinkPage$result$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get openGroup => 'Open this group';
+  @override
+  String get showGroups => 'View your groups';
+  @override
+  String get retry => 'Try again';
+  @override
+  late final _Translations$group$shareLinkPage$result$invalid$en invalid =
+      _Translations$group$shareLinkPage$result$invalid$en._(_root);
+  @override
+  late final _Translations$group$shareLinkPage$result$expired$en expired =
+      _Translations$group$shareLinkPage$result$expired$en._(_root);
+  @override
+  late final _Translations$group$shareLinkPage$result$joined$en joined =
+      _Translations$group$shareLinkPage$result$joined$en._(_root);
+  @override
+  late final _Translations$group$shareLinkPage$result$limitOver$en limitOver =
+      _Translations$group$shareLinkPage$result$limitOver$en._(_root);
+  @override
+  late final _Translations$group$shareLinkPage$result$notAuth$en notAuth =
+      _Translations$group$shareLinkPage$result$notAuth$en._(_root);
+  @override
+  late final _Translations$group$shareLinkPage$result$unknown$en unknown =
+      _Translations$group$shareLinkPage$result$unknown$en._(_root);
 }
 
 // Path: item.purchasePage.purchasePlanDate
@@ -570,6 +630,104 @@ class _Translations$settings$accountPage$leaveConfirmDialog$en
       'Are you sure you want to cancel your membership? \\Ўn this operation cannot be undone.';
 }
 
+// Path: group.shareLinkPage.result.invalid
+class _Translations$group$shareLinkPage$result$invalid$en
+    extends Translations$group$shareLinkPage$result$invalid$ja {
+  _Translations$group$shareLinkPage$result$invalid$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'This invite link is not valid';
+  @override
+  String get message =>
+      'Check that the link is complete, or ask the person who invited you for a new one.';
+}
+
+// Path: group.shareLinkPage.result.expired
+class _Translations$group$shareLinkPage$result$expired$en
+    extends Translations$group$shareLinkPage$result$expired$ja {
+  _Translations$group$shareLinkPage$result$expired$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'This invite link has expired';
+  @override
+  String get message =>
+      'Ask the person who invited you to create a new invite link.';
+}
+
+// Path: group.shareLinkPage.result.joined
+class _Translations$group$shareLinkPage$result$joined$en
+    extends Translations$group$shareLinkPage$result$joined$ja {
+  _Translations$group$shareLinkPage$result$joined$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'You are already a member';
+  @override
+  String get message => 'You have already joined this group.';
+}
+
+// Path: group.shareLinkPage.result.limitOver
+class _Translations$group$shareLinkPage$result$limitOver$en
+    extends Translations$group$shareLinkPage$result$limitOver$ja {
+  _Translations$group$shareLinkPage$result$limitOver$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'You have reached the group limit';
+  @override
+  String get message => 'Leave a group you no longer use, then try again.';
+}
+
+// Path: group.shareLinkPage.result.notAuth
+class _Translations$group$shareLinkPage$result$notAuth$en
+    extends Translations$group$shareLinkPage$result$notAuth$ja {
+  _Translations$group$shareLinkPage$result$notAuth$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'Could not confirm your sign-in';
+  @override
+  String get message => 'Please try again.';
+}
+
+// Path: group.shareLinkPage.result.unknown
+class _Translations$group$shareLinkPage$result$unknown$en
+    extends Translations$group$shareLinkPage$result$unknown$ja {
+  _Translations$group$shareLinkPage$result$unknown$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'Could not confirm whether you joined';
+  @override
+  String get message => 'Check your connection and try again.';
+}
+
 // Path: settings.settingsPage.account.pushNotification
 class _Translations$settings$settingsPage$account$pushNotification$en
     extends Translations$settings$settingsPage$account$pushNotification$ja {
@@ -615,6 +773,33 @@ extension on TranslationsEn {
     return switch (path) {
       'analyze.hoge' => 'hoge',
       'group.hoge' => 'hoge',
+      'group.shareLinkPage.joinedGroupDialog.title' => 'Join group',
+      'group.shareLinkPage.joinedGroupDialog.message' =>
+        'You joined the group.',
+      'group.shareLinkPage.result.openGroup' => 'Open this group',
+      'group.shareLinkPage.result.showGroups' => 'View your groups',
+      'group.shareLinkPage.result.retry' => 'Try again',
+      'group.shareLinkPage.result.invalid.title' =>
+        'This invite link is not valid',
+      'group.shareLinkPage.result.invalid.message' => 'Check that the link is complete, or ask the person who invited you for a new one.',
+      'group.shareLinkPage.result.expired.title' =>
+        'This invite link has expired',
+      'group.shareLinkPage.result.expired.message' =>
+        'Ask the person who invited you to create a new invite link.',
+      'group.shareLinkPage.result.joined.title' => 'You are already a member',
+      'group.shareLinkPage.result.joined.message' =>
+        'You have already joined this group.',
+      'group.shareLinkPage.result.limitOver.title' =>
+        'You have reached the group limit',
+      'group.shareLinkPage.result.limitOver.message' =>
+        'Leave a group you no longer use, then try again.',
+      'group.shareLinkPage.result.notAuth.title' =>
+        'Could not confirm your sign-in',
+      'group.shareLinkPage.result.notAuth.message' => 'Please try again.',
+      'group.shareLinkPage.result.unknown.title' =>
+        'Could not confirm whether you joined',
+      'group.shareLinkPage.result.unknown.message' =>
+        'Check your connection and try again.',
       'group.shareLinkPage.pendingInvite' =>
         'You opened an invite link. You will join the group after you sign up.',
       'item.hoge' => 'hoge',
