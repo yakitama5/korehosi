@@ -202,18 +202,15 @@ class ShareApp {
   }
 
   /// 前面復帰
-  ///
-  /// binding経由で通知すると、設定画面の`AppLifecycleBuilder`が解放しない
-  /// listenerが後続のテストで失敗するため、受け口へ直接通知する。
   Future<void> resume() async {
-    final host = tester.state(
-      find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_IncomingShareHost',
-      ),
-    );
-    (host as WidgetsBindingObserver).didChangeAppLifecycleState(
+    const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
       AppLifecycleState.resumed,
-    );
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
     await settle();
   }
 
