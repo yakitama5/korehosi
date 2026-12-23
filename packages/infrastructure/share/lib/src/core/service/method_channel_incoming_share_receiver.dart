@@ -74,23 +74,28 @@ class MethodChannelIncomingShareReceiver implements IncomingShareReceiver {
   RawIncomingShare? _parse(Object? entry) {
     if (entry case {
       'v': _version,
-      'kind': _textKind,
+      'kind': final String kind,
       'id': final String id,
       'receivedAt': final int receivedAt,
       'source': final String sourceName,
-      'text': final String text,
-    }) {
+    } when kind == _textKind || kind == imageShareKind) {
       final source = IncomingShareSource.byWireName(sourceName);
-      if (source != null) {
-        return RawIncomingShare(
-          v: _version,
-          kind: _textKind,
-          id: IncomingShareId(id),
-          receivedAt: DateTime.fromMillisecondsSinceEpoch(receivedAt),
-          source: source,
-          text: text,
-        );
+      final text = entry['text'];
+      final imagePath = entry['imagePath'];
+      // テキストの受信は本文が必須。画像の本文は任意。
+      if (source == null || (kind == _textKind && text is! String)) {
+        return null;
       }
+      return RawIncomingShare(
+        v: _version,
+        kind: kind,
+        id: IncomingShareId(id),
+        receivedAt: DateTime.fromMillisecondsSinceEpoch(receivedAt),
+        source: source,
+        text: text is String ? text : '',
+        imagePath: imagePath is String ? imagePath : null,
+        imageError: SharedImageFailure.byWireName(entry['imageError']),
+      );
     }
     return null;
   }

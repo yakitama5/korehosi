@@ -244,6 +244,87 @@ void main() {
     expect(env.store.state, const IncomingShareState());
   });
 
+  group('image', () {
+    test('accepts an image without a URL', () async {
+      env.receiver.entries = [env.image('a')];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.outcome, IncomingShareOutcome.accepted);
+      expect(env.state.pending?.url, isNull);
+      expect(env.state.pending?.image, _sharedImage);
+      expect(env.images.folders, {IncomingShareId('a')});
+      expect(env.receiver.acked, ['a']);
+    });
+
+    test('keeps the URL when the image is rejected', () async {
+      env.images.failure = SharedImageFailure.unsupported;
+      env.receiver.entries = [env.image('a', text: 'https://example.com')];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.imageFailure, SharedImageFailure.unsupported);
+      expect(env.state.pending?.url, Uri.parse('https://example.com'));
+      expect(env.state.pending?.image, isNull);
+    });
+
+    test('reports a failure of the native side', () async {
+      env.receiver.entries = [
+        env.image('a', error: SharedImageFailure.tooLarge),
+      ];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.imageFailure, SharedImageFailure.tooLarge);
+      expect(env.state.pending, isNull);
+      expect(env.receiver.acked, ['a']);
+    });
+
+    test('removes files on replacement, completion and expiry', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      env.receiver.entries = [env.image('b')];
+      await env.shares.sync();
+      expect(env.images.folders, {IncomingShareId('b')});
+
+      await env.shares.handOver(IncomingShareId('b'));
+      await env.shares.complete(IncomingShareId('b'));
+      expect(env.images.folders, isEmpty);
+
+      env.receiver.entries = [env.image('c')];
+      await env.shares.sync();
+      env.now = env.now.add(const Duration(hours: 25));
+      await env.shares.refresh();
+      expect(env.images.folders, isEmpty);
+    });
+
+    test('keeps the file of the shown form until it closes', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      await env.shares.handOver(IncomingShareId('a'));
+
+      env.now = env.now.add(const Duration(hours: 25));
+      await env.shares.refresh();
+      expect(env.images.folders, {IncomingShareId('a')});
+
+      env.release('a');
+      await env.shares.sync();
+      expect(env.images.folders, isEmpty);
+    });
+
+    test('removes files on sign out and orphans on start', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      await env.shares.clearAll();
+      expect(env.images.folders, isEmpty);
+
+      env.images.folders.add(IncomingShareId('orphan'));
+      env.restart();
+      await env.shares.sync();
+      expect(env.images.folders, isEmpty);
+    });
+  });
+
   test('drops a fetch that started before clearing', () async {
     env.receiver
       ..entries = [env.raw('a')]
@@ -266,6 +347,7 @@ class _Env {
 
   final receiver = _FakeReceiver();
   final store = _FakeStore();
+  final images = _FakeImages();
   DateTime now = DateTime(2026, 12, 23, 12);
   late ProviderContainer container;
 
@@ -274,6 +356,7 @@ class _Env {
       overrides: [
         incomingShareReceiverProvider.overrideWithValue(receiver),
         pendingIncomingShareStoreProvider.overrideWithValue(store),
+        sharedImageStoreProvider.overrideWithValue(images),
         clockProvider.overrideWithValue(() => now),
       ],
     );
@@ -287,6 +370,16 @@ class _Env {
   void release(String id) => container
       .read(shownIncomingShareProvider.notifier)
       .release(IncomingShareId(id));
+
+  RawIncomingShare image(
+    String id, {
+    String text = '',
+    SharedImageFailure? error,
+  }) => raw(id, text: text).copyWith(
+    kind: imageShareKind,
+    imagePath: error == null ? '/pending/$id' : null,
+    imageError: error,
+  );
 
   RawIncomingShare raw(
     String id, {
@@ -355,4 +448,31 @@ class _FakeStore implements PendingIncomingShareStore {
     state = value;
     await gate?.future;
   }
+}
+
+const _sharedImage = SharedImage(fileName: 'image.png', mimeType: 'image/png');
+
+class _FakeImages implements SharedImageStore {
+  Set<IncomingShareId> folders = {};
+  SharedImageFailure? failure;
+
+  @override
+  Future<SharedImageImport> import(
+    IncomingShareId id,
+    String sourcePath,
+  ) async {
+    final rejected = failure;
+    if (rejected != null) {
+      return SharedImageRejected(rejected);
+    }
+    folders.add(id);
+    return const SharedImageImported(_sharedImage);
+  }
+
+  @override
+  String? pathOf(IncomingShareId id, SharedImage image) => null;
+
+  @override
+  Future<void> retain(Set<IncomingShareId> ids) async =>
+      folders = folders.intersection(ids);
 }

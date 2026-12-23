@@ -49,8 +49,20 @@ final class ShareViewController: UIViewController {
     }
     // 読み込みが終わらない場合に閉じられるよう、キャンセルは有効のままにする
     primaryButton.isEnabled = false
-    loadText { [weak self] text in
-      DispatchQueue.main.async { self?.save(text) }
+    if let provider = imageProvider() {
+      loadImage(provider)
+    } else {
+      loadText { [weak self] text in
+        DispatchQueue.main.async {
+          self?.save { store in
+            guard let text = text else {
+              return false
+            }
+            try store.add(text: text)
+            return true
+          }
+        }
+      }
     }
   }
 
@@ -60,12 +72,12 @@ final class ShareViewController: UIViewController {
       withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
   }
 
-  private func save(_ text: String?) {
+  private func save(_ action: (IncomingShareStore) throws -> Bool) {
     // キャンセルした場合は何も書かない
     if cancelled {
       return
     }
-    saved = write(text)
+    saved = write(action)
     primaryButton.isEnabled = true
     if saved {
       messageLabel.text = localized("saved")
@@ -76,9 +88,8 @@ final class ShareViewController: UIViewController {
     }
   }
 
-  private func write(_ text: String?) -> Bool {
+  private func write(_ action: (IncomingShareStore) throws -> Bool) -> Bool {
     guard
-      let text = text,
       // 本体の bundle ID は、末尾の Extension 名を除いたもの
       let identifier = Bundle.main.bundleIdentifier,
       let dot = identifier.lastIndex(of: "."),
@@ -87,10 +98,37 @@ final class ShareViewController: UIViewController {
       return false
     }
     do {
-      try store.add(text: text)
-      return true
+      return try action(store)
     } catch {
       return false
+    }
+  }
+
+  private func imageProvider() -> NSItemProvider? {
+    let items = extensionContext?.inputItems as? [NSExtensionItem] ?? []
+    return items.flatMap { $0.attachments ?? [] }.first {
+      $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+    }
+  }
+
+  /// 渡されるファイルはコールバックを抜けると消えるため、その中でコピーする
+  private func loadImage(_ provider: NSItemProvider) {
+    provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) {
+      [weak self] url, _ in
+      let copy = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+      let copied =
+        url.map { (try? FileManager.default.copyItem(at: $0, to: copy)) != nil } ?? false
+      DispatchQueue.main.async {
+        self?.save { store in
+          guard copied else {
+            return false
+          }
+          try store.addImage(at: copy, text: "")
+          return true
+        }
+        try? FileManager.default.removeItem(at: copy)
+      }
     }
   }
 

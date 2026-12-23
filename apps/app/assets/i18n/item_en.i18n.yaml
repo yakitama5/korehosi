@@ -46,12 +46,19 @@ incomingShare:
   selectGroup: Choose a group to add to
   expired: The shared URL has expired
   resume:
+    imageTitle: You have an image you shared earlier
     title: You have a URL you shared earlier
     message: "${host:String}"
     resume: Resume
     discard: Discard
     close: Close
+  image:
+    tooLarge: The image is too large (it must be under 10 MB)
+    unsupported: This image format can't be added
+    unreadable: Couldn't read the image
   leave:
+    imageTitle: What should we do with the shared image?
+    imageMessage: If you continue later, only the image is kept for 24 hours. What you typed is not kept.
     title: What should we do with the shared URL?
     message: If you continue later, only the URL is kept for 24 hours. What you typed is not kept.
     later: Continue later

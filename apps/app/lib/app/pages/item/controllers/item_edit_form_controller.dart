@@ -1,3 +1,4 @@
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/widgets.dart';
 import 'package:packages_application/item.dart';
 import 'package:packages_domain/item.dart';
@@ -31,15 +32,19 @@ class ItemEditFormDraft {
     urlThumbnails: {...?item?.urlThumbnails},
   );
 
-  /// 他アプリから共有されたURLで作り始める場合の初期値
-  factory ItemEditFormDraft.fromSharedUrl(Uri url) => ItemEditFormDraft(
-    model: ItemFormModel(
-      urls: [url.toString()],
-      images: [null],
-    ),
-    wishDate: null,
-    urlThumbnails: {},
-  );
+  /// 他アプリから共有されたURLや画像で作り始める場合の初期値
+  factory ItemEditFormDraft.fromShare(Uri? url, {XFile? image}) =>
+      ItemEditFormDraft(
+        model: ItemFormModel(
+          urls: [url?.toString() ?? ''],
+          images: [
+            if (image != null) SelectedImageModel(uploadFile: image),
+            null,
+          ],
+        ),
+        wishDate: null,
+        urlThumbnails: {},
+      );
 
   final ItemFormModel model;
   final DateTime? wishDate;

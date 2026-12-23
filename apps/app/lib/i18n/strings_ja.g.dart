@@ -537,6 +537,8 @@ class Translations$item$incomingShare$ja {
 
   late final Translations$item$incomingShare$resume$ja resume =
       Translations$item$incomingShare$resume$ja.internal(_root);
+  late final Translations$item$incomingShare$image$ja image =
+      Translations$item$incomingShare$image$ja.internal(_root);
   late final Translations$item$incomingShare$leave$ja leave =
       Translations$item$incomingShare$leave$ja.internal(_root);
 }
@@ -1020,6 +1022,9 @@ class Translations$item$incomingShare$resume$ja {
 
   // Translations
 
+  /// ja: '前に共有した画像が残っています'
+  String get imageTitle => '前に共有した画像が残っています';
+
   /// ja: '前に共有したURLが残っています'
   String get title => '前に共有したURLが残っています';
 
@@ -1036,6 +1041,24 @@ class Translations$item$incomingShare$resume$ja {
   String get close => '閉じる';
 }
 
+// Path: item.incomingShare.image
+class Translations$item$incomingShare$image$ja {
+  Translations$item$incomingShare$image$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '画像が大きすぎます（10MB未満にしてください）'
+  String get tooLarge => '画像が大きすぎます（10MB未満にしてください）';
+
+  /// ja: 'この形式の画像は追加できません'
+  String get unsupported => 'この形式の画像は追加できません';
+
+  /// ja: '画像を読み取れませんでした'
+  String get unreadable => '画像を読み取れませんでした';
+}
+
 // Path: item.incomingShare.leave
 class Translations$item$incomingShare$leave$ja {
   Translations$item$incomingShare$leave$ja.internal(this._root);
@@ -1043,6 +1066,12 @@ class Translations$item$incomingShare$leave$ja {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// ja: '共有した画像はどうしますか'
+  String get imageTitle => '共有した画像はどうしますか';
+
+  /// ja: 'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。'
+  String get imageMessage => 'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。';
 
   /// ja: '共有したURLをどうしますか？'
   String get title => '共有したURLをどうしますか？';
@@ -1551,6 +1580,7 @@ extension on Translations {
       'item.incomingShare.openAfterEditing' => '編集を終えると共有したURLを開きます',
       'item.incomingShare.selectGroup' => '追加するグループを選択',
       'item.incomingShare.expired' => '共有の期限が切れました',
+      'item.incomingShare.resume.imageTitle' => '前に共有した画像が残っています',
       'item.incomingShare.resume.title' => '前に共有したURLが残っています',
       'item.incomingShare.resume.message' => ({
         required String host,
@@ -1558,6 +1588,12 @@ extension on Translations {
       'item.incomingShare.resume.resume' => '再開',
       'item.incomingShare.resume.discard' => '破棄',
       'item.incomingShare.resume.close' => '閉じる',
+      'item.incomingShare.image.tooLarge' => '画像が大きすぎます（10MB未満にしてください）',
+      'item.incomingShare.image.unsupported' => 'この形式の画像は追加できません',
+      'item.incomingShare.image.unreadable' => '画像を読み取れませんでした',
+      'item.incomingShare.leave.imageTitle' => '共有した画像はどうしますか',
+      'item.incomingShare.leave.imageMessage' =>
+        'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。',
       'item.incomingShare.leave.title' => '共有したURLをどうしますか？',
       'item.incomingShare.leave.message' =>
         'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。',

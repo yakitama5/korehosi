@@ -99,12 +99,19 @@ incomingShare:
   selectGroup: 追加するグループを選択
   expired: 共有の期限が切れました
   resume:
+    imageTitle: 前に共有した画像が残っています
     title: 前に共有したURLが残っています
     message: "${host:String}"
     resume: 再開
     discard: 破棄
     close: 閉じる
+  image:
+    tooLarge: 画像が大きすぎます（10MB未満にしてください）
+    unsupported: この形式の画像は追加できません
+    unreadable: 画像を読み取れませんでした
   leave:
+    imageTitle: 共有した画像はどうしますか
+    imageMessage: あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。
     title: 共有したURLをどうしますか？
     message: あとで続けると、URLだけが24時間残ります。入力した内容は残りません。
     later: あとで続ける

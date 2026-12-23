@@ -40,6 +40,7 @@ class ShareApp {
   final notifications = StreamController<NotificationMessage>.broadcast();
   NotificationMessage? initialNotification;
   final receiver = FakeReceiver();
+  final images = FakeImageStore();
   final store = FakeStore();
   final items = FakeItemRepository();
   final session = FakeSessionRepository();
@@ -120,6 +121,7 @@ class ShareApp {
               pendingIncomingShareStoreProvider.overrideWithValue(app.store),
             ],
         urlMetadataServiceProvider.overrideWithValue(app.metadata),
+        sharedImageStoreProvider.overrideWithValue(app.images),
         // 取得結果のキャッシュはタイマーが残るため、一覧は空にする
         searchItemsProvider.overrideWith((ref, page) => PageInfo.empty()),
       ],
@@ -530,4 +532,28 @@ class FakeUrlMetadataService implements UrlMetadataService {
     unawaited(abortTrigger?.then((_) => aborted.add(url)));
     return handler(url);
   }
+}
+
+class FakeImageStore implements SharedImageStore {
+  /// 取り込みの結果
+  SharedImageImport result = const SharedImageImported(
+    SharedImage(fileName: 'image.png', mimeType: 'image/png'),
+  );
+
+  /// 取り込み後の画像の場所
+  String? path;
+
+  Set<IncomingShareId> retained = {};
+
+  @override
+  Future<SharedImageImport> import(
+    IncomingShareId id,
+    String sourcePath,
+  ) async => result;
+
+  @override
+  String? pathOf(IncomingShareId id, SharedImage image) => path;
+
+  @override
+  Future<void> retain(Set<IncomingShareId> ids) async => retained = ids;
 }

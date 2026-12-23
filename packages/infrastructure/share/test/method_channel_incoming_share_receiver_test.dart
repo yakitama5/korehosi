@@ -40,7 +40,7 @@ void main() {
     pending = [
       entry('ok'),
       {...entry('future version'), 'v': 2},
-      {...entry('image'), 'kind': 'image'},
+      {...entry('video'), 'kind': 'video'},
       {...entry('source'), 'source': 'other'},
       {...entry('type'), 'receivedAt': 'now'},
       entry('missing')..remove('text'),
@@ -65,8 +65,29 @@ void main() {
         for (final call in calls.where((c) => c.method == 'ack'))
           (call.arguments as Map<Object?, Object?>)['id'],
       ],
-      ['future version', 'image', 'source', 'type', 'missing'],
+      ['future version', 'video', 'source', 'type', 'missing'],
     );
+  });
+
+  test('reads image entries with or without text', () async {
+    pending = [
+      entry('image')
+        ..['kind'] = 'image'
+        ..remove('text')
+        ..['imagePath'] = '/pending/a',
+      entry('large')
+        ..['kind'] = 'image'
+        ..['imageError'] = 'too_large',
+    ];
+
+    final shares = await MethodChannelIncomingShareReceiver().fetchPending();
+
+    expect(shares[0].kind, imageShareKind);
+    expect(shares[0].text, '');
+    expect(shares[0].imagePath, '/pending/a');
+    expect(shares[0].imageError, isNull);
+    expect(shares[1].imageError, SharedImageFailure.tooLarge);
+    expect(calls.where((c) => c.method == 'ack'), isEmpty);
   });
 
   test('clears the native entries', () async {

@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RawIncomingShare {
 
- int get v; String get kind; IncomingShareId get id; DateTime get receivedAt; IncomingShareSource get source; String get text;
+ int get v; String get kind; IncomingShareId get id; DateTime get receivedAt; IncomingShareSource get source; String get text;/// nativeが保留している画像の場所
+ String? get imagePath;/// nativeが画像を保留できなかった理由
+ SharedImageFailure? get imageError;
 /// Create a copy of RawIncomingShare
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,14 +29,14 @@ $RawIncomingShareCopyWith<RawIncomingShare> get copyWith => _$RawIncomingShareCo
 @override
 bool operator ==(Object other) {
   final _this = this as RawIncomingShare;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RawIncomingShare&&(identical(other.v, _this.v) || other.v == _this.v)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.text, _this.text) || other.text == _this.text));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RawIncomingShare&&(identical(other.v, _this.v) || other.v == _this.v)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.imagePath, _this.imagePath) || other.imagePath == _this.imagePath)&&(identical(other.imageError, _this.imageError) || other.imageError == _this.imageError));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RawIncomingShare;
-  return Object.hash(runtimeType,_this.v,_this.kind,_this.id,_this.receivedAt,_this.source,_this.text);
+  return Object.hash(runtimeType,_this.v,_this.kind,_this.id,_this.receivedAt,_this.source,_this.text,_this.imagePath,_this.imageError);
 }
 
 
@@ -46,7 +48,7 @@ abstract mixin class $RawIncomingShareCopyWith<$Res>  {
   factory $RawIncomingShareCopyWith(RawIncomingShare value, $Res Function(RawIncomingShare) _then) = _$RawIncomingShareCopyWithImpl;
 @useResult
 $Res call({
- int v, String kind, IncomingShareId id, DateTime receivedAt, IncomingShareSource source, String text
+ int v, String kind, IncomingShareId id, DateTime receivedAt, IncomingShareSource source, String text, String? imagePath, SharedImageFailure? imageError
 });
 
 
@@ -63,7 +65,7 @@ class _$RawIncomingShareCopyWithImpl<$Res>
 
 /// Create a copy of RawIncomingShare
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? v = null,Object? kind = null,Object? id = null,Object? receivedAt = null,Object? source = null,Object? text = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? v = null,Object? kind = null,Object? id = null,Object? receivedAt = null,Object? source = null,Object? text = null,Object? imagePath = freezed,Object? imageError = freezed,}) {
   return _then(RawIncomingShare(
 v: null == v ? _self.v : v // ignore: cast_nullable_to_non_nullable
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -71,7 +73,9 @@ as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullabl
 as IncomingShareId,receivedAt: null == receivedAt ? _self.receivedAt : receivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as IncomingShareSource,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
-as String,
+as String,imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable
+as String?,imageError: freezed == imageError ? _self.imageError : imageError // ignore: cast_nullable_to_non_nullable
+as SharedImageFailure?,
   ));
 }
 
@@ -156,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text,  String? imagePath,  SharedImageFailure? imageError)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RawIncomingShare() when $default != null:
-return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text);case _:
+return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text,_that.imagePath,_that.imageError);case _:
   return orElse();
 
 }
@@ -177,10 +181,10 @@ return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text,  String? imagePath,  SharedImageFailure? imageError)  $default,) {final _that = this;
 switch (_that) {
 case _RawIncomingShare():
-return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text);case _:
+return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text,_that.imagePath,_that.imageError);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +201,10 @@ return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int v,  String kind,  IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  String text,  String? imagePath,  SharedImageFailure? imageError)?  $default,) {final _that = this;
 switch (_that) {
 case _RawIncomingShare() when $default != null:
-return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text);case _:
+return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.text,_that.imagePath,_that.imageError);case _:
   return null;
 
 }
@@ -212,7 +216,7 @@ return $default(_that.v,_that.kind,_that.id,_that.receivedAt,_that.source,_that.
 
 
 class _RawIncomingShare extends RawIncomingShare {
-  const _RawIncomingShare({required this.v, required this.kind, required this.id, required this.receivedAt, required this.source, required this.text}): super._();
+  const _RawIncomingShare({required this.v, required this.kind, required this.id, required this.receivedAt, required this.source, required this.text, this.imagePath, this.imageError}): super._();
   
 
 @override final  int v;
@@ -221,6 +225,10 @@ class _RawIncomingShare extends RawIncomingShare {
 @override final  DateTime receivedAt;
 @override final  IncomingShareSource source;
 @override final  String text;
+/// nativeが保留している画像の場所
+@override final  String? imagePath;
+/// nativeが画像を保留できなかった理由
+@override final  SharedImageFailure? imageError;
 
 /// Create a copy of RawIncomingShare
 /// with the given fields replaced by the non-null parameter values.
@@ -232,13 +240,13 @@ _$RawIncomingShareCopyWith<_RawIncomingShare> get copyWith => __$RawIncomingShar
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RawIncomingShare&&(identical(other.v, v) || other.v == v)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.id, id) || other.id == id)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.text, text) || other.text == text));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RawIncomingShare&&(identical(other.v, v) || other.v == v)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.id, id) || other.id == id)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.text, text) || other.text == text)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.imageError, imageError) || other.imageError == imageError));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,v,kind,id,receivedAt,source,text);
+    return Object.hash(runtimeType,v,kind,id,receivedAt,source,text,imagePath,imageError);
 }
 
 
@@ -250,7 +258,7 @@ abstract mixin class _$RawIncomingShareCopyWith<$Res> implements $RawIncomingSha
   factory _$RawIncomingShareCopyWith(_RawIncomingShare value, $Res Function(_RawIncomingShare) _then) = __$RawIncomingShareCopyWithImpl;
 @override @useResult
 $Res call({
- int v, String kind, IncomingShareId id, DateTime receivedAt, IncomingShareSource source, String text
+ int v, String kind, IncomingShareId id, DateTime receivedAt, IncomingShareSource source, String text, String? imagePath, SharedImageFailure? imageError
 });
 
 
@@ -267,7 +275,7 @@ class __$RawIncomingShareCopyWithImpl<$Res>
 
 /// Create a copy of RawIncomingShare
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? v = null,Object? kind = null,Object? id = null,Object? receivedAt = null,Object? source = null,Object? text = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? v = null,Object? kind = null,Object? id = null,Object? receivedAt = null,Object? source = null,Object? text = null,Object? imagePath = freezed,Object? imageError = freezed,}) {
   return _then(_RawIncomingShare(
 v: null == v ? _self.v : v // ignore: cast_nullable_to_non_nullable
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -275,7 +283,9 @@ as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullabl
 as IncomingShareId,receivedAt: null == receivedAt ? _self.receivedAt : receivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as IncomingShareSource,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
-as String,
+as String,imagePath: freezed == imagePath ? _self.imagePath : imagePath // ignore: cast_nullable_to_non_nullable
+as String?,imageError: freezed == imageError ? _self.imageError : imageError // ignore: cast_nullable_to_non_nullable
+as SharedImageFailure?,
   ));
 }
 
@@ -285,7 +295,7 @@ as String,
 /// @nodoc
 mixin _$IncomingShare {
 
- IncomingShareId get id; DateTime get receivedAt; IncomingShareSource get source; Uri get url;
+ IncomingShareId get id; DateTime get receivedAt; IncomingShareSource get source; Uri? get url; SharedImage? get image;
 /// Create a copy of IncomingShare
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -297,14 +307,14 @@ $IncomingShareCopyWith<IncomingShare> get copyWith => _$IncomingShareCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as IncomingShare;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomingShare&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.url, _this.url) || other.url == _this.url));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomingShare&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receivedAt, _this.receivedAt) || other.receivedAt == _this.receivedAt)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.image, _this.image) || other.image == _this.image));
 }
 
 
 @override
 int get hashCode {
   final _this = this as IncomingShare;
-  return Object.hash(runtimeType,_this.id,_this.receivedAt,_this.source,_this.url);
+  return Object.hash(runtimeType,_this.id,_this.receivedAt,_this.source,_this.url,_this.image);
 }
 
 
@@ -316,7 +326,7 @@ abstract mixin class $IncomingShareCopyWith<$Res>  {
   factory $IncomingShareCopyWith(IncomingShare value, $Res Function(IncomingShare) _then) = _$IncomingShareCopyWithImpl;
 @useResult
 $Res call({
- IncomingShareId id, DateTime receivedAt, IncomingShareSource source, Uri url
+ IncomingShareId id, DateTime receivedAt, IncomingShareSource source, Uri? url, SharedImage? image
 });
 
 
@@ -333,13 +343,14 @@ class _$IncomingShareCopyWithImpl<$Res>
 
 /// Create a copy of IncomingShare
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receivedAt = null,Object? source = null,Object? url = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receivedAt = null,Object? source = null,Object? url = freezed,Object? image = freezed,}) {
   return _then(IncomingShare(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as IncomingShareId,receivedAt: null == receivedAt ? _self.receivedAt : receivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as IncomingShareSource,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as Uri,
+as IncomingShareSource,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as Uri?,image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as SharedImage?,
   ));
 }
 
@@ -424,10 +435,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri url)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri? url,  SharedImage? image)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IncomingShare() when $default != null:
-return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
+return $default(_that.id,_that.receivedAt,_that.source,_that.url,_that.image);case _:
   return orElse();
 
 }
@@ -445,10 +456,10 @@ return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri url)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri? url,  SharedImage? image)  $default,) {final _that = this;
 switch (_that) {
 case _IncomingShare():
-return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
+return $default(_that.id,_that.receivedAt,_that.source,_that.url,_that.image);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -465,10 +476,10 @@ return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri url)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( IncomingShareId id,  DateTime receivedAt,  IncomingShareSource source,  Uri? url,  SharedImage? image)?  $default,) {final _that = this;
 switch (_that) {
 case _IncomingShare() when $default != null:
-return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
+return $default(_that.id,_that.receivedAt,_that.source,_that.url,_that.image);case _:
   return null;
 
 }
@@ -480,13 +491,14 @@ return $default(_that.id,_that.receivedAt,_that.source,_that.url);case _:
 
 
 class _IncomingShare extends IncomingShare {
-  const _IncomingShare({required this.id, required this.receivedAt, required this.source, required this.url}): super._();
+  const _IncomingShare({required this.id, required this.receivedAt, required this.source, this.url, this.image}): assert(url != null || image != null),super._();
   
 
 @override final  IncomingShareId id;
 @override final  DateTime receivedAt;
 @override final  IncomingShareSource source;
-@override final  Uri url;
+@override final  Uri? url;
+@override final  SharedImage? image;
 
 /// Create a copy of IncomingShare
 /// with the given fields replaced by the non-null parameter values.
@@ -498,13 +510,13 @@ _$IncomingShareCopyWith<_IncomingShare> get copyWith => __$IncomingShareCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IncomingShare&&(identical(other.id, id) || other.id == id)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.url, url) || other.url == url));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IncomingShare&&(identical(other.id, id) || other.id == id)&&(identical(other.receivedAt, receivedAt) || other.receivedAt == receivedAt)&&(identical(other.source, source) || other.source == source)&&(identical(other.url, url) || other.url == url)&&(identical(other.image, image) || other.image == image));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,receivedAt,source,url);
+    return Object.hash(runtimeType,id,receivedAt,source,url,image);
 }
 
 
@@ -516,7 +528,7 @@ abstract mixin class _$IncomingShareCopyWith<$Res> implements $IncomingShareCopy
   factory _$IncomingShareCopyWith(_IncomingShare value, $Res Function(_IncomingShare) _then) = __$IncomingShareCopyWithImpl;
 @override @useResult
 $Res call({
- IncomingShareId id, DateTime receivedAt, IncomingShareSource source, Uri url
+ IncomingShareId id, DateTime receivedAt, IncomingShareSource source, Uri? url, SharedImage? image
 });
 
 
@@ -533,13 +545,14 @@ class __$IncomingShareCopyWithImpl<$Res>
 
 /// Create a copy of IncomingShare
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receivedAt = null,Object? source = null,Object? url = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receivedAt = null,Object? source = null,Object? url = freezed,Object? image = freezed,}) {
   return _then(_IncomingShare(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as IncomingShareId,receivedAt: null == receivedAt ? _self.receivedAt : receivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as IncomingShareSource,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
-as Uri,
+as IncomingShareSource,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as Uri?,image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as SharedImage?,
   ));
 }
 

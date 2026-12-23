@@ -369,6 +369,9 @@ class _Translations$item$incomingShare$en
   late final _Translations$item$incomingShare$resume$en resume =
       _Translations$item$incomingShare$resume$en._(_root);
   @override
+  late final _Translations$item$incomingShare$image$en image =
+      _Translations$item$incomingShare$image$en._(_root);
+  @override
   late final _Translations$item$incomingShare$leave$en leave =
       _Translations$item$incomingShare$leave$en._(_root);
 }
@@ -607,6 +610,8 @@ class _Translations$item$incomingShare$resume$en
 
   // Translations
   @override
+  String get imageTitle => 'You have an image you shared earlier';
+  @override
   String get title => 'You have a URL you shared earlier';
   @override
   String message({required String host}) => '${host}';
@@ -616,6 +621,24 @@ class _Translations$item$incomingShare$resume$en
   String get discard => 'Discard';
   @override
   String get close => 'Close';
+}
+
+// Path: item.incomingShare.image
+class _Translations$item$incomingShare$image$en
+    extends Translations$item$incomingShare$image$ja {
+  _Translations$item$incomingShare$image$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get tooLarge => 'The image is too large (it must be under 10 MB)';
+  @override
+  String get unsupported => 'This image format can\'t be added';
+  @override
+  String get unreadable => 'Couldn\'t read the image';
 }
 
 // Path: item.incomingShare.leave
@@ -628,6 +651,11 @@ class _Translations$item$incomingShare$leave$en
   final TranslationsEn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get imageTitle => 'What should we do with the shared image?';
+  @override
+  String get imageMessage =>
+      'If you continue later, only the image is kept for 24 hours. What you typed is not kept.';
   @override
   String get title => 'What should we do with the shared URL?';
   @override
@@ -1034,6 +1062,8 @@ extension on TranslationsEn {
         'The shared URL will open after you finish editing',
       'item.incomingShare.selectGroup' => 'Choose a group to add to',
       'item.incomingShare.expired' => 'The shared URL has expired',
+      'item.incomingShare.resume.imageTitle' =>
+        'You have an image you shared earlier',
       'item.incomingShare.resume.title' => 'You have a URL you shared earlier',
       'item.incomingShare.resume.message' => ({
         required String host,
@@ -1041,6 +1071,14 @@ extension on TranslationsEn {
       'item.incomingShare.resume.resume' => 'Resume',
       'item.incomingShare.resume.discard' => 'Discard',
       'item.incomingShare.resume.close' => 'Close',
+      'item.incomingShare.image.tooLarge' =>
+        'The image is too large (it must be under 10 MB)',
+      'item.incomingShare.image.unsupported' =>
+        'This image format can\'t be added',
+      'item.incomingShare.image.unreadable' => 'Couldn\'t read the image',
+      'item.incomingShare.leave.imageTitle' =>
+        'What should we do with the shared image?',
+      'item.incomingShare.leave.imageMessage' => 'If you continue later, only the image is kept for 24 hours. What you typed is not kept.',
       'item.incomingShare.leave.title' =>
         'What should we do with the shared URL?',
       'item.incomingShare.leave.message' => 'If you continue later, only the URL is kept for 24 hours. What you typed is not kept.',

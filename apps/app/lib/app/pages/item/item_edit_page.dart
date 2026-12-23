@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:collection/collection.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/components/duplicate_item_dialog.dart';
 import 'package:flutter_app/app/pages/item/components/incoming_share_dialogs.dart';
@@ -63,19 +64,31 @@ class _ItemForm extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 入力中のフォームを作り直さないよう、共有されたURLは開いた時に1回だけ読む
-    final sharedUrl = useMemoized(() {
+    // 入力中のフォームを作り直さないよう、共有された内容は開いた時に1回だけ読む
+    final shared = useMemoized(() {
       final id = shareId;
-      return id == null
-          ? null
-          : ref.read(incomingSharesProvider.notifier).findUrl(id);
+      if (id == null) {
+        return null;
+      }
+      final shares = ref.read(incomingSharesProvider.notifier);
+      final share = shares.find(id);
+      if (share == null) {
+        return null;
+      }
+      final imagePath = shares.imagePathOf(share);
+      return (
+        url: share.url,
+        image: imagePath == null
+            ? null
+            : XFile(imagePath, mimeType: share.image!.mimeType),
+      );
     }, [shareId]);
-    // URLを設定できた受信だけを、このフォームの下書きとして扱う
-    final activeShareId = sharedUrl == null ? null : shareId;
+    // 内容を設定できた受信だけを、このフォームの下書きとして扱う
+    final activeShareId = shared == null ? null : shareId;
     final draft = useMemoized(
-      () => sharedUrl == null
+      () => shared == null
           ? ItemEditFormDraft.fromItem(item)
-          : ItemEditFormDraft.fromSharedUrl(sharedUrl),
+          : ItemEditFormDraft.fromShare(shared.url, image: shared.image),
       [item?.id, shareId],
     );
     final urlThumbnails = useState<Map<String, String?>>(
@@ -88,7 +101,7 @@ class _ItemForm extends HookConsumerWidget {
     // 読み取った商品名。取得できた順に並ぶ。
     final urlTitles = useState<Map<String, String>>({});
     _useHandOver(ref, activeShareId);
-    _useExpiredNotice(expired: shareId != null && sharedUrl == null);
+    _useExpiredNotice(expired: shareId != null && shared == null);
     useStream(wishDateControl.valueChanges);
     useEffect(() => wishDateControl.dispose, [wishDateControl]);
 
@@ -202,7 +215,10 @@ Future<bool> _confirmLeaveShare(
   IncomingShareId shareId,
 ) async {
   final shares = ref.read(incomingSharesProvider.notifier);
-  final action = await showShareLeaveDialog(context);
+  final action = await showShareLeaveDialog(
+    context,
+    imageOnly: shares.find(shareId)?.url == null,
+  );
   switch (action) {
     case ShareLeaveAction.later:
       return true;

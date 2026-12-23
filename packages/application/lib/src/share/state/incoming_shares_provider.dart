@@ -21,6 +21,9 @@ typedef IncomingShareReceipt = ({
 
   /// プロセス起動後、最初の取得で得た受信
   bool cold,
+
+  /// 画像を受け付けられなかった理由
+  SharedImageFailure? imageFailure,
 });
 
 /// 作成フォームに表示中の下書き。メモリだけに持つ。
@@ -66,6 +69,8 @@ class IncomingShares extends _$IncomingShares {
   /// 有効な最新の1件を保存してから、取得した全件を消費する。
   Future<List<IncomingShareReceipt>> sync() => _serialize(() async {
     final generation = _generation;
+    // 中断で残った画像を消す
+    await _cleanUp(_prune(state));
     final receiver = ref.read(incomingShareReceiverProvider);
     final List<RawIncomingShare> raws;
     try {
@@ -92,22 +97,46 @@ class IncomingShares extends _$IncomingShares {
       // 端末の時計が進んでいても、保持期間は延ばさない
       final receivedAt = raw.receivedAt.isAfter(now) ? now : raw.receivedAt;
       var outcome = IncomingShareOutcome.expired;
+      SharedImageFailure? imageFailure;
       if (!_isExpired(receivedAt, now)) {
-        switch (extractSharedUrl(raw.text)) {
-          case SharedUrlAccepted(:final url):
-            outcome = IncomingShareOutcome.accepted;
-            if (pending == null || !receivedAt.isBefore(pending.receivedAt)) {
-              pending = IncomingShare(
-                id: raw.id,
-                receivedAt: receivedAt,
-                source: raw.source,
-                url: url,
-              );
+        final extracted = extractSharedUrl(raw.text);
+        final url = extracted is SharedUrlAccepted ? extracted.url : null;
+        final newest =
+            pending == null || !receivedAt.isBefore(pending.receivedAt);
+        SharedImage? image;
+        if (raw.kind == imageShareKind) {
+          final path = raw.imagePath;
+          if (raw.imageError != null || path == null) {
+            imageFailure = raw.imageError ?? SharedImageFailure.unreadable;
+          } else if (newest) {
+            switch (await _importImage(raw.id, path)) {
+              case SharedImageImported(image: final imported):
+                image = imported;
+              case SharedImageRejected(:final failure):
+                imageFailure = failure;
             }
-          case SharedUrlNotFound():
-            outcome = IncomingShareOutcome.noUrl;
-          case SharedUrlInvalid():
-            outcome = IncomingShareOutcome.invalid;
+            // 取り込みの間にログアウトした場合は残さない
+            if (generation != _generation) {
+              await _cleanUp(state);
+              return const [];
+            }
+          }
+        }
+        if (url != null || image != null) {
+          outcome = IncomingShareOutcome.accepted;
+          if (newest) {
+            pending = IncomingShare(
+              id: raw.id,
+              receivedAt: receivedAt,
+              source: raw.source,
+              url: url,
+              image: image,
+            );
+          }
+        } else {
+          outcome = extracted is SharedUrlInvalid
+              ? IncomingShareOutcome.invalid
+              : IncomingShareOutcome.noUrl;
         }
         handled[raw.id] = receivedAt;
       }
@@ -116,6 +145,7 @@ class IncomingShares extends _$IncomingShares {
         source: raw.source,
         outcome: outcome,
         cold: cold,
+        imageFailure: imageFailure,
       ));
     }
 
@@ -124,6 +154,7 @@ class IncomingShares extends _$IncomingShares {
     if (!await _save(next)) {
       return const [];
     }
+    await _cleanUp(next);
     for (final raw in raws) {
       try {
         await receiver.ack(raw.id);
@@ -142,19 +173,28 @@ class IncomingShares extends _$IncomingShares {
       if (!await _save(next) && generation == _generation) {
         state = next;
       }
+      await _cleanUp(state);
     }
     return state;
   });
 
-  /// 作成フォームに設定するURL。期限切れや削除済みならnull。
-  Uri? findUrl(IncomingShareId id) {
+  /// 作成フォームに設定する受信。期限切れや削除済みならnull。
+  IncomingShare? find(IncomingShareId id) {
     final current = _prune(state);
     for (final share in [current.pending, current.draft]) {
       if (share?.id == id) {
-        return share!.url;
+        return share;
       }
     }
     return null;
+  }
+
+  /// 取り込んだ画像の場所
+  String? imagePathOf(IncomingShare share) {
+    final image = share.image;
+    return image == null
+        ? null
+        : ref.read(sharedImageStoreProvider).pathOf(share.id, image);
   }
 
   /// URLを設定した作成フォームを表示したので、下書きにする
@@ -166,6 +206,7 @@ class IncomingShares extends _$IncomingShares {
       if (pending?.id == id) {
         // 保存できなければ未消費のまま残す
         await _save(current.copyWith(pending: null, draft: pending));
+        await _cleanUp(state);
       }
     });
   }
@@ -187,6 +228,7 @@ class IncomingShares extends _$IncomingShares {
         // 保存できなくても、起動中は改めて開かない
         state = next;
       }
+      await _cleanUp(state);
     });
   }
 
@@ -200,10 +242,36 @@ class IncomingShares extends _$IncomingShares {
     // 保存を待つ間の操作が、古い状態を引き継がないように先に消す
     state = const IncomingShareState();
     await _save(const IncomingShareState());
+    await _cleanUp(const IncomingShareState());
     try {
       await ref.read(incomingShareReceiverProvider).clear();
     } on Object catch (e) {
       _logFailure('clear', e);
+    }
+  }
+
+  Future<SharedImageImport> _importImage(
+    IncomingShareId id,
+    String path,
+  ) async {
+    try {
+      return await ref.read(sharedImageStoreProvider).import(id, path);
+    } on Object catch (e) {
+      _logFailure('import', e);
+      return const SharedImageRejected(SharedImageFailure.unreadable);
+    }
+  }
+
+  /// 受信にも表示中のフォームにも使っていない画像を消す
+  Future<void> _cleanUp(IncomingShareState current) async {
+    try {
+      await ref.read(sharedImageStoreProvider).retain({
+        ?current.pending?.id,
+        ?current.draft?.id,
+        ?ref.read(shownIncomingShareProvider),
+      });
+    } on Object catch (e) {
+      _logFailure('cleanup', e);
     }
   }
 

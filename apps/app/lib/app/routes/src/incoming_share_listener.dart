@@ -70,6 +70,7 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
 
   /// URLがない案内を、表示できる画面になるまで持つ
   bool _noUrl = false;
+  SharedImageFailure? _imageFailure;
 
   @override
   void initState() {
@@ -137,9 +138,13 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
         _noUrl ||
         receipts.any(
           (receipt) =>
-              receipt.outcome == IncomingShareOutcome.noUrl ||
-              receipt.outcome == IncomingShareOutcome.invalid,
+              receipt.imageFailure == null &&
+              (receipt.outcome == IncomingShareOutcome.noUrl ||
+                  receipt.outcome == IncomingShareOutcome.invalid),
         );
+    _imageFailure =
+        receipts.map((receipt) => receipt.imageFailure).nonNulls.lastOrNull ??
+        _imageFailure;
     _synced = true;
     _schedule();
   }
@@ -185,9 +190,22 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
   /// 起動直後は画面がまだないため、表示してから案内する
   void _showNoUrl() {
     final route = _router?.routerDelegate.currentConfiguration.fullPath;
-    if (_noUrl && route != null && route.isNotEmpty) {
+    if (route == null || route.isEmpty) {
+      return;
+    }
+    if (_noUrl) {
       _noUrl = false;
       SnackBarManager.showInfoSnackBar(i18n.item.incomingShare.noUrl);
+    }
+    final imageFailure = _imageFailure;
+    if (imageFailure != null) {
+      _imageFailure = null;
+      final messages = i18n.item.incomingShare.image;
+      SnackBarManager.showInfoSnackBar(switch (imageFailure) {
+        SharedImageFailure.tooLarge => messages.tooLarge,
+        SharedImageFailure.unsupported => messages.unsupported,
+        SharedImageFailure.unreadable => messages.unreadable,
+      });
     }
   }
 
@@ -246,7 +264,7 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       return;
     }
     _resumeDue = false;
-    final action = await showShareResumeDialog(context, host: draft.url.host);
+    final action = await showShareResumeDialog(context, host: draft.url?.host);
     if (!mounted) {
       return;
     }

@@ -3,16 +3,23 @@ package com.yakuran.family_wish_list
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.text.SpannableString
 import androidx.test.core.app.ApplicationProvider
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -21,7 +28,8 @@ class IncomingShareTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var now = 1_000_000_000_000L
     private val store = IncomingShareStore(context)
-    private val handler = IncomingShareIntentHandler(store) { now }
+    private val handler =
+        IncomingShareIntentHandler(context, store, { it.run() }) { now }
 
     @Before
     fun setUp() = store.clear()
@@ -55,6 +63,7 @@ class IncomingShareTest {
         for (intent in listOf(
             null,
             share().setType("text/html"),
+            // 画像の種類で、画像の添付がない
             share().setType("image/png"),
             share().setAction(Intent.ACTION_SEND_MULTIPLE),
             share().setAction(Intent.ACTION_VIEW),
@@ -128,6 +137,97 @@ class IncomingShareTest {
         }
 
         assertEquals((2..11).map { "$it" }, texts())
+    }
+
+    private val imageUri = Uri.parse("content://com.example.photos/1")
+
+    private fun shareImage(uri: Uri = imageUri) =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+        }
+
+    private fun provide(stream: InputStream, uri: Uri = imageUri) =
+        shadowOf(context.contentResolver).registerInputStream(uri, stream)
+
+    private fun files() =
+        File(context.filesDir, IncomingShareStore.DIRECTORY_NAME).list().orEmpty()
+
+    @Test
+    fun copiesTheImageBeforeNotifying() {
+        provide(ByteArrayInputStream(byteArrayOf(1, 2, 3)))
+        var copied: Int? = null
+
+        assertTrue(handler.handle(shareImage()) { copied = store.pending(now).size })
+
+        val entry = store.pending(now).single()
+        assertEquals(1, copied)
+        assertTrue(entry.isImage)
+        assertNull(entry.imageError)
+        assertEquals(3L, File(entry.imagePath!!).length())
+    }
+
+    @Test
+    fun rejectsTenMebibytes() {
+        val limit = IncomingShareIntentHandler.MAX_IMAGE_BYTES.toInt()
+        provide(ByteArrayInputStream(ByteArray(limit)))
+
+        handler.handle(shareImage())
+
+        val entry = store.pending(now).single()
+        assertEquals("too_large", entry.imageError)
+        assertNull(entry.imagePath)
+        assertEquals(0, files().size)
+    }
+
+    @Test
+    fun acceptsOneByteLessThanTenMebibytes() {
+        val limit = IncomingShareIntentHandler.MAX_IMAGE_BYTES.toInt()
+        provide(ByteArrayInputStream(ByteArray(limit - 1)))
+
+        handler.handle(shareImage())
+
+        assertNull(store.pending(now).single().imageError)
+    }
+
+    @Test
+    fun leavesNothingWhenReadingFails() {
+        provide(object : InputStream() {
+            private var count = 0
+
+            override fun read(): Int =
+                if (count++ < 100) 1 else throw IOException("broken")
+        })
+
+        handler.handle(shareImage())
+
+        assertEquals("unreadable", store.pending(now).single().imageError)
+        assertEquals(0, files().size)
+    }
+
+    @Test
+    fun ignoresFilesAndOwnProviders() {
+        for (uri in listOf(
+            Uri.parse("file:///data/data/${context.packageName}/shared_prefs/a.xml"),
+            Uri.parse("content://${context.packageName}.provider/a"),
+            Uri.parse("content://0@${context.packageName}.provider/a"),
+        )) {
+            assertFalse(handler.handle(shareImage(uri)))
+        }
+        assertEquals(emptyList<String>(), texts())
+    }
+
+    @Test
+    fun removesImageFilesWithEntries() {
+        provide(ByteArrayInputStream(byteArrayOf(1)))
+        handler.handle(shareImage())
+        store.ack(store.pending(now).single().id)
+        assertEquals(0, files().size)
+
+        provide(ByteArrayInputStream(byteArrayOf(1)))
+        handler.handle(shareImage())
+        store.clear()
+        assertEquals(0, files().size)
     }
 
     @Test

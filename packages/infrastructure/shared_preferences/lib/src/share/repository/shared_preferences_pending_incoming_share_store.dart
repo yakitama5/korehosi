@@ -7,7 +7,10 @@ import 'package:packages_domain/share.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// 保存形式の版
-const _version = 1;
+const _version = 2;
+
+/// 読める版。1はURLだけを持つ。
+const Set<int> _readableVersions = {1, _version};
 
 /// `shared_preference`パッケージを利用した受信の状態の保存
 ///
@@ -58,7 +61,7 @@ class SharedPreferencesPendingIncomingShareStore
   };
 
   IncomingShareState _decode(Map<String, Object?> json) {
-    if (json['v'] != _version) {
+    if (!_readableVersions.contains(json['v'])) {
       throw const FormatException('Unknown version');
     }
     return IncomingShareState(
@@ -78,7 +81,9 @@ class SharedPreferencesPendingIncomingShareStore
           'id': share.id.value,
           'receivedAt': share.receivedAt.millisecondsSinceEpoch,
           'source': share.source.wireName,
-          'url': share.url.toString(),
+          'url': share.url?.toString(),
+          if (share.image case final image?)
+            'image': {'file': image.fileName, 'mime': image.mimeType},
         };
 
   IncomingShare? _decodeShare(Object? value) {
@@ -90,7 +95,18 @@ class SharedPreferencesPendingIncomingShareStore
       id: IncomingShareId(json['id']! as String),
       receivedAt: _decodeTime(json['receivedAt']),
       source: IncomingShareSource.byWireName(json['source'])!,
-      url: Uri.parse(json['url']! as String),
+      url: switch (json['url']) {
+        final String url => Uri.parse(url),
+        _ => null,
+      },
+      image: switch (json['image']) {
+        {'file': final String file, 'mime': final String mime} => SharedImage(
+          fileName: file,
+          mimeType: mime,
+        ),
+        null => null,
+        _ => throw const FormatException('Invalid image'),
+      },
     );
   }
 

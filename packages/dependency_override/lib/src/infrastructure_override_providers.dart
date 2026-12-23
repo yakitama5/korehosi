@@ -40,6 +40,8 @@ Future<List<Override>> initializeInfrastructureProviders() async {
       (ref) => MethodChannelIncomingShareReceiver(),
     ),
 
+    sharedImageStoreProvider.overrideWith((ref) => FileSharedImageStore()),
+
     // Firebase
     userRepositoryProvider.overrideWith(FirebaseUserRepository.new),
     groupRepositoryProvider.overrideWith(FirebaseGroupRepository.new),

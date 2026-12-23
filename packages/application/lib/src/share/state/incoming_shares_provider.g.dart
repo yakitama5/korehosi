@@ -111,7 +111,7 @@ final class IncomingSharesProvider
   }
 }
 
-String _$incomingSharesHash() => r'8f82fc86eae463b8a1a2e73159919d37d6055dff';
+String _$incomingSharesHash() => r'4c55f45654569d6e5983209381f61dcca03b9228';
 
 /// 他アプリから共有された受信の状態
 ///

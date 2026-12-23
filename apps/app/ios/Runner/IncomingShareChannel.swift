@@ -18,14 +18,17 @@ enum IncomingShareChannel {
         let entries = store?.pending() ?? []
         result(
           entries.map { entry -> [String: Any] in
-            [
+            var value: [String: Any] = [
               "v": 1,
-              "kind": "text",
+              "kind": entry.isImage ? "image" : "text",
               "id": entry.id,
               "receivedAt": entry.receivedAt,
               "source": "ios_share_extension",
               "text": entry.text,
             ]
+            value["imagePath"] = entry.imagePath
+            value["imageError"] = entry.imageError
+            return value
           })
       case "ack":
         if let arguments = call.arguments as? [String: Any],
