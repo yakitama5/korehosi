@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GroupConfig {
 
- bool get initialPremium; int get initialItemCount; int get validDays;
+ bool get initialPremium; int get initialItemCount; int get maxNameLength; int get validDays;
 /// Create a copy of GroupConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $GroupConfigCopyWith<GroupConfig> get copyWith => _$GroupConfigCopyWithImpl<Grou
 @override
 bool operator ==(Object other) {
   final _this = this as GroupConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupConfig&&(identical(other.initialPremium, _this.initialPremium) || other.initialPremium == _this.initialPremium)&&(identical(other.initialItemCount, _this.initialItemCount) || other.initialItemCount == _this.initialItemCount)&&(identical(other.validDays, _this.validDays) || other.validDays == _this.validDays));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupConfig&&(identical(other.initialPremium, _this.initialPremium) || other.initialPremium == _this.initialPremium)&&(identical(other.initialItemCount, _this.initialItemCount) || other.initialItemCount == _this.initialItemCount)&&(identical(other.maxNameLength, _this.maxNameLength) || other.maxNameLength == _this.maxNameLength)&&(identical(other.validDays, _this.validDays) || other.validDays == _this.validDays));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GroupConfig;
-  return Object.hash(runtimeType,_this.initialPremium,_this.initialItemCount,_this.validDays);
+  return Object.hash(runtimeType,_this.initialPremium,_this.initialItemCount,_this.maxNameLength,_this.validDays);
 }
 
 @override
 String toString() {
   final _this = this as GroupConfig;
-  return 'GroupConfig(initialPremium: ${_this.initialPremium}, initialItemCount: ${_this.initialItemCount}, validDays: ${_this.validDays})';
+  return 'GroupConfig(initialPremium: ${_this.initialPremium}, initialItemCount: ${_this.initialItemCount}, maxNameLength: ${_this.maxNameLength}, validDays: ${_this.validDays})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $GroupConfigCopyWith<$Res>  {
   factory $GroupConfigCopyWith(GroupConfig value, $Res Function(GroupConfig) _then) = _$GroupConfigCopyWithImpl;
 @useResult
 $Res call({
- bool initialPremium, int initialItemCount, int validDays
+ bool initialPremium, int initialItemCount, int maxNameLength, int validDays
 });
 
 
@@ -68,10 +68,11 @@ class _$GroupConfigCopyWithImpl<$Res>
 
 /// Create a copy of GroupConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? initialPremium = null,Object? initialItemCount = null,Object? validDays = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? initialPremium = null,Object? initialItemCount = null,Object? maxNameLength = null,Object? validDays = null,}) {
   return _then(GroupConfig(
 initialPremium: null == initialPremium ? _self.initialPremium : initialPremium // ignore: cast_nullable_to_non_nullable
 as bool,initialItemCount: null == initialItemCount ? _self.initialItemCount : initialItemCount // ignore: cast_nullable_to_non_nullable
+as int,maxNameLength: null == maxNameLength ? _self.maxNameLength : maxNameLength // ignore: cast_nullable_to_non_nullable
 as int,validDays: null == validDays ? _self.validDays : validDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -158,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool initialPremium,  int initialItemCount,  int validDays)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool initialPremium,  int initialItemCount,  int maxNameLength,  int validDays)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupConfig() when $default != null:
-return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);case _:
+return $default(_that.initialPremium,_that.initialItemCount,_that.maxNameLength,_that.validDays);case _:
   return orElse();
 
 }
@@ -179,10 +180,10 @@ return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool initialPremium,  int initialItemCount,  int validDays)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool initialPremium,  int initialItemCount,  int maxNameLength,  int validDays)  $default,) {final _that = this;
 switch (_that) {
 case _GroupConfig():
-return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);case _:
+return $default(_that.initialPremium,_that.initialItemCount,_that.maxNameLength,_that.validDays);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +200,10 @@ return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool initialPremium,  int initialItemCount,  int validDays)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool initialPremium,  int initialItemCount,  int maxNameLength,  int validDays)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupConfig() when $default != null:
-return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);case _:
+return $default(_that.initialPremium,_that.initialItemCount,_that.maxNameLength,_that.validDays);case _:
   return null;
 
 }
@@ -214,11 +215,12 @@ return $default(_that.initialPremium,_that.initialItemCount,_that.validDays);cas
 
 
 class _GroupConfig implements GroupConfig {
-  const _GroupConfig({required this.initialPremium, required this.initialItemCount, required this.validDays});
+  const _GroupConfig({required this.initialPremium, required this.initialItemCount, required this.maxNameLength, required this.validDays});
   
 
 @override final  bool initialPremium;
 @override final  int initialItemCount;
+@override final  int maxNameLength;
 @override final  int validDays;
 
 /// Create a copy of GroupConfig
@@ -231,18 +233,18 @@ _$GroupConfigCopyWith<_GroupConfig> get copyWith => __$GroupConfigCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupConfig&&(identical(other.initialPremium, initialPremium) || other.initialPremium == initialPremium)&&(identical(other.initialItemCount, initialItemCount) || other.initialItemCount == initialItemCount)&&(identical(other.validDays, validDays) || other.validDays == validDays));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupConfig&&(identical(other.initialPremium, initialPremium) || other.initialPremium == initialPremium)&&(identical(other.initialItemCount, initialItemCount) || other.initialItemCount == initialItemCount)&&(identical(other.maxNameLength, maxNameLength) || other.maxNameLength == maxNameLength)&&(identical(other.validDays, validDays) || other.validDays == validDays));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,initialPremium,initialItemCount,validDays);
+    return Object.hash(runtimeType,initialPremium,initialItemCount,maxNameLength,validDays);
 }
 
 @override
 String toString() {
-    return 'GroupConfig(initialPremium: $initialPremium, initialItemCount: $initialItemCount, validDays: $validDays)';
+    return 'GroupConfig(initialPremium: $initialPremium, initialItemCount: $initialItemCount, maxNameLength: $maxNameLength, validDays: $validDays)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$GroupConfigCopyWith<$Res> implements $GroupConfigCopyWith
   factory _$GroupConfigCopyWith(_GroupConfig value, $Res Function(_GroupConfig) _then) = __$GroupConfigCopyWithImpl;
 @override @useResult
 $Res call({
- bool initialPremium, int initialItemCount, int validDays
+ bool initialPremium, int initialItemCount, int maxNameLength, int validDays
 });
 
 
@@ -270,10 +272,11 @@ class __$GroupConfigCopyWithImpl<$Res>
 
 /// Create a copy of GroupConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? initialPremium = null,Object? initialItemCount = null,Object? validDays = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? initialPremium = null,Object? initialItemCount = null,Object? maxNameLength = null,Object? validDays = null,}) {
   return _then(_GroupConfig(
 initialPremium: null == initialPremium ? _self.initialPremium : initialPremium // ignore: cast_nullable_to_non_nullable
 as bool,initialItemCount: null == initialItemCount ? _self.initialItemCount : initialItemCount // ignore: cast_nullable_to_non_nullable
+as int,maxNameLength: null == maxNameLength ? _self.maxNameLength : maxNameLength // ignore: cast_nullable_to_non_nullable
 as int,validDays: null == validDays ? _self.validDays : validDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));

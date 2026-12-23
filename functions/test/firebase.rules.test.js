@@ -205,6 +205,33 @@ describe('Firebase security rules', () => {
     }
   });
 
+  it('limits the group name on creation like on renaming', async () => {
+    for (const name of ['', 'x'.repeat(41), '😀'.repeat(41), 123, null]) {
+      await assertFails(onboard({group: {name}}));
+    }
+    await assertSucceeds(onboard({group: {name: '😀'.repeat(40)}}));
+  });
+
+  it('keeps a group with an existing too long name usable', async () => {
+    const group = doc(adultFirestore(), 'groups', groupId);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(
+        doc(context.firestore(), 'groups', groupId),
+        {name: 'x'.repeat(50)},
+      );
+    });
+
+    await assertSucceeds(updateDoc(group, {
+      name: 'x'.repeat(50),
+      updatedAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(group, {name: 'x'.repeat(49)}));
+    await assertSucceeds(updateDoc(group, {joinUids: [memberId, childId]}));
+    await assertSucceeds(
+      updateDoc(doc(memberFirestore(), 'groups', groupId), {name: 'Short'}),
+    );
+  });
+
   // The shape which the previous and current apps send to add a group.
   const addGroups = (gids, {userId = memberId, create = gids} = {}) => {
     const db = testEnv.authenticatedContext(userId).firestore();
@@ -327,6 +354,19 @@ describe('Firebase security rules', () => {
       });
     });
     await assertFails(onboard({userId: childId}));
+  });
+
+  // The app has to unregister its token before signing out.
+  it('allows only the signed-in owner to remove a push token', async () => {
+    const tokenOf = (db) => doc(db, 'users', memberId, 'fcmTokens', 'device');
+    const own = tokenOf(memberFirestore());
+
+    await assertSucceeds(setDoc(own, {token: 'device'}));
+    await assertFails(deleteDoc(tokenOf(adultFirestore())));
+    await assertFails(
+      deleteDoc(tokenOf(testEnv.unauthenticatedContext().firestore())),
+    );
+    await assertSucceeds(deleteDoc(own));
   });
 
   it('allows only valid self-owned wish reminder settings', async () => {
@@ -515,7 +555,11 @@ describe('Firebase security rules', () => {
       await assertSucceeds(updateDoc(group, {name: 'New family name'}));
       await assertFails(updateDoc(group, {name: ''}));
       await assertFails(updateDoc(group, {name: 123}));
-      await assertFails(updateDoc(group, {name: 'x'.repeat(31)}));
+      // The limit is groupConfig.maxNameLength, counted by code points.
+      await assertSucceeds(updateDoc(group, {name: 'x'.repeat(40)}));
+      await assertFails(updateDoc(group, {name: 'x'.repeat(41)}));
+      await assertSucceeds(updateDoc(group, {name: '😀'.repeat(40)}));
+      await assertFails(updateDoc(group, {name: '😀'.repeat(41)}));
       await assertSucceeds(
         setDoc(group, {
           id: groupId,

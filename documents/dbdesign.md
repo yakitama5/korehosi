@@ -37,7 +37,7 @@ Firestoreのドキュメント構造は下記の通り
 | Field     | Type          | Description                  | Sample              |
 | --------- | ------------- | ---------------------------- | ------------------- |
 | id        | string        | サロゲートキー(UUID)         | XXXX (UUID)         |
-| name      | string        | グループ名                   | サンプルグループ    |
+| name      | string        | グループ名(1〜40文字)        | サンプルグループ    |
 | ownerUid  | string        | グループを作成したユーザーID | YYYY                |
 | joinUids  | array<string> | 参加中のユーザーID配列       | XXXX, YYYY          |
 | itemCount | number?       | 登録された欲しい物の数。`v2OnItemCountChanged` が実数を数えて反映する | 10                  |
@@ -147,6 +147,8 @@ Firestoreのドキュメント構造は下記の通り
 ### users/{userId}/fcmTokens/{token}
 
 プッシュ通知用のFCMトークンを保持するコレクション
+
+ログアウト時に、アプリがその端末のドキュメントだけを削除し、端末のトークンも無効にする。通信できない場合は、次の起動時か前面復帰時にトークンを無効にする。残ったドキュメントは、次の通知の送信時にFunctionsが削除する。
 
 | Field     | Type      | Description | Sample              |
 | --------- | --------- | ----------- | ------------------- |

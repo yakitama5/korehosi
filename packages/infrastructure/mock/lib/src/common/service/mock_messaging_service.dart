@@ -17,6 +17,9 @@ class MockMessagingService extends MessagingService {
   }
 
   @override
+  Future<void> deleteToken() async {}
+
+  @override
   Stream<NotificationMessage> onMessageOpenedApp() {
     return const Stream.empty();
   }

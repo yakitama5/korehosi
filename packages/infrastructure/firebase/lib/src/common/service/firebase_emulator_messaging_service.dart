@@ -11,6 +11,9 @@ class FirebaseEmulatorMessagingService
   Future<String?> getToken() async => null;
 
   @override
+  Future<void> deleteToken() async {}
+
+  @override
   Future<NotificationPermission> requestPermission() async =>
       NotificationPermission.denied;
 

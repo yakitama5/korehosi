@@ -48,6 +48,12 @@ service cloud.firestore {
         || (name is string && name.matches('^[\\s\\S]{0,30}$'));
     }
 
+    // The limit matches groupConfig.maxNameLength in the app. Code points are
+    // counted for the same reason as in isValidUserName().
+    function isValidGroupName(name) {
+      return name is string && name.matches('^[\\s\\S]{1,40}$');
+    }
+
     // Onboarding creates the user and their first group in one transaction.
     function isInitialGroup(groupId, userId) {
       let group = getAfter(
@@ -108,11 +114,13 @@ service cloud.firestore {
     }
 
     function isAllowedGroupNameUpdate() {
-      return request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 30;
+      let affectedKeys =
+        request.resource.data.diff(resource.data).affectedKeys();
+      // The app rewrites the same name after a purchase, so an unchanged name
+      // is not re-validated.
+      return affectedKeys.hasOnly(['name', 'updatedAt'])
+        && (!affectedKeys.hasAny(['name'])
+          || isValidGroupName(request.resource.data.name));
     }
 
     function isAllowedSelfLeave() {
@@ -175,6 +183,7 @@ service cloud.firestore {
     match /groups/{groupId} {
       allow create: if isSignedIn()
         && request.resource.data.id == groupId
+        && isValidGroupName(request.resource.data.name)
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.joinUids == [request.auth.uid]
         // Premium is granted by trusted code only.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/group/components/group_name_text_field.dart';
 import 'package:flutter_app/app/pages/group/components/premium_icon_container.dart';
 import 'package:flutter_app/app/pages/group/components/share_group_bottom_sheet.dart';
 import 'package:flutter_app/app/pages/item/components/list_loader_view.dart';
@@ -292,19 +293,7 @@ class _EditButton extends HookConsumerWidget with PresentationMixin {
           context: context,
           title: i18n.group.common.groupName,
           textFields: [
-            DialogTextField(
-              initialText: prev!.name,
-              hintText: i18n.group.common.groupName,
-              maxLength: 40,
-              validator: (value) {
-                // 必須チェック
-                if (value?.isNotEmpty != true) {
-                  return commonI18n.designsystem.validationError.required;
-                }
-
-                return null;
-              },
-            ),
+            groupNameTextField(initialText: prev!.name),
           ],
           okLabel: commonI18n.common.save,
         );
