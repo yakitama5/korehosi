@@ -266,8 +266,41 @@ void main() {
     final second = await search(query, cursor: first.nextCursor);
 
     expect(second.items, hasLength(3));
-    expect(database.readCounts.map((read) => read.$1), [purchases]);
+    expect(database.readCounts, isEmpty);
     expect(database.counts, isEmpty);
+  });
+
+  test('shows the purchases used to filter on the next page', () async {
+    for (final (status, reserve) in [(none, true), (plan, false)]) {
+      seed();
+      final query = ItemsSearchQuery.initial.copyWith(
+        purchaseStatuses: [status],
+      );
+      final first = await search(query);
+
+      // ページをたどる間に、他の大人が予約・解除する
+      if (reserve) {
+        for (final id in database.collections[items]!.keys) {
+          database.collections[purchases]!.putIfAbsent(
+            id,
+            () => purchaseData(id, surprise: true, sent: false),
+          );
+        }
+      } else {
+        database.collections[purchases]!.clear();
+      }
+
+      var cursor = first.nextCursor;
+      expect(cursor, isNotNull);
+      while (cursor != null) {
+        final page = await search(query, cursor: cursor);
+        for (final item in page.items) {
+          expect(item.purchaseStatus, status, reason: item.id.value);
+          expect(item.purchase != null, status == plan, reason: item.id.value);
+        }
+        cursor = page.nextCursor;
+      }
+    }
   });
 
   test('does not read purchases for a child', () async {

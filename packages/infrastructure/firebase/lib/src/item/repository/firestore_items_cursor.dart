@@ -25,7 +25,11 @@ class FirestoreSortedCursor extends FirestoreItemsCursor {
   const FirestoreSortedCursor({
     required this.rest,
     required super.totalCount,
+    this.purchases,
   });
 
   final List<QueryDocumentSnapshot<FirestoreItemModel>> rest;
+
+  /// 絞り込みに使った購入情報。表示にも使う。絞り込んでいなければ null
+  final Map<ItemId, Purchase>? purchases;
 }

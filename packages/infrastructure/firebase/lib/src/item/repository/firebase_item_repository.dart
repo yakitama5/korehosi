@@ -45,6 +45,8 @@ class FirebaseItemRepository implements ItemRepository {
     late final List<QueryDocumentSnapshot<FirestoreItemModel>> docs;
     late final int totalCount;
     FirestoreItemsCursor? nextCursor;
+    // 絞り込みに使った購入情報。読み直すと、条件に合わない状況を表示し得る
+    Map<ItemId, Purchase>? filteredPurchases;
     var orderedQuery = itemsQuery;
     for (final (:field, :descending) in itemsOrderBy(query)) {
       orderedQuery = orderedQuery.orderBy(field, descending: descending);
@@ -52,8 +54,11 @@ class FirebaseItemRepository implements ItemRepository {
     if (query.itemsOrder.key == ItemOrderKey.wishDate ||
         needsPurchaseToFilter(ageGroup, query.purchaseStatuses)) {
       // アプリで並べる・絞り込むため全件を読む。続きのページは読み直さない
-      final allDocs = switch (previous) {
-        FirestoreSortedCursor(:final rest) => rest,
+      final (allDocs, allPurchases) = switch (previous) {
+        FirestoreSortedCursor(:final rest, :final purchases) => (
+          rest,
+          purchases,
+        ),
         _ => await _fetchAllItems(
           orderedQuery,
           groupId: groupId,
@@ -61,12 +66,14 @@ class FirebaseItemRepository implements ItemRepository {
           query: query,
         ),
       };
+      filteredPurchases = allPurchases;
       docs = allDocs.take(pageSize).toList();
       totalCount = previous?.totalCount ?? allDocs.length;
       if (allDocs.length > pageSize) {
         nextCursor = FirestoreSortedCursor(
           rest: allDocs.sublist(pageSize),
           totalCount: totalCount,
+          purchases: allPurchases,
         );
       }
     } else {
@@ -86,14 +93,16 @@ class FirebaseItemRepository implements ItemRepository {
       }
     }
 
-    final purchases = await fetchPurchasesForViewer(
-      ageGroup: ageGroup,
-      itemIds: [for (final doc in docs) ItemId(doc.id)],
-      fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
-        groupId: groupId,
-        itemIds: itemIds,
-      ),
-    );
+    final purchases =
+        filteredPurchases ??
+        await fetchPurchasesForViewer(
+          ageGroup: ageGroup,
+          itemIds: [for (final doc in docs) ItemId(doc.id)],
+          fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+            groupId: groupId,
+            itemIds: itemIds,
+          ),
+        );
 
     final items = await Future.wait(
       docs.map((e) async {
@@ -121,7 +130,12 @@ class FirebaseItemRepository implements ItemRepository {
   }
 
   /// 全件を読み、クエリではできない並び替えと絞り込みをする
-  Future<List<QueryDocumentSnapshot<FirestoreItemModel>>> _fetchAllItems(
+  ///
+  /// 絞り込んだ場合は、判定に使った購入情報も返す
+  Future<
+    (List<QueryDocumentSnapshot<FirestoreItemModel>>, Map<ItemId, Purchase>?)
+  >
+  _fetchAllItems(
     Query<FirestoreItemModel> itemsQuery, {
     required GroupId groupId,
     required AgeGroup ageGroup,
@@ -151,8 +165,9 @@ class FirebaseItemRepository implements ItemRepository {
           purchases[ItemId(doc.id)].status(AgeGroup.adult),
         ),
       );
+      return (docs, purchases);
     }
-    return docs;
+    return (docs, null);
   }
 
   @override
