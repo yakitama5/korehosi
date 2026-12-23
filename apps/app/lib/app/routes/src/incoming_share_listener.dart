@@ -18,6 +18,7 @@ import 'package:packages_application/share.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_core/util.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 
 /// 他アプリから共有されたURLを取り込み、作成フォームを開く
@@ -167,6 +168,29 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       ref.read(authStatusProvider).value != null &&
       ref.read(authUserProvider).value != null;
 
+  /// 未ログイン・未登録で受信を持っていたことを記録する
+  ///
+  /// 起動直後の読み込み中は数えない。
+  void _noteWaitingForAuth() {
+    final pending = ref.read(incomingSharesProvider).pending;
+    if (pending == null) {
+      return;
+    }
+    final auth = ref.read(authStatusProvider);
+    final user = ref.read(authUserProvider);
+    final signedOut = auth.hasValue && auth.value == null;
+    final unregistered =
+        auth.value != null &&
+        user.hasValue &&
+        !user.isLoading &&
+        user.value == null;
+    if (signedOut || unregistered) {
+      ref
+          .read(incomingSharesProvider.notifier)
+          .noteWaited(pending.id, ShareAuthPath.afterAuth);
+    }
+  }
+
   IncomingShareStep _decide() {
     final state = ref.read(incomingSharesProvider);
     final shown = ref.read(shownIncomingShareProvider);
@@ -226,6 +250,7 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       if (!mounted) {
         return;
       }
+      _noteWaitingForAuth();
       switch (_decide()) {
         case IncomingShareStep.wait:
           break;
@@ -346,6 +371,11 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
     if (group == null) {
       await _leave(id);
       return false;
+    }
+    if (groups.length > 1) {
+      ref
+          .read(incomingSharesProvider.notifier)
+          .noteWaited(id, ShareAuthPath.afterGroupSelect);
     }
 
     if (groups.firstWhereOrNull((e) => e.id == current?.id) == null ||

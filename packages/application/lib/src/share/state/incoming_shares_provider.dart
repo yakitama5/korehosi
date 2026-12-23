@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:packages_application/src/common/usecase/analytics_usecase.dart';
 import 'package:packages_core/util.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/share.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -57,6 +59,9 @@ class IncomingShares extends _$IncomingShares {
   int _generation = 0;
 
   bool _fetched = false;
+
+  /// 作成フォームを開くまでに待った理由。プロセスが終われば直接の扱いにする。
+  final _authPaths = <IncomingShareId, ShareAuthPath>{};
 
   @override
   IncomingShareState build() =>
@@ -155,6 +160,12 @@ class IncomingShares extends _$IncomingShares {
       return const [];
     }
     await _cleanUp(next);
+    // 保存できた判定だけを、受信IDごとに1回送る
+    for (final receipt in receipts) {
+      if (receipt.outcome != IncomingShareOutcome.expired) {
+        _trackReceived(receipt);
+      }
+    }
     for (final raw in raws) {
       try {
         await receiver.ack(raw.id);
@@ -197,15 +208,39 @@ class IncomingShares extends _$IncomingShares {
         : ref.read(sharedImageStoreProvider).pathOf(share.id, image);
   }
 
+  /// 認証・登録やグループの選択を待ってから開くことを記録する
+  ///
+  /// 両方の場合は、認証・登録の待ちを優先する。
+  void noteWaited(IncomingShareId id, ShareAuthPath path) {
+    if (path == ShareAuthPath.afterAuth) {
+      _authPaths[id] = path;
+    } else {
+      _authPaths.putIfAbsent(id, () => path);
+    }
+  }
+
   /// URLを設定した作成フォームを表示したので、下書きにする
   Future<void> handOver(IncomingShareId id) {
     ref.read(shownIncomingShareProvider.notifier).show(id);
     return _serialize(() async {
       final current = _prune(state);
       final pending = current.pending;
-      if (pending?.id == id) {
+      if (pending != null && pending.id == id) {
+        final generation = _generation;
         // 保存できなければ未消費のまま残す
-        await _save(current.copyWith(pending: null, draft: pending));
+        final saved = await _save(
+          current.copyWith(pending: null, draft: pending),
+        );
+        // 下書きへの移行が、初めて表示したことの印になる
+        if (saved && generation == _generation) {
+          trackEvent(
+            ref,
+            ShareDraftShown(
+              inputSource: _inputSource(pending.source),
+              authPath: _authPaths.remove(id) ?? ShareAuthPath.direct,
+            ),
+          );
+        }
         await _cleanUp(state);
       }
     });
@@ -238,6 +273,7 @@ class IncomingShares extends _$IncomingShares {
   Future<void> clearAll() async {
     // native の応答を待つ取得があっても、順番を待たずに削除する
     _generation++;
+    _authPaths.clear();
     ref.read(shownIncomingShareProvider.notifier).clear();
     // 保存を待つ間の操作が、古い状態を引き継がないように先に消す
     state = const IncomingShareState();
@@ -249,6 +285,26 @@ class IncomingShares extends _$IncomingShares {
       _logFailure('clear', e);
     }
   }
+
+  void _trackReceived(IncomingShareReceipt receipt) => trackEvent(
+    ref,
+    IncomingShareReceived(
+      inputSource: _inputSource(receipt.source),
+      result: switch (receipt.outcome) {
+        IncomingShareOutcome.accepted => ShareReceiveResult.accepted,
+        IncomingShareOutcome.noUrl => ShareReceiveResult.noUrl,
+        // 期限切れは呼び出し側で除く
+        IncomingShareOutcome.invalid ||
+        IncomingShareOutcome.expired => ShareReceiveResult.invalid,
+      },
+      launch: receipt.cold ? ShareLaunch.cold : ShareLaunch.warm,
+    ),
+  );
+
+  ShareInputSource _inputSource(IncomingShareSource source) => switch (source) {
+    IncomingShareSource.androidSend => ShareInputSource.androidSend,
+    IncomingShareSource.iosShareExtension => ShareInputSource.iosShareExtension,
+  };
 
   Future<SharedImageImport> _importImage(
     IncomingShareId id,

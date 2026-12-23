@@ -57,8 +57,8 @@ class _Native {
   });
 
   /// 新着の合図
-  Future<void> arrive() => tester.binding.defaultBinaryMessenger
-      .handlePlatformMessage(
+  Future<void> arrive() =>
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
         _channel.name,
         _channel.codec.encodeMethodCall(const MethodCall('onIncomingShare')),
         (_) {},
@@ -149,8 +149,8 @@ void main() {
         widget is TextField &&
         (widget.decoration?.labelText?.startsWith(label) ?? false),
   );
-  String? urlText(WidgetTester tester) => find.byType(TextField).evaluate()
-          .isEmpty
+  String? urlText(WidgetTester tester) =>
+      find.byType(TextField).evaluate().isEmpty
       ? null
       : tester.widget<TextField>(field('URL')).controller?.text;
 
@@ -265,8 +265,7 @@ void main() {
   });
 
   testWidgets('ignores a resent receipt but not a new one', (tester) async {
-    native = _Native(tester)
-      ..add(_url, DateTime(2026, 12, 23, 12), id: 'same');
+    native = _Native(tester)..add(_url, DateTime(2026, 12, 23, 12), id: 'same');
     final app = await start(tester);
     await save(app);
 
@@ -367,8 +366,9 @@ void main() {
     native = _Native(tester)..add(_url, DateTime(2026, 12, 23, 12));
     final app = await start(
       tester,
-      prepare: (app) => app.metadata.handler = (_) async =>
-          const UrlMetadataSuccess(UrlMetadata(title: _name)),
+      prepare: (app) =>
+          app.metadata.handler = (_) async =>
+              const UrlMetadataSuccess(UrlMetadata(title: _name)),
     );
     native
       ..add('$_second no', app.now)
@@ -382,8 +382,7 @@ void main() {
     debugPrint = printed;
     final recorded = [
       ...logs,
-      for (final event in app.analytics)
-        [event.memberName, ...event.positionalArguments, event.namedArguments],
+      ...app.analytics.log,
     ].join('\n');
     expect(recorded, contains('captured'));
     for (final secret in ['example.com', 'example.invalid', _name]) {

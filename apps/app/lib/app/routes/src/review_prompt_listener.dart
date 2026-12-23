@@ -9,6 +9,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/common.dart';
+import 'package:packages_application/share.dart';
 
 /// 成功の合図から依頼を検討するまでの時間
 const reviewPromptDelay = Duration(seconds: 2);
@@ -52,7 +53,8 @@ class ReviewPromptListener extends SingleChildStatelessWidget {
     }
     if (MediaQuery.viewInsetsOf(context).bottom > 0 ||
         ref.read(loadingProvider) ||
-        ref.read(pendingRouteProvider) != null) {
+        ref.read(pendingRouteProvider) != null ||
+        _hasHeldShare(ref)) {
       return false;
     }
 
@@ -62,6 +64,12 @@ class ReviewPromptListener extends SingleChildStatelessWidget {
         template == const ItemsRouteData().location ||
         template == '${const ItemsRouteData().location}/item/:itemId';
     return onItems && !_hasPopup(router.routerDelegate.navigatorKey);
+  }
+
+  /// 作成を終えていない共有があるか
+  bool _hasHeldShare(WidgetRef ref) {
+    final shares = ref.read(incomingSharesProvider);
+    return shares.pending != null || shares.draft != null;
   }
 
   /// ダイアログ・シート・メニューを、入れ子のNavigatorも含めて探す

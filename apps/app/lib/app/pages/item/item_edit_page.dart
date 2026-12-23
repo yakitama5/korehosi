@@ -20,6 +20,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:reactive_date_time_picker/reactive_date_time_picker.dart';
 import 'package:reactive_flutter_rating_bar/reactive_flutter_rating_bar.dart';
@@ -284,9 +285,7 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
       wishDate: wishDateControl.value,
       urlThumbnails: urlThumbnails.value,
     ).urls;
-    final duplicates = await ref
-        .read(itemUsecaseProvider)
-        .findDuplicates(urls);
+    final duplicates = await ref.read(itemUsecaseProvider).findDuplicates(urls);
     if (!context.mounted) {
       return false;
     }
@@ -341,6 +340,9 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
             urlThumbnails: value.urlThumbnails,
             memo: value.memo,
             generateItemDetailRoute: (id) => ItemRouteData(id.value).location,
+            inputSource: shareId == null
+                ? ItemInputSource.manual
+                : ItemInputSource.share,
           ),
           update: (id, value) => usecase.update(
             itemId: id,

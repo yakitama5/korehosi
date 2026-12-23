@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packages_application/share.dart';
+import 'package:packages_domain/common.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../test_utils/recording_analytics_service.dart';
 
 void main() {
   late _Env env;
@@ -91,6 +94,106 @@ void main() {
         ..failFetch = false
         ..entries = [env.raw('a')];
       expect((await env.shares.sync()).single.cold, isTrue);
+    });
+  });
+
+  group('analytics', () {
+    String received(String result, {String launch = 'cold'}) =>
+        'incoming_share_received '
+        '{input_source: android_send, result: $result, launch: $launch}';
+    String shown(String authPath) =>
+        'share_draft_shown '
+        '{input_source: android_send, auth_path: $authPath}';
+    final id = IncomingShareId('a');
+
+    test('counts each judged entry except expired ones', () async {
+      env.receiver.entries = [
+        env.raw('a'),
+        env.raw('text', text: '欲しい物'),
+        env.raw('bad', text: 'https://'),
+        env.raw('expired', ago: const Duration(hours: 25)),
+      ];
+      await env.shares.sync();
+      env.receiver.entries = [env.raw('b')];
+      await env.shares.sync();
+
+      expect(env.analytics.log, [
+        received('accepted'),
+        received('no_url'),
+        received('invalid'),
+        received('accepted', launch: 'warm'),
+      ]);
+    });
+
+    test('counts an entry once across refetch and restart', () async {
+      env.receiver
+        ..entries = [env.raw('a')]
+        ..failAck = true;
+      await env.shares.sync();
+      await env.shares.sync();
+      env.restart();
+      await env.shares.sync();
+
+      expect(env.analytics.log, [received('accepted')]);
+    });
+
+    test('counts only after saving succeeds', () async {
+      env.receiver.entries = [env.raw('a')];
+      env.store.fail = true;
+      await env.shares.sync();
+      expect(env.analytics.log, isEmpty);
+
+      env.store.fail = false;
+      await env.shares.sync();
+      expect(env.analytics.log, [received('accepted', launch: 'warm')]);
+    });
+
+    test('counts the draft once across re-shows and restart', () async {
+      env.receiver.entries = [env.raw('a')];
+      await env.shares.sync();
+      env.analytics.events.clear();
+
+      env.store.fail = true;
+      await env.shares.handOver(id);
+      expect(env.analytics.log, isEmpty);
+      env.store.fail = false;
+      await Future.wait([env.shares.handOver(id), env.shares.handOver(id)]);
+      env.restart();
+      await env.shares.handOver(id);
+
+      expect(env.analytics.log, [shown('direct')]);
+    });
+
+    for (final (waited, expected) in [
+      ([ShareAuthPath.afterGroupSelect], 'after_group_select'),
+      (
+        [ShareAuthPath.afterAuth, ShareAuthPath.afterGroupSelect],
+        'after_auth',
+      ),
+      (
+        [ShareAuthPath.afterGroupSelect, ShareAuthPath.afterAuth],
+        'after_auth',
+      ),
+    ]) {
+      test('tells the path: $waited', () async {
+        env.receiver.entries = [env.raw('a')];
+        await env.shares.sync();
+        for (final path in waited) {
+          env.shares.noteWaited(id, path);
+        }
+        await env.shares.handOver(id);
+
+        expect(env.analytics.log.last, shown(expected));
+      });
+    }
+
+    test('does not count a discarded share as shown', () async {
+      env.receiver.entries = [env.raw('a')];
+      await env.shares.sync();
+      await env.shares.discard(id);
+      await env.shares.handOver(id);
+
+      expect(env.analytics.log, [received('accepted')]);
     });
   });
 
@@ -348,6 +451,7 @@ class _Env {
   final receiver = _FakeReceiver();
   final store = _FakeStore();
   final images = _FakeImages();
+  final analytics = RecordingAnalyticsService();
   DateTime now = DateTime(2026, 12, 23, 12);
   late ProviderContainer container;
 
@@ -358,6 +462,7 @@ class _Env {
         pendingIncomingShareStoreProvider.overrideWithValue(store),
         sharedImageStoreProvider.overrideWithValue(images),
         clockProvider.overrideWithValue(() => now),
+        analyticsServiceProvider.overrideWithValue(analytics),
       ],
     );
     addTearDown(container.dispose);

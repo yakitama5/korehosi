@@ -26,6 +26,8 @@ import 'package:packages_domain/notification.dart';
 import 'package:packages_domain/user.dart';
 import 'package:version/version.dart';
 
+import 'recording_analytics_service.dart';
+
 /// 実物の router と共有の受け口を組み合わせたアプリ
 class ShareApp {
   ShareApp._(this.tester);
@@ -46,7 +48,7 @@ class ShareApp {
   final session = FakeSessionRepository();
   final groups = <GroupId, Group>{};
   final joinedInvites = <String>[];
-  final analytics = <Invocation>[];
+  final analytics = RecordingAnalyticsService();
   DateTime now = DateTime(2026, 12, 23, 12);
   late final ProviderContainer container;
 
@@ -105,7 +107,7 @@ class ShareApp {
         itemRepositoryProvider.overrideWithValue(app.items),
         userSessionRepositoryProvider.overrideWithValue(app.session),
         themeRepositoryProvider.overrideWithValue(_FakeThemeRepository()),
-        analyticsServiceProvider.overrideWithValue(_FakeAnalytics(app)),
+        analyticsServiceProvider.overrideWithValue(app.analytics),
         messagingServiceProvider.overrideWithValue(_FakeMessaging()),
         appBuildConfigProvider.overrideWithValue(_config),
         clockProvider.overrideWithValue(() => app.now),
@@ -497,18 +499,6 @@ class _FakeThemeRepository implements ThemeRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeAnalytics implements AnalyticsService {
-  _FakeAnalytics(this.app);
-
-  final ShareApp app;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    app.analytics.add(invocation);
-    return Future<void>.value();
-  }
 }
 
 class _FakeMessaging implements MessagingService {

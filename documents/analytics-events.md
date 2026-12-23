@@ -1,6 +1,6 @@
 # 改善指標のイベント契約
 
-状態: 一部実装(共有受信・下書き・取得結果の送信は未実装、下の「実装状況」)
+状態: 実装済み(DebugView等での受信確認は未実施、下の「実装状況」)
 対象Issue: #163(実装 #164、集計 #165)
 調査日: 2026-12-23
 調査時commit: 9c5bcbe
@@ -8,7 +8,7 @@
 ## 実装状況
 
 - 型は `packages/domain/lib/src/common/value_object/analytics_event.dart`、送信は `packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart`。
-- `incoming_share_received`、`share_draft_shown`、`metadata_fetch_result` は型と契約テストだけで、呼び出し元は無い(外部共有 #142〜と取得のusecase化 #147〜の後に追加する)。`item_create_completed` の `input_source=share` も同じ。
+- 下の表のイベントは、`invite_preview_result` を除いて呼び出し元がある。実機・DebugViewでの受信は確認していない。
 - `invite_preview_result` は #160 の画面が無いため型も作っていない。
 - 収集を止める設定と同意UIは無い。詳細は `documents/privacy-inventory.md` の「収集設定」。
 
@@ -28,7 +28,7 @@
 | event | parameter(`platform` 以外) | 発火条件(1回) | 発火しない場合 | 担当層 |
 |---|---|---|---|---|
 | `incoming_share_received` | `input_source`: `android_send` / `ios_share_extension`、`result`: `accepted` / `no_url` / `invalid`、`launch`: `cold` / `warm` | Dartが受信1件を取得して判定した時(受信IDごと) | 再取得・復元した同じ受信ID、判定前に期限切れだった受信 | application(受信usecase) |
-| `share_draft_shown` | `input_source`(同上)、`auth_path`: `direct` / `after_auth` / `after_group_select` | 共有URL入りの作成フォームを初めて表示した時 | 画面の再build、同じ受信IDの再表示、破棄・期限切れ | application。表示の通知はpresentation |
+| `share_draft_shown` | `input_source`(同上)、`auth_path`: `direct` / `after_auth` / `after_group_select` | 共有した内容(URLか画像)を設定した作成フォームを初めて表示した時 | 画面の再build、同じ受信IDの再表示、破棄・期限切れ | application。表示の通知はpresentation |
 | `metadata_fetch_result` | `result`: `success` / `partial` / `timeout` / `failed`、`duration_bucket`: `lt_1s` / `1_3s` / `3_10s` / `gte_10s` | 1つのURLの取得が終わった時 | URL形式不正、取得済みURL、入力変更で結果を捨てた時 | application(取得をusecase化する) |
 | `item_create_completed` | `input_source`: `manual` / `share`、`result`: `success` / `failed` / `limit` | 作成操作の完了時 | 更新・コピー、入力検証エラー、確認ダイアログでの取消 | application(`ItemUsecase.add`) |
 | `purchase_reserve_result` | `entry`: `list` / `detail`、`result`: `success` / `conflict` / `failed` | 予約(購入情報の新規登録)の完了時 | 購入情報の更新・削除、入力検証エラー | application(`PurchaseUsecase.add`) |
