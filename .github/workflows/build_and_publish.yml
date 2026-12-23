@@ -133,7 +133,7 @@ jobs:
       - name: Melos & FlutterFire & CodeMagic CLI のインストール
         run: |
           dart pub global activate melos 8.11.1
-          dart pub global activate flutterfire_cli
+          dart pub global activate flutterfire_cli 1.4.1
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
           pip3 install --disable-pip-version-check -r .github/requirements-cd.txt
 
