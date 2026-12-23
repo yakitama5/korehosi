@@ -23,5 +23,5 @@ Future<bool> launchUrlStringSafely(
   }
 
   await showDialog();
-  return Future.value(false);
+  return false;
 }

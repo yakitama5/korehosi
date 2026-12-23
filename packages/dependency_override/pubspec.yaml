@@ -4,7 +4,7 @@ publish_to: "none"
 version: 0.0.1
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.4
 
 dependencies:
   infrastructure_branch:
@@ -23,9 +23,9 @@ dependencies:
     path: ../infrastructure/shared_preferences
   packages_domain:
     path: ../domain
-  riverpod: ^3.4.3
+  riverpod: ^3.5.0
 
 dev_dependencies:
-  pedantic_mono: ^1.38.1
+  pedantic_mono: ^1.39.0
 
 resolution: workspace

@@ -9,6 +9,8 @@ on:
       - apps/app/android/**
       - apps/app/ios/**
       # pluginの追加や更新はnative側の差分が無くてもビルドに影響する
+      - .fvmrc
+      - '**/pubspec.yaml'
       - pubspec.lock
       - third_party/**
       - .github/workflows/native_build.yaml

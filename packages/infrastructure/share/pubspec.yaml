@@ -4,7 +4,7 @@ publish_to: "none"
 version: 0.0.1
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.4
 
 dependencies:
   flutter:
@@ -17,6 +17,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  pedantic_mono: ^1.38.1
+  pedantic_mono: ^1.39.0
 
 resolution: workspace

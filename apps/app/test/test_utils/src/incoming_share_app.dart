@@ -379,7 +379,7 @@ class FakeItemRepository implements ItemRepository {
     if (failAdd) {
       return Future<Item>.error(Exception('add failed'));
     }
-    return Future.value(
+    return Future.syncValue(
       Item(
         id: ItemId('new'),
         name: invocation.namedArguments[#name]! as String,

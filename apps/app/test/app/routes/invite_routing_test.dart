@@ -59,7 +59,7 @@ void main() {
             signedIn: user != 'signed out',
             registered: user == 'registered',
           );
-          app.repository.results['invite-a'] = Future.value(code);
+          app.repository.results['invite-a'] = Future.syncValue(code);
           await app.open(_invite);
 
           if (user == 'signed out') {
@@ -110,7 +110,7 @@ void main() {
   testWidgets('opens the joined group from the result', (tester) async {
     final app = await _App.start(tester, signedIn: true, registered: true);
     app.repository
-      ..results['invite-a'] = Future.value(JoinGroupErrorCode.joinedGroup)
+      ..results['invite-a'] = Future.syncValue(JoinGroupErrorCode.joinedGroup)
       ..linkGroupId = GroupId('group');
     app.emitUser(registered: true, joinGroupIds: [GroupId('group')]);
     await app.settle();
@@ -205,7 +205,7 @@ void main() {
     tester,
   ) async {
     final app = await _App.start(tester, signedIn: true, registered: true);
-    app.repository.results['invite-a'] = Future.value(
+    app.repository.results['invite-a'] = Future.syncValue(
       JoinGroupErrorCode.invalidDate,
     );
     await app.open(_invite);
@@ -289,11 +289,11 @@ void main() {
     tester,
   ) async {
     final app = await _App.start(tester, signedIn: true, registered: true);
-    app.repository.results['invite-a'] = Future.value(
+    app.repository.results['invite-a'] = Future.syncValue(
       JoinGroupErrorCode.joinedGroup,
     );
     await app.open(_invite);
-    app.repository.results['invite-a'] = Future.value(
+    app.repository.results['invite-a'] = Future.syncValue(
       JoinGroupErrorCode.invalidDate,
     );
     await app.open(_invite);

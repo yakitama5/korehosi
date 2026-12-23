@@ -13,7 +13,7 @@ part 'item_search_index_provider.g.dart';
 int? itemSearchIndex(Ref ref, {required ItemId itemId}) {
   for (var page = 1; ; page++) {
     final provider = searchItemsProvider(page: page);
-    if (page > 1 && !ref.exists(provider)) {
+    if (page > 1 && !ref.read(provider.exists)) {
       return null;
     }
 

@@ -68,7 +68,6 @@ class BoolPreference extends _$BoolPreference {
       pref.defaultValue;
 
   /// ローカルストレージ値の更新
-  // ignore: avoid_positional_boolean_parameters
   Future<void> update(bool value) async {
     await ref.read(sharedPreferencesProvider).setBool(pref.key, value);
     ref.invalidateSelf();
