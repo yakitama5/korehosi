@@ -1060,8 +1060,8 @@ class Translations$settings$settingsPage$help$ja {
   /// ja: 'つかい方'
   String get howToUse => 'つかい方';
 
-  /// ja: 'お問い合わせ'
-  String get contactUs => 'お問い合わせ';
+  /// ja: 'ご意見・お問い合わせ'
+  String get contactUs => 'ご意見・お問い合わせ';
 
   /// ja: '開発者X (旧Twitter)'
   String get developerX => '開発者X (旧Twitter)';
@@ -1506,7 +1506,7 @@ extension on Translations {
       'settings.settingsPage.layout.colorTheme' => 'カラー',
       'settings.settingsPage.help.head' => 'ヘルプ',
       'settings.settingsPage.help.howToUse' => 'つかい方',
-      'settings.settingsPage.help.contactUs' => 'お問い合わせ',
+      'settings.settingsPage.help.contactUs' => 'ご意見・お問い合わせ',
       'settings.settingsPage.help.developerX' => '開発者X (旧Twitter)',
       'settings.settingsPage.help.privacyPolicy' => 'プライバシーポリシー',
       'settings.settingsPage.help.license' => 'ライセンス',

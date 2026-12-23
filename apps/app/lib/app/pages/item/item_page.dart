@@ -20,6 +20,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
@@ -32,6 +33,7 @@ class ItemPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authUserProvider);
     final item = ref.watch(ItemDetailProviders.itemProvider);
+    _useDetailViewed(ref, item, user);
 
     // 欲しい物と購入情報に応じて判定を行う
     return switch ((item, user)) {
@@ -62,6 +64,30 @@ class ItemPage extends HookConsumerWidget {
       // 一瞬なので初回のローディング中は何も表示しない
       _ => const SizedBox.shrink(),
     };
+  }
+
+  /// 開いたrouteの欲しい物を最初に表示できた時に、1回だけ計測する
+  void _useDetailViewed(
+    WidgetRef ref,
+    AsyncValue<Item?> item,
+    AsyncValue<User?> user,
+  ) {
+    final viewedId = useRef<ItemId?>(null);
+    // 別の欲しい物を開いた直後は直前の値が残るため、読込の完了を待つ
+    final shownId =
+        !item.isLoading &&
+            !item.hasError &&
+            !user.hasError &&
+            user.value != null
+        ? item.value?.id
+        : null;
+    useEffect(() {
+      if (shownId != null && viewedId.value != shownId) {
+        viewedId.value = shownId;
+        ref.read(analyticsUsecaseProvider).track(const ItemDetailViewed());
+      }
+      return null;
+    }, [shownId]);
   }
 }
 
@@ -491,6 +517,7 @@ class _PurchaseFab extends HookConsumerWidget {
             context: context,
             ref: ref,
             item: item,
+            entry: PurchaseEntry.detail,
             onReserved: () => router.go(location),
           );
         },

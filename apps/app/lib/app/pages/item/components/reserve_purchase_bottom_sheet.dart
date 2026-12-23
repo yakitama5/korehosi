@@ -16,15 +16,23 @@ enum _Result { reserved, conflict, detail }
 
 /// 最小限の確認で購入予定を登録するBottomSheet
 class ReservePurchaseBottomSheet extends HookConsumerWidget {
-  const ReservePurchaseBottomSheet({super.key, required this.item});
+  const ReservePurchaseBottomSheet({
+    super.key,
+    required this.item,
+    required this.entry,
+  });
 
   final Item item;
+
+  /// シートを開いた場所(計測用)
+  final PurchaseEntry entry;
 
   /// シートを表示し、結果に応じた案内や遷移を行う
   static Future<void> show({
     required BuildContext context,
     required WidgetRef ref,
     required Item item,
+    required PurchaseEntry entry,
     VoidCallback? onReserved,
   }) async {
     final result = await showModalBottomSheet<_Result>(
@@ -34,7 +42,7 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
       isScrollControlled: true,
       // ドラッグ操作は送信中でも閉じてしまうため無効にする
       enableDrag: false,
-      builder: (_) => ReservePurchaseBottomSheet(item: item),
+      builder: (_) => ReservePurchaseBottomSheet(item: item, entry: entry),
     );
     // 登録できた場合は、呼び出し元が作り直されていても通知する
     if (result == _Result.reserved) {
@@ -95,6 +103,7 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
               itemId: item.id,
               buyerName: user?.name,
               surprise: surprise.value,
+              entry: entry,
             );
         close(_Result.reserved);
       } on Exception catch (e) {

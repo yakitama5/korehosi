@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/src/common/config/web_app_config.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
+import 'package:packages_application/src/common/usecase/analytics_usecase.dart';
 import 'package:packages_application/src/group/config/group_config.dart';
 import 'package:packages_application/src/group/state/current_group_id_provider.dart';
 import 'package:packages_application/src/group/state/group_provider.dart';
@@ -174,9 +175,23 @@ class GroupUsecase with RunUsecaseMixin {
   Future<void> joinGroup({required ShareLinkId shareLinkId}) => execute(
     ref,
     action: () async {
-      final code = await ref
-          .read(groupRepositoryProvider)
-          .joinGroup(shareLinkId: shareLinkId);
+      final JoinGroupErrorCode? code;
+      var result = InviteJoinOutcome.failed;
+      try {
+        code = await ref
+            .read(groupRepositoryProvider)
+            .joinGroup(shareLinkId: shareLinkId);
+        result = switch (code) {
+          null => InviteJoinOutcome.success,
+          JoinGroupErrorCode.joinedGroup => InviteJoinOutcome.alreadyJoined,
+          JoinGroupErrorCode.invalidDate => InviteJoinOutcome.expired,
+          JoinGroupErrorCode.overCount => InviteJoinOutcome.overLimit,
+          JoinGroupErrorCode.invalidRequest => InviteJoinOutcome.invalid,
+          JoinGroupErrorCode.notAuth => InviteJoinOutcome.notAuth,
+        };
+      } finally {
+        trackEvent(ref, InviteJoinResult(result: result));
+      }
 
       switch (code) {
         case null:

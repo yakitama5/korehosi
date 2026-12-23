@@ -176,7 +176,7 @@ class UserUsecase with RunUsecaseMixin {
   /// サインアップの際も含める
   Future<void> _onSignedIn() async {
     // 分析ログの出力
-    await ref.read(analyticsServiceProvider).signedIn();
+    _trackSignedIn();
 
     // グループ情報を初期化
     await _initCurrentGroup();
@@ -186,6 +186,19 @@ class UserUsecase with RunUsecaseMixin {
 
     // アプリ内購入情報の状態を更新
     await _appInPurchaseSignIn();
+  }
+
+  /// 送信は待たず、失敗してもログインは続ける
+  void _trackSignedIn() {
+    Future<void> send() async {
+      try {
+        await ref.read(analyticsServiceProvider).signedIn();
+      } on Object catch (_) {
+        // 計測の失敗で操作を失敗させない
+      }
+    }
+
+    unawaited(send());
   }
 
   /// サインアウト後の処理
@@ -267,7 +280,6 @@ class UserUsecase with RunUsecaseMixin {
   Future<void> refreshFCMToken(UserId userId) async {
     // トークンを取得する
     final token = await ref.read(messagingServiceProvider).getToken();
-    logger.d('FCM Token is $token');
     if (token == null) {
       return;
     }

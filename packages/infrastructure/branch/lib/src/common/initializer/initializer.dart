@@ -5,7 +5,8 @@ final class BranchInitializer {
 
   static Future<void> initialize() async {
     await FlutterBranchSdk.init(
-      enableLogging: true,
+      // SDKのログに招待リンクが出るため、releaseでは出さない
+      enableLogging: !const bool.fromEnvironment('dart.vm.product'),
       branchAttributionLevel: BranchAttributionLevel.FULL,
     );
     FlutterBranchSdk.setConsumerProtectionAttributionLevel(

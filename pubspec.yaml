@@ -14,6 +14,7 @@ workspace:
   - packages/infrastructure/firebase
   - packages/infrastructure/revenue_cat
   - packages/infrastructure/branch
+  - packages/infrastructure/review
   - packages/infrastructure/mock
   - packages/infrastructure/shared_preferences
   - packages/infrastructure/share
