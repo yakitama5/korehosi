@@ -33,6 +33,14 @@ service cloud.firestore {
         ).data.ageGroup == 'adult';
     }
 
+    // Previous apps require `purchaseStatus`, but children can read items.
+    // It must never differ from the status shown to children.
+    function hidesSurprise() {
+      let after = request.resource.data;
+      return after.get('purchaseStatus', null)
+        == after.get('childViewPurchaseStatus', null);
+    }
+
     // The limit matches userConfig.maxNameLength in the app. string.size()
     // counts an emoji as two, so count code points with a regular expression.
     function isValidUserName(name) {
@@ -190,7 +198,13 @@ service cloud.firestore {
       }
 
       match /items/{itemId} {
-        allow read, write: if isGroupMember(groupId);
+        allow read, delete: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId) && hidesSurprise();
+        // Items not migrated yet can still be edited.
+        allow update: if isGroupMember(groupId)
+          && (hidesSurprise()
+            || !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['purchaseStatus', 'childViewPurchaseStatus']));
       }
 
       // Only the adult who reserved an item may edit or release it.
@@ -215,13 +229,15 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // A surprise can add a new buyer, which would tell a child about it.
       match /buyerNames/{nameId} {
-        allow read: if isGroupMember(groupId);
+        allow read: if isAdultGroupMember(groupId);
         allow write: if false;
       }
 
+      // Old copies of items may hold the adult status.
       match /_ditems/{itemId} {
-        allow read: if isGroupMember(groupId);
+        allow read: if isAdultGroupMember(groupId);
         allow write: if false;
       }
 
