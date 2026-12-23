@@ -7,7 +7,7 @@
 ### 段階1: SDK
 
 - Flutter 3.47.9から3.50.4へ更新し、Dartの最低バージョンを3.14.4に揃えた。`melos.command.bootstrap`の下限も同じ値にした（片方だけだと`melos bootstrap`が各pubspecを古い下限へ戻す）。
-- 依存を互換の範囲で更新した。
+- 依存を互換の範囲で更新した。`flutter_branch_sdk` 9.4.0（ネイティブSDKの更新とiOSのリンク受信処理の変更を含む）と`google_sign_in_ios` 6.4.1も含まれる。招待リンクに関わるため、iOS実機での確認が必要。
 - `apps/app/test/main_compile_test.dart`を追加した。ほかのテストは`main.dart`を読み込まないため、起動部分だけで使う依存のコンパイル失敗を検出できなかった。
 - Nativeのビルド検証を`.fvmrc`と各`pubspec.yaml`の変更でも実行するようにした。
 
@@ -16,7 +16,7 @@
 - melos 8.11.1: `run`と`exec`の併記が設定エラーになったため`exec.command`へ移した。CDで入れる版も8.11.1に固定した。複数パッケージが対象のscript（`gen:slang`、`test:ci`など）は、非対話の環境では`melos run <script> --no-select`で実行する。
 - `purchases_flutter` 12.6.0: CocoaPods配布が終わりSwiftPMが必須（本アプリは有効化済み）。
 - `app_settings` overrideを9.1.0へ更新。
-- `patrol` 4.12.0に合わせてPatrol CLIを4.10.0へ更新（公式の互換表では未確認）。
+- `patrol` 4.12.0に合わせてPatrol CLIを4.10.0へ更新（公式の互換表で、CLI 4.7.0以降とpatrol 4.9.0以降の組合せであることを確認）。
 - Cloud Functions: firebase-admin 14.7.0、firebase-functions 7.4.1、eslint 10.17.0などへ更新。`overrides`の下限を勧告の修正版に揃えた。詳細は[Functions README](../functions/README.md)を参照。
 
 ## 一時的な対処
@@ -51,6 +51,7 @@
 - Android / iOSのビルド。`native_build`と`patrol_e2e`が成功するまでマージしない。
 - `apps/app/ios`の`Package.resolved`はXcodeでしか更新できず、未更新。`native_build`のiOSジョブのartifact `swift-package-resolved`に差分があれば取り込む。
 - 署名付きリリースビルド、実機のサインイン・通知・課金・招待・画像。
+- iOS実機の招待リンク（アプリ未起動からのcold起動と、起動中のwarm受信の両方）。
 - Cloud Functionsの本番へのデプロイと、デプロイ後のログの確認。
 
 ## 段階3のIssue案
