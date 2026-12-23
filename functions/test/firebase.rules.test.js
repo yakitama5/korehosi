@@ -182,6 +182,18 @@ describe('Firebase security rules', () => {
     }));
   });
 
+  it('rejects self-granted premium and adding others on creation', async () => {
+    await assertFails(onboard({group: {premium: true}}));
+    await assertFails(onboard({group: {joinUids: ['newcomer', memberId]}}));
+    await assertFails(setDoc(doc(memberFirestore(), 'groups', 'premium'), {
+      id: 'premium',
+      name: 'Premium',
+      ownerUid: memberId,
+      joinUids: [memberId],
+      premium: true,
+    }));
+  });
+
   it('allows users to access only their own profile', async () => {
     await seedProfile(memberId, {
       ageGroup: 'adult',

@@ -154,7 +154,9 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.id == groupId
         && request.resource.data.ownerUid == request.auth.uid
-        && request.auth.uid in request.resource.data.joinUids
+        && request.resource.data.joinUids == [request.auth.uid]
+        // Premium is granted by trusted code only.
+        && request.resource.data.premium == false
         // A deleted ID must not be reused while its subcollections remain.
         && !exists(/databases/$(database)/documents/_dgroups/$(groupId));
       allow read: if isGroupMember(groupId);
