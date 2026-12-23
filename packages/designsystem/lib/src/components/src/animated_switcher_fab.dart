@@ -25,15 +25,11 @@ class AnimatedSwitcherFab extends HookWidget {
     final expanded = useState(true);
 
     // スクロール状況を監視
-    controller.addListener(
-      () {
-        if (controller.offset > kToolbarHeight) {
-          expanded.value = false;
-        } else {
-          expanded.value = true;
-        }
-      },
-    );
+    useEffect(() {
+      void onScroll() => expanded.value = controller.offset <= kToolbarHeight;
+      controller.addListener(onScroll);
+      return () => controller.removeListener(onScroll);
+    }, [controller]);
 
     // HACK(yakitama5): Flutter公式でサポートされたらそちらに変更すること
     // https://github.com/flutter/flutter/issues/104393
