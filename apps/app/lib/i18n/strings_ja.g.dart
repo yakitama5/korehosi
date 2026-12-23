@@ -111,6 +111,14 @@ class Translations$item$ja {
       Translations$item$itemEditPage$ja.internal(_root);
   late final Translations$item$purchasePage$ja purchasePage =
       Translations$item$purchasePage$ja.internal(_root);
+  late final Translations$item$reserveSheet$ja reserveSheet =
+      Translations$item$reserveSheet$ja.internal(_root);
+  late final Translations$item$purchaseConflict$ja purchaseConflict =
+      Translations$item$purchaseConflict$ja.internal(_root);
+  late final Translations$item$incomingShare$ja incomingShare =
+      Translations$item$incomingShare$ja.internal(_root);
+  late final Translations$item$duplicate$ja duplicate =
+      Translations$item$duplicate$ja.internal(_root);
 }
 
 // Path: settings
@@ -202,6 +210,11 @@ class Translations$group$shareLinkPage$ja {
   late final Translations$group$shareLinkPage$joinedGroupDialog$ja
   joinedGroupDialog =
       Translations$group$shareLinkPage$joinedGroupDialog$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$ja result =
+      Translations$group$shareLinkPage$result$ja.internal(_root);
+
+  /// ja: '招待リンクを開いています。登録が終わるとグループに参加します'
+  String get pendingInvite => '招待リンクを開いています。登録が終わるとグループに参加します';
 }
 
 // Path: group.groupsPage
@@ -360,6 +373,21 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '並び替え'
   String get sortOrder => '並び替え';
+
+  /// ja: '読み込めませんでした。再度お試しください。'
+  String get loadError => '読み込めませんでした。再度お試しください。';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanterFilterFormat({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: 'すべて解除 (${count:int})'
+  String clearFilters({required int count}) => 'すべて解除 (${count})';
+
+  /// ja: '適用中の条件${count:int}件をすべて解除'
+  String clearFiltersTooltip({required int count}) => '適用中の条件${count}件をすべて解除';
 }
 
 // Path: item.itemPage
@@ -381,6 +409,9 @@ class Translations$item$itemPage$ja {
   /// ja: '購入/購入予定'
   String get purchase => '購入/購入予定';
 
+  /// ja: '購入予定にする'
+  String get reserve => '購入予定にする';
+
   late final Translations$item$itemPage$transfer$ja transfer =
       Translations$item$itemPage$transfer$ja.internal(_root);
 }
@@ -392,6 +423,8 @@ class Translations$item$itemEditPage$ja {
   final Translations _root; // ignore: unused_field
 
   // Translations
+  late final Translations$item$itemEditPage$metadata$ja metadata =
+      Translations$item$itemEditPage$metadata$ja.internal(_root);
 
   /// ja: 'ほしいものを編集'
   String get editTitle => 'ほしいものを編集';
@@ -426,6 +459,118 @@ class Translations$item$purchasePage$ja {
       Translations$item$purchasePage$purchasePlanDate$ja.internal(_root);
   late final Translations$item$purchasePage$sentDate$ja sentDate =
       Translations$item$purchasePage$sentDate$ja.internal(_root);
+
+  /// ja: '予約した人だけが編集・解除できます'
+  String get reservedByOther => '予約した人だけが編集・解除できます';
+}
+
+// Path: item.reserveSheet
+class Translations$item$reserveSheet$ja {
+  Translations$item$reserveSheet$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '詳しく入力'
+  String get detail => '詳しく入力';
+
+  /// ja: '購入予定にしました'
+  String get success => '購入予定にしました';
+}
+
+// Path: item.purchaseConflict
+class Translations$item$purchaseConflict$ja {
+  Translations$item$purchaseConflict$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '登録できませんでした'
+  String get title => '登録できませんでした';
+
+  /// ja: '${name:String}さんが先に購入情報を登録しました。'
+  String reservedBy({required String name}) => '${name}さんが先に購入情報を登録しました。';
+
+  /// ja: '他のメンバーが先に購入情報を登録しました。'
+  String get reserved => '他のメンバーが先に購入情報を登録しました。';
+
+  /// ja: 'すでに予約済みです。'
+  String get reservedByYou => 'すでに予約済みです。';
+
+  /// ja: 'すでに予約されています。最新の状況を確認してください。'
+  String get unknown => 'すでに予約されています。最新の状況を確認してください。';
+
+  /// ja: '購入の状況が変わりました。最新の状況を確認してください。'
+  String get changed => '購入の状況が変わりました。最新の状況を確認してください。';
+
+  /// ja: 'このほしいものは削除されました。'
+  String get deleted => 'このほしいものは削除されました。';
+
+  /// ja: '詳細を見る'
+  String get showDetail => '詳細を見る';
+
+  /// ja: '一覧へ戻る'
+  String get backToList => '一覧へ戻る';
+}
+
+// Path: item.incomingShare
+class Translations$item$incomingShare$ja {
+  Translations$item$incomingShare$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '共有された内容にURLがありません'
+  String get noUrl => '共有された内容にURLがありません';
+
+  /// ja: '編集を終えると共有したURLを開きます'
+  String get openAfterEditing => '編集を終えると共有したURLを開きます';
+
+  /// ja: '追加するグループを選択'
+  String get selectGroup => '追加するグループを選択';
+
+  /// ja: '共有の期限が切れました'
+  String get expired => '共有の期限が切れました';
+
+  late final Translations$item$incomingShare$resume$ja resume =
+      Translations$item$incomingShare$resume$ja.internal(_root);
+  late final Translations$item$incomingShare$image$ja image =
+      Translations$item$incomingShare$image$ja.internal(_root);
+  late final Translations$item$incomingShare$leave$ja leave =
+      Translations$item$incomingShare$leave$ja.internal(_root);
+}
+
+// Path: item.duplicate
+class Translations$item$duplicate$ja {
+  Translations$item$duplicate$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '同じURLのほしいものがあります'
+  String get title => '同じURLのほしいものがあります';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanter({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: '未設定'
+  String get unset => '未設定';
+
+  /// ja: '詳細を見る'
+  String get showDetail => '詳細を見る';
+
+  /// ja: 'ほかに${count:int}件'
+  String rest({required int count}) => 'ほかに${count}件';
+
+  /// ja: '戻る'
+  String get back => '戻る';
+
+  /// ja: 'このまま追加'
+  String get add => 'このまま追加';
 }
 
 // Path: settings.settingsPage
@@ -543,6 +688,9 @@ class Translations$user$profilePage$ja {
 
   /// ja: 'プロフィール'
   String get profile => 'プロフィール';
+
+  /// ja: '年齢層は登録後に変更できません'
+  String get ageGroupCannotBeChanged => '年齢層は登録後に変更できません';
 }
 
 // Path: user.onboardPage
@@ -628,6 +776,37 @@ class Translations$group$shareLinkPage$joinedGroupDialog$ja {
 
   /// ja: 'グループに参加しました。'
   String get message => 'グループに参加しました。';
+}
+
+// Path: group.shareLinkPage.result
+class Translations$group$shareLinkPage$result$ja {
+  Translations$group$shareLinkPage$result$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'このグループを開く'
+  String get openGroup => 'このグループを開く';
+
+  /// ja: 'グループ一覧へ'
+  String get showGroups => 'グループ一覧へ';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  late final Translations$group$shareLinkPage$result$invalid$ja invalid =
+      Translations$group$shareLinkPage$result$invalid$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$expired$ja expired =
+      Translations$group$shareLinkPage$result$expired$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$joined$ja joined =
+      Translations$group$shareLinkPage$result$joined$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$limitOver$ja limitOver =
+      Translations$group$shareLinkPage$result$limitOver$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$notAuth$ja notAuth =
+      Translations$group$shareLinkPage$result$notAuth$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$unknown$ja unknown =
+      Translations$group$shareLinkPage$result$unknown$ja.internal(_root);
 }
 
 // Path: group.groupsPage.shareGroupHelpDialog
@@ -739,6 +918,39 @@ class Translations$item$itemPage$transfer$ja {
   String get moved => '移動しました。';
 }
 
+// Path: item.itemEditPage.metadata
+class Translations$item$itemEditPage$metadata$ja {
+  Translations$item$itemEditPage$metadata$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'ページの情報から入力しました'
+  String get filled => 'ページの情報から入力しました';
+
+  /// ja: '商品情報を取得中'
+  String get loading => '商品情報を取得中';
+
+  /// ja: '商品情報を取得しました'
+  String get success => '商品情報を取得しました';
+
+  /// ja: '画像は見つかりませんでした'
+  String get noImage => '画像は見つかりませんでした';
+
+  /// ja: '商品情報を取得できませんでした。このまま保存できます'
+  String get failed => '商品情報を取得できませんでした。このまま保存できます';
+
+  /// ja: '接続できませんでした。URLを残して、あとで再試行できます'
+  String get offline => '接続できませんでした。URLを残して、あとで再試行できます';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  /// ja: '手入力する'
+  String get manual => '手入力する';
+}
+
 // Path: item.itemEditPage.wishSeason
 class Translations$item$itemEditPage$wishSeason$ja {
   Translations$item$itemEditPage$wishSeason$ja.internal(this._root);
@@ -786,8 +998,8 @@ class Translations$item$purchasePage$purchasePlanDate$ja {
 
   // Translations
 
-  /// ja: '入力すると「購入予定」になります'
-  String get hint => '入力すると「購入予定」になります';
+  /// ja: '予定日が決まっている場合に入力して下さい'
+  String get hint => '予定日が決まっている場合に入力して下さい';
 }
 
 // Path: item.purchasePage.sentDate
@@ -798,8 +1010,83 @@ class Translations$item$purchasePage$sentDate$ja {
 
   // Translations
 
-  /// ja: '入力すると「購入済」になります'
-  String get hint => '入力すると「購入済」になります';
+  /// ja: 'わたした日を入力すると「購入済」になります'
+  String get hint => 'わたした日を入力すると「購入済」になります';
+}
+
+// Path: item.incomingShare.resume
+class Translations$item$incomingShare$resume$ja {
+  Translations$item$incomingShare$resume$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '前に共有した画像が残っています'
+  String get imageTitle => '前に共有した画像が残っています';
+
+  /// ja: '前に共有したURLが残っています'
+  String get title => '前に共有したURLが残っています';
+
+  /// ja: '${host:String}'
+  String message({required String host}) => '${host}';
+
+  /// ja: '再開'
+  String get resume => '再開';
+
+  /// ja: '破棄'
+  String get discard => '破棄';
+
+  /// ja: '閉じる'
+  String get close => '閉じる';
+}
+
+// Path: item.incomingShare.image
+class Translations$item$incomingShare$image$ja {
+  Translations$item$incomingShare$image$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '画像が大きすぎます（10MB未満にしてください）'
+  String get tooLarge => '画像が大きすぎます（10MB未満にしてください）';
+
+  /// ja: 'この形式の画像は追加できません'
+  String get unsupported => 'この形式の画像は追加できません';
+
+  /// ja: '画像を読み取れませんでした'
+  String get unreadable => '画像を読み取れませんでした';
+}
+
+// Path: item.incomingShare.leave
+class Translations$item$incomingShare$leave$ja {
+  Translations$item$incomingShare$leave$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '共有した画像はどうしますか'
+  String get imageTitle => '共有した画像はどうしますか';
+
+  /// ja: 'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。'
+  String get imageMessage => 'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。';
+
+  /// ja: '共有したURLをどうしますか？'
+  String get title => '共有したURLをどうしますか？';
+
+  /// ja: 'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。'
+  String get message => 'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。';
+
+  /// ja: 'あとで続ける'
+  String get later => 'あとで続ける';
+
+  /// ja: '破棄'
+  String get discard => '破棄';
+
+  /// ja: '編集に戻る'
+  String get back => '編集に戻る';
 }
 
 // Path: settings.settingsPage.account
@@ -869,8 +1156,8 @@ class Translations$settings$settingsPage$help$ja {
   /// ja: 'つかい方'
   String get howToUse => 'つかい方';
 
-  /// ja: 'お問い合わせ'
-  String get contactUs => 'お問い合わせ';
+  /// ja: 'ご意見・お問い合わせ'
+  String get contactUs => 'ご意見・お問い合わせ';
 
   /// ja: '開発者X (旧Twitter)'
   String get developerX => '開発者X (旧Twitter)';
@@ -1009,6 +1296,96 @@ class Translations$user$onboardPage$introduction$ja {
   String get message => 'まずはプロフィールを登録しましょう';
 }
 
+// Path: group.shareLinkPage.result.invalid
+class Translations$group$shareLinkPage$result$invalid$ja {
+  Translations$group$shareLinkPage$result$invalid$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '招待リンクが正しくありません'
+  String get title => '招待リンクが正しくありません';
+
+  /// ja: 'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。'
+  String get message => 'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。';
+}
+
+// Path: group.shareLinkPage.result.expired
+class Translations$group$shareLinkPage$result$expired$ja {
+  Translations$group$shareLinkPage$result$expired$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '招待リンクの有効期限が切れています'
+  String get title => '招待リンクの有効期限が切れています';
+
+  /// ja: '招待した人に、招待リンクをもう一度発行してもらってください。'
+  String get message => '招待した人に、招待リンクをもう一度発行してもらってください。';
+}
+
+// Path: group.shareLinkPage.result.joined
+class Translations$group$shareLinkPage$result$joined$ja {
+  Translations$group$shareLinkPage$result$joined$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'すでに参加しています'
+  String get title => 'すでに参加しています';
+
+  /// ja: 'このグループにはすでに参加しています。'
+  String get message => 'このグループにはすでに参加しています。';
+}
+
+// Path: group.shareLinkPage.result.limitOver
+class Translations$group$shareLinkPage$result$limitOver$ja {
+  Translations$group$shareLinkPage$result$limitOver$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '参加できるグループの上限です'
+  String get title => '参加できるグループの上限です';
+
+  /// ja: '使っていないグループから脱退して、もう一度お試しください。'
+  String get message => '使っていないグループから脱退して、もう一度お試しください。';
+}
+
+// Path: group.shareLinkPage.result.notAuth
+class Translations$group$shareLinkPage$result$notAuth$ja {
+  Translations$group$shareLinkPage$result$notAuth$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'ログイン情報を確認できません'
+  String get title => 'ログイン情報を確認できません';
+
+  /// ja: 'もう一度お試しください。'
+  String get message => 'もう一度お試しください。';
+}
+
+// Path: group.shareLinkPage.result.unknown
+class Translations$group$shareLinkPage$result$unknown$ja {
+  Translations$group$shareLinkPage$result$unknown$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '参加できたか確認できませんでした'
+  String get title => '参加できたか確認できませんでした';
+
+  /// ja: '通信環境を確認して、もう一度お試しください。'
+  String get message => '通信環境を確認して、もう一度お試しください。';
+}
+
 // Path: settings.settingsPage.account.pushNotification
 class Translations$settings$settingsPage$account$pushNotification$ja {
   Translations$settings$settingsPage$account$pushNotification$ja.internal(
@@ -1070,6 +1447,25 @@ extension on Translations {
       }) => '「${groupName}」から離脱しますか？',
       'group.shareLinkPage.joinedGroupDialog.title' => 'グループへ参加',
       'group.shareLinkPage.joinedGroupDialog.message' => 'グループに参加しました。',
+      'group.shareLinkPage.result.openGroup' => 'このグループを開く',
+      'group.shareLinkPage.result.showGroups' => 'グループ一覧へ',
+      'group.shareLinkPage.result.retry' => '再試行',
+      'group.shareLinkPage.result.invalid.title' => '招待リンクが正しくありません',
+      'group.shareLinkPage.result.invalid.message' =>
+        'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。',
+      'group.shareLinkPage.result.expired.title' => '招待リンクの有効期限が切れています',
+      'group.shareLinkPage.result.expired.message' =>
+        '招待した人に、招待リンクをもう一度発行してもらってください。',
+      'group.shareLinkPage.result.joined.title' => 'すでに参加しています',
+      'group.shareLinkPage.result.joined.message' => 'このグループにはすでに参加しています。',
+      'group.shareLinkPage.result.limitOver.title' => '参加できるグループの上限です',
+      'group.shareLinkPage.result.limitOver.message' =>
+        '使っていないグループから脱退して、もう一度お試しください。',
+      'group.shareLinkPage.result.notAuth.title' => 'ログイン情報を確認できません',
+      'group.shareLinkPage.result.notAuth.message' => 'もう一度お試しください。',
+      'group.shareLinkPage.result.unknown.title' => '参加できたか確認できませんでした',
+      'group.shareLinkPage.result.unknown.message' => '通信環境を確認して、もう一度お試しください。',
+      'group.shareLinkPage.pendingInvite' => '招待リンクを開いています。登録が終わるとグループに参加します',
       'group.groupsPage.title' => '参加中のグループ',
       'group.groupsPage.help' => 'ヘルプ',
       'group.groupsPage.shareGroupHelpDialog.title' => 'グループの共有/参加',
@@ -1123,12 +1519,24 @@ extension on Translations {
         required String value,
       }) => '星${value}',
       'item.itemsPage.sortOrder' => '並び替え',
+      'item.itemsPage.loadError' => '読み込めませんでした。再度お試しください。',
+      'item.itemsPage.retry' => '再試行',
+      'item.itemsPage.wanterFilterFormat' => ({
+        required String name,
+      }) => 'ほしい人: ${name}',
+      'item.itemsPage.clearFilters' => ({
+        required int count,
+      }) => 'すべて解除 (${count})',
+      'item.itemsPage.clearFiltersTooltip' => ({
+        required int count,
+      }) => '適用中の条件${count}件をすべて解除',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',
       'item.itemPage.purchaseSection.title' => '購入/購入予定情報',
       'item.itemPage.purchaseSection.message' => '以降の内容はグループ内の大人にだけ表示されます',
       'item.itemPage.purchase' => '購入/購入予定',
+      'item.itemPage.reserve' => '購入予定にする',
       'item.itemPage.transfer.menu' => '別のグループへ',
       'item.itemPage.transfer.copy' => '別のグループにコピー',
       'item.itemPage.transfer.move' => '別のグループに移動',
@@ -1136,6 +1544,14 @@ extension on Translations {
       'item.itemPage.transfer.noDestination' => 'コピー・移動できる他のグループがありません。',
       'item.itemPage.transfer.copied' => 'コピーしました。',
       'item.itemPage.transfer.moved' => '移動しました。',
+      'item.itemEditPage.metadata.filled' => 'ページの情報から入力しました',
+      'item.itemEditPage.metadata.loading' => '商品情報を取得中',
+      'item.itemEditPage.metadata.success' => '商品情報を取得しました',
+      'item.itemEditPage.metadata.noImage' => '画像は見つかりませんでした',
+      'item.itemEditPage.metadata.failed' => '商品情報を取得できませんでした。このまま保存できます',
+      'item.itemEditPage.metadata.offline' => '接続できませんでした。URLを残して、あとで再試行できます',
+      'item.itemEditPage.metadata.retry' => '再試行',
+      'item.itemEditPage.metadata.manual' => '手入力する',
       'item.itemEditPage.editTitle' => 'ほしいものを編集',
       'item.itemEditPage.createTitle' => 'ほしいものを作成',
       'item.itemEditPage.wishSeason.hint' => '例：クリスマス、誕生日',
@@ -1144,8 +1560,53 @@ extension on Translations {
       'item.purchasePage.purchase' => '購入/購入予定情報',
       'item.purchasePage.surprise.label' => 'サプライズ',
       'item.purchasePage.surprise.caption' => '状況を子供に知られたくない',
-      'item.purchasePage.purchasePlanDate.hint' => '入力すると「購入予定」になります',
-      'item.purchasePage.sentDate.hint' => '入力すると「購入済」になります',
+      'item.purchasePage.purchasePlanDate.hint' => '予定日が決まっている場合に入力して下さい',
+      'item.purchasePage.sentDate.hint' => 'わたした日を入力すると「購入済」になります',
+      'item.purchasePage.reservedByOther' => '予約した人だけが編集・解除できます',
+      'item.reserveSheet.detail' => '詳しく入力',
+      'item.reserveSheet.success' => '購入予定にしました',
+      'item.purchaseConflict.title' => '登録できませんでした',
+      'item.purchaseConflict.reservedBy' => ({
+        required String name,
+      }) => '${name}さんが先に購入情報を登録しました。',
+      'item.purchaseConflict.reserved' => '他のメンバーが先に購入情報を登録しました。',
+      'item.purchaseConflict.reservedByYou' => 'すでに予約済みです。',
+      'item.purchaseConflict.unknown' => 'すでに予約されています。最新の状況を確認してください。',
+      'item.purchaseConflict.changed' => '購入の状況が変わりました。最新の状況を確認してください。',
+      'item.purchaseConflict.deleted' => 'このほしいものは削除されました。',
+      'item.purchaseConflict.showDetail' => '詳細を見る',
+      'item.purchaseConflict.backToList' => '一覧へ戻る',
+      'item.incomingShare.noUrl' => '共有された内容にURLがありません',
+      'item.incomingShare.openAfterEditing' => '編集を終えると共有したURLを開きます',
+      'item.incomingShare.selectGroup' => '追加するグループを選択',
+      'item.incomingShare.expired' => '共有の期限が切れました',
+      'item.incomingShare.resume.imageTitle' => '前に共有した画像が残っています',
+      'item.incomingShare.resume.title' => '前に共有したURLが残っています',
+      'item.incomingShare.resume.message' => ({
+        required String host,
+      }) => '${host}',
+      'item.incomingShare.resume.resume' => '再開',
+      'item.incomingShare.resume.discard' => '破棄',
+      'item.incomingShare.resume.close' => '閉じる',
+      'item.incomingShare.image.tooLarge' => '画像が大きすぎます（10MB未満にしてください）',
+      'item.incomingShare.image.unsupported' => 'この形式の画像は追加できません',
+      'item.incomingShare.image.unreadable' => '画像を読み取れませんでした',
+      'item.incomingShare.leave.imageTitle' => '共有した画像はどうしますか',
+      'item.incomingShare.leave.imageMessage' =>
+        'あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。',
+      'item.incomingShare.leave.title' => '共有したURLをどうしますか？',
+      'item.incomingShare.leave.message' =>
+        'あとで続けると、URLだけが24時間残ります。入力した内容は残りません。',
+      'item.incomingShare.leave.later' => 'あとで続ける',
+      'item.incomingShare.leave.discard' => '破棄',
+      'item.incomingShare.leave.back' => '編集に戻る',
+      'item.duplicate.title' => '同じURLのほしいものがあります',
+      'item.duplicate.wanter' => ({required String name}) => 'ほしい人: ${name}',
+      'item.duplicate.unset' => '未設定',
+      'item.duplicate.showDetail' => '詳細を見る',
+      'item.duplicate.rest' => ({required int count}) => 'ほかに${count}件',
+      'item.duplicate.back' => '戻る',
+      'item.duplicate.add' => 'このまま追加',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',
@@ -1163,7 +1624,7 @@ extension on Translations {
       'settings.settingsPage.layout.colorTheme' => 'カラー',
       'settings.settingsPage.help.head' => 'ヘルプ',
       'settings.settingsPage.help.howToUse' => 'つかい方',
-      'settings.settingsPage.help.contactUs' => 'お問い合わせ',
+      'settings.settingsPage.help.contactUs' => 'ご意見・お問い合わせ',
       'settings.settingsPage.help.developerX' => '開発者X (旧Twitter)',
       'settings.settingsPage.help.privacyPolicy' => 'プライバシーポリシー',
       'settings.settingsPage.help.license' => 'ライセンス',
@@ -1203,6 +1664,7 @@ extension on Translations {
       'user.welcomePage.forFirstTimers' => 'はじめての方はこちら',
       'user.welcomePage.accountLink' => 'アカウント連携',
       'user.profilePage.profile' => 'プロフィール',
+      'user.profilePage.ageGroupCannotBeChanged' => '年齢層は登録後に変更できません',
       'user.onboardPage.start' => 'はじめる',
       'user.onboardPage.introduction.title' => 'はじめに',
       'user.onboardPage.introduction.message' => 'まずはプロフィールを登録しましょう',

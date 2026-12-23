@@ -1,13 +1,16 @@
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/components/item_images.dart';
+import 'package:flutter_app/app/pages/item/components/purchase_conflict_dialog.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/common.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:pattern_formatter/pattern_formatter.dart';
 import 'package:reactive_date_time_picker/reactive_date_time_picker.dart';
@@ -19,14 +22,38 @@ class PurchasePage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncItem = ref.watch(ItemDetailProviders.itemProvider);
+    final user = ref.watch(authUserProvider).value;
 
     return asyncItem.when(
-      data: (item) => _PurchaseForm(item: item),
+      data: (item) {
+        // 一瞬なのでログインユーザーの取得中は何も表示しない
+        if (user == null) {
+          return const SizedBox.shrink();
+        }
+
+        final purchase = item?.purchase;
+        return purchase != null && purchase.uid != user.id.value
+            ? const _ReservedByOther()
+            : _PurchaseForm(item: item);
+      },
       error: ErrorView.new,
       // 一瞬なのでローディング中は何も表示しない
       loading: () => const SizedBox.shrink(),
     );
   }
+}
+
+/// 他の人が予約している場合の案内
+class _ReservedByOther extends StatelessWidget {
+  const _ReservedByOther();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(i18n.item.purchasePage.purchase)),
+    body: PagePadding(
+      child: Text(i18n.item.purchasePage.reservedByOther),
+    ),
+  );
 }
 
 class _PurchaseForm extends HookConsumerWidget {
@@ -46,7 +73,14 @@ class _PurchaseForm extends HookConsumerWidget {
             child: Scaffold(
               appBar: AppBar(
                 title: Text(i18n.item.purchasePage.purchase),
-                actions: const [_Submit(), Gap(8), _DeleteButton()],
+                actions: [
+                  const _Submit(),
+                  // 解除は購入情報がある場合のみ
+                  if (value.purchase != null) ...const [
+                    Gap(8),
+                    _DeleteButton(),
+                  ],
+                ],
               ),
               body: SingleChildScrollView(
                 child: PagePadding(
@@ -127,30 +161,50 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
       ),
     );
     final usecase = ref.read(purchaseUsecaseProvider);
-    if (isAdd) {
-      await usecase.add(
-        itemId: itemId!,
-        price: price?.parseCurrency().toInt(),
-        buyerName: buyerName,
-        planDate: planDate,
-        surprise: surprise,
-        sentAt: sentAt,
-        memo: memo,
-      );
-    } else {
-      await usecase.update(
-        itemId: itemId!,
-        price: price?.parseCurrency().toInt(),
-        buyerName: buyerName,
-        planDate: planDate,
-        surprise: surprise,
-        sentAt: sentAt,
-        memo: memo,
-      );
-    }
+    await execute(
+      action: () async {
+        try {
+          if (isAdd) {
+            await usecase.add(
+              itemId: itemId!,
+              price: price?.parseCurrency().toInt(),
+              buyerName: buyerName,
+              planDate: planDate,
+              surprise: surprise,
+              sentAt: sentAt,
+              memo: memo,
+              entry: PurchaseEntry.detail,
+            );
+          } else {
+            await usecase.update(
+              itemId: itemId!,
+              price: price?.parseCurrency().toInt(),
+              buyerName: buyerName,
+              planDate: planDate,
+              surprise: surprise,
+              sentAt: sentAt,
+              memo: memo,
+            );
+          }
+        } on BusinessException catch (e) {
+          final conflicted =
+              e.exceptionType == BusinessExceptionType.purchaseAlreadyReserved;
+          if (!conflicted || !context.mounted) {
+            rethrow;
+          }
+          // 入力内容で他の人の購入情報を更新しないように、画面を離れる
+          await showPurchaseConflictDialog(
+            context: context,
+            ref: ref,
+            itemId: itemId!,
+          );
+          return;
+        }
 
-    // 遷移元にポップ
-    navigator.pop();
+        // 遷移元にポップ
+        navigator.pop();
+      },
+    );
   }
 }
 

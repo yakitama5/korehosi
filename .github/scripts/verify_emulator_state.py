@@ -164,7 +164,8 @@ def validation_errors(state):
     participants = state["participants"]
     if (len(participants) != 1 or participants[0]["path"] != f"groups/{group_id}/participants/{uid}"
             or any(participants[0]["data"].get(key) != user["data"].get(key)
-                   for key in ("id", "name", "ageGroup", "joinGroupIds"))):
+                   for key in ("id", "name", "ageGroup"))
+            or "joinGroupIds" in participants[0]["data"]):
         errors.append("Functions participant projection is missing or does not match the user")
     return errors
 

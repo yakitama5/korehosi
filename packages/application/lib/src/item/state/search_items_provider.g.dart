@@ -70,7 +70,7 @@ final class SearchItemsProvider
   }
 }
 
-String _$searchItemsHash() => r'824173ad11f72aeccc06f6be3abf907af205d7d8';
+String _$searchItemsHash() => r'e02ed45f59f4672582574a9b12d46436fe40e0ca';
 
 /// ほしい物の一覧
 

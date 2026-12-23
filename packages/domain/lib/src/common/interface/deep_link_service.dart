@@ -16,5 +16,13 @@ abstract class DeepLinkService {
   Stream<Uri> fetchDynamicLink();
 
   /// リンクを生成する
-  Future<String> buildLink({required Uri uri});
+  ///
+  /// [title]、[description]、[imageUrl]は共有先のプレビューに表示される。
+  /// 第三者にも見えるため、個人やグループを特定する情報は含めない。
+  Future<String> buildLink({
+    required Uri uri,
+    required String title,
+    required String description,
+    String? imageUrl,
+  });
 }

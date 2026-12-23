@@ -27,6 +27,11 @@ itemsPage:
   selectNumberText: "${length:int}件選択"
   wishRankFormat: "星${value:String}"
   sortOrder: 並び替え
+  loadError: 読み込めませんでした。再度お試しください。
+  retry: 再試行
+  wanterFilterFormat: "ほしい人: ${name:String}"
+  clearFilters: "すべて解除 (${count:int})"
+  clearFiltersTooltip: "適用中の条件${count:int}件をすべて解除"
 itemPage:
   deletedItem: >-
     ほしいものが見つかりませんでした。
@@ -39,6 +44,7 @@ itemPage:
     title: 購入/購入予定情報
     message: 以降の内容はグループ内の大人にだけ表示されます
   purchase: 購入/購入予定
+  reserve: 購入予定にする
   transfer:
     menu: 別のグループへ
     copy: 別のグループにコピー
@@ -48,6 +54,15 @@ itemPage:
     copied: コピーしました。
     moved: 移動しました。
 itemEditPage:
+  metadata:
+    filled: ページの情報から入力しました
+    loading: 商品情報を取得中
+    success: 商品情報を取得しました
+    noImage: 画像は見つかりませんでした
+    failed: 商品情報を取得できませんでした。このまま保存できます
+    offline: 接続できませんでした。URLを残して、あとで再試行できます
+    retry: 再試行
+    manual: 手入力する
   editTitle: ほしいものを編集
   createTitle: ほしいものを作成
   wishSeason:
@@ -61,6 +76,52 @@ purchasePage:
     label: サプライズ
     caption: 状況を子供に知られたくない
   purchasePlanDate:
-    hint: 入力すると「購入予定」になります
+    hint: 予定日が決まっている場合に入力して下さい
   sentDate:
-    hint: 入力すると「購入済」になります
+    hint: わたした日を入力すると「購入済」になります
+  reservedByOther: 予約した人だけが編集・解除できます
+reserveSheet:
+  detail: 詳しく入力
+  success: 購入予定にしました
+purchaseConflict:
+  title: 登録できませんでした
+  reservedBy: "${name:String}さんが先に購入情報を登録しました。"
+  reserved: 他のメンバーが先に購入情報を登録しました。
+  reservedByYou: すでに予約済みです。
+  unknown: すでに予約されています。最新の状況を確認してください。
+  changed: 購入の状況が変わりました。最新の状況を確認してください。
+  deleted: このほしいものは削除されました。
+  showDetail: 詳細を見る
+  backToList: 一覧へ戻る
+incomingShare:
+  noUrl: 共有された内容にURLがありません
+  openAfterEditing: 編集を終えると共有したURLを開きます
+  selectGroup: 追加するグループを選択
+  expired: 共有の期限が切れました
+  resume:
+    imageTitle: 前に共有した画像が残っています
+    title: 前に共有したURLが残っています
+    message: "${host:String}"
+    resume: 再開
+    discard: 破棄
+    close: 閉じる
+  image:
+    tooLarge: 画像が大きすぎます（10MB未満にしてください）
+    unsupported: この形式の画像は追加できません
+    unreadable: 画像を読み取れませんでした
+  leave:
+    imageTitle: 共有した画像はどうしますか
+    imageMessage: あとで続ける場合は、画像だけを24時間保持します。入力した内容は残りません。
+    title: 共有したURLをどうしますか？
+    message: あとで続けると、URLだけが24時間残ります。入力した内容は残りません。
+    later: あとで続ける
+    discard: 破棄
+    back: 編集に戻る
+duplicate:
+  title: 同じURLのほしいものがあります
+  wanter: "ほしい人: ${name:String}"
+  unset: 未設定
+  showDetail: 詳細を見る
+  rest: "ほかに${count:int}件"
+  back: 戻る
+  add: このまま追加

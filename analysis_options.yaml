@@ -15,6 +15,11 @@ analyzer:
     invalid_annotation_target: ignore
     todo: ignore
     hack: ignore
+    # 一時的な抑止(#182の段階1)。Flutter 3.50でMaterial/Cupertino/localizationsの
+    # 内蔵版が非推奨になったが、material_ui / cupertino_uiへの移行は依存の
+    # メジャー更新を伴うため段階3で行う。段階3のIssueでこの行を削除すること。
+    # ほかの非推奨も見えなくなるため、長く残さない。
+    deprecated_member_use: ignore
 
 # Keep the existing opt-in policy for package-specific diagnostics.
 plugins:

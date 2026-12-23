@@ -32,8 +32,13 @@ class NetworkImageWithPlaceholder extends StatelessWidget {
         height: height,
         width: width,
         fit: fit,
+        // releaseでは未処理の失敗がURL入りでCrashlyticsへ送られるため受け取る
+        errorListener: (_) {},
         placeholder: (context, url) =>
             ShimmerWidget.rectangular(height: height, width: width),
+        // 読み込めない画像は空の表示にする
+        errorWidget: (context, url, error) =>
+            _EmptyImage(height: height, width: width),
       ),
     );
   }

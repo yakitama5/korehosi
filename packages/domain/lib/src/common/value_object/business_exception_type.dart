@@ -33,4 +33,6 @@ enum BusinessExceptionType {
   appInPurchasePolicyPackageNotExist,
   // アプリ内購入:無効な商品
   appInPurchasePolicyPackageNotActive,
+  // 購入予約ポリシーエラー:他で予約済
+  purchaseAlreadyReserved,
 }

@@ -40,6 +40,26 @@ describe('purchase status', () => {
     );
   });
 
+  it('treats a purchase without a planned date as planned', () => {
+    const purchase = snapshot({planDate: null, sentAt: null, surprise: false});
+    const status = getPurchaseStatus(purchase);
+    assert.equal(status, PURCHASE_STATUS.PURCHASE_PLAN);
+    assert.equal(
+      getChildPurchaseStatus(purchase, status),
+      PURCHASE_STATUS.PURCHASE_PLAN,
+    );
+  });
+
+  it('hides a surprise without a planned date from children', () => {
+    const purchase = snapshot({surprise: true});
+    const status = getPurchaseStatus(purchase);
+    assert.equal(status, PURCHASE_STATUS.PURCHASE_PLAN);
+    assert.equal(
+      getChildPurchaseStatus(purchase, status),
+      PURCHASE_STATUS.NOT_PURCHASED,
+    );
+  });
+
   it('shows a purchased surprise to children', () => {
     const purchase = snapshot({sentAt: new Date(), surprise: true});
     assert.equal(

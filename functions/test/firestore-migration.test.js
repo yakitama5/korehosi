@@ -61,6 +61,7 @@ describe('Firestore data migration', () => {
     };
     const group = {
       ref: {collection: () => names},
+      data: () => ({}),
     };
     const stream = (values) => async function* () {
       yield* values;
@@ -74,6 +75,9 @@ describe('Firestore data migration', () => {
       logger: {log: () => {}},
     });
 
-    assert.deepEqual(summary, {set: 2, update: 1, delete: 2});
+    assert.deepEqual(
+      summary,
+      {set: 2, update: 1, delete: 2, releasedReservations: 0},
+    );
   });
 });

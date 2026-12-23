@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/routes/src/providers/pending_route_provider.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:go_router/go_router.dart';
 import 'package:packages_application/item.dart';
@@ -23,7 +24,16 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     // RouterNotifier 自身の state は認証状態に依存しないため、listenSelf では
     // サインイン/サインアウトを検知できない。
     ref
-      ..listen(authStatusProvider, (_, _) => routerListener?.call())
+      ..listen(authStatusProvider, (previous, next) {
+        // 保持した遷移先は、サインアウトや別の利用者に引き継がない
+        final previousId = previous?.value?.userId;
+        if (previousId != null &&
+            next.hasValue &&
+            next.value?.userId != previousId) {
+          ref.read(pendingRouteProvider.notifier).clear();
+        }
+        routerListener?.call();
+      })
       ..listen(authUserProvider, (_, _) => routerListener?.call());
   }
 
@@ -31,6 +41,10 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     BuildContext context,
     GoRouterState routeState,
   ) async {
+    // 招待を直接開いた場合に、認証の確認前に画面を表示しないよう準備を待つ
+    if (state.isLoading && resolvePendingLocation(routeState.uri) != null) {
+      await future;
+    }
     if (state.isLoading || state.hasError) {
       return null;
     }
@@ -45,6 +59,7 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
     final authUser = await ref.watch(authStatusProvider.future);
     if (authUser == null && (isSplash || !isNotAuthLocations)) {
       // オンボーディングへ
+      ref.read(pendingRouteProvider.notifier).holdRedirected(routeState.uri);
       return const OnboardStartRouteData().location;
     }
 
@@ -53,9 +68,13 @@ class RouterNotifier extends _$RouterNotifier implements Listenable {
       final user = await ref.watch(authUserProvider.future);
       if (user == null &&
           !location.startsWith(const AccountRouteData().location)) {
+        ref.read(pendingRouteProvider.notifier).holdRedirected(routeState.uri);
         return const OnboardFormRouteData().location;
       } else if (isSplash || isNotAuthLocations) {
-        return const ItemsRouteData().location;
+        // 保持した遷移先は並行する redirect でも失わないよう、ここでは消さない。
+        // 利用する画面が消す。
+        return ref.read(pendingRouteProvider) ??
+            const ItemsRouteData().location;
       }
     }
 

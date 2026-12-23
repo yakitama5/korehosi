@@ -25,5 +25,6 @@ businessException(context=BusinessExceptionType):
   googleSignInUnknown: Google認証に失敗しました。
   appInPurchasePolicyPackageNotExist: 購入処理に失敗しました。
   appInPurchasePolicyPackageNotActive: 購入処理に失敗しました。
+  purchaseAlreadyReserved: すでに予約されています。最新の状況を確認してください。
 errorMessage:
   unexpected: 予期せぬエラーが発生しました。

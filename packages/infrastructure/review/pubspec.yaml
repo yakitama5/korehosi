@@ -1,0 +1,22 @@
+name: infrastructure_review
+description: "This package requests store reviews with the official OS dialog."
+publish_to: "none"
+version: 0.0.1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  in_app_review: ^2.0.12
+  packages_domain:
+    path: ../../domain
+  riverpod: ^3.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pedantic_mono: ^1.39.0
+
+resolution: workspace

@@ -1,6 +1,8 @@
 import 'package:collection/collection.dart';
+import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/src/common/config/web_app_config.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
+import 'package:packages_application/src/common/usecase/analytics_usecase.dart';
 import 'package:packages_application/src/group/config/group_config.dart';
 import 'package:packages_application/src/group/state/current_group_id_provider.dart';
 import 'package:packages_application/src/group/state/group_provider.dart';
@@ -86,7 +88,12 @@ class GroupUsecase with RunUsecaseMixin {
   /// グループを削除
   Future<void> delete({required GroupId groupId}) => execute(
     ref,
-    action: () => ref.read(groupRepositoryProvider).delete(groupId: groupId),
+    action: () async {
+      // 削除後はユーザー情報が更新されるため、先に取得しておく
+      final user = await ref.read(authUserProvider.future);
+      await ref.read(groupRepositoryProvider).delete(groupId: groupId);
+      await _switchCurrentGroupFrom(groupId: groupId, user: user);
+    },
   );
 
   /// グループから脱退
@@ -113,24 +120,30 @@ class GroupUsecase with RunUsecaseMixin {
       await ref
           .read(groupRepositoryProvider)
           .leave(groupId: groupId, userId: user.id);
-
-      final sessionRepository = ref.read(userSessionRepositoryProvider);
-      final currentGroupId = sessionRepository.fetchCurrentGroupId();
-      if (currentGroupId != groupId) {
-        return;
-      }
-
-      final nextGroupId = user.joinGroupIds
-          ?.where((joinedGroupId) => joinedGroupId != groupId)
-          .firstOrNull;
-      if (nextGroupId == null) {
-        await sessionRepository.removeCurrentGroupId();
-      } else {
-        await sessionRepository.setCurrentGroupId(groupId: nextGroupId);
-      }
-      ref.invalidate(currentGroupIdProvider);
+      await _switchCurrentGroupFrom(groupId: groupId, user: user);
     },
   );
+
+  /// 選択中のグループを脱退・削除した場合、残りのグループへ切り替える。
+  Future<void> _switchCurrentGroupFrom({
+    required GroupId groupId,
+    required User? user,
+  }) async {
+    final sessionRepository = ref.read(userSessionRepositoryProvider);
+    if (sessionRepository.fetchCurrentGroupId() != groupId) {
+      return;
+    }
+
+    final nextGroupId = user?.joinGroupIds
+        ?.where((joinedGroupId) => joinedGroupId != groupId)
+        .firstOrNull;
+    if (nextGroupId == null) {
+      await sessionRepository.removeCurrentGroupId();
+    } else {
+      await sessionRepository.setCurrentGroupId(groupId: nextGroupId);
+    }
+    ref.invalidate(currentGroupIdProvider);
+  }
 
   /// グループの欲しい物上限を解放する
   Future<void> upgradeLimitedReleasePlan({required GroupId groupId}) async {
@@ -162,9 +175,23 @@ class GroupUsecase with RunUsecaseMixin {
   Future<void> joinGroup({required ShareLinkId shareLinkId}) => execute(
     ref,
     action: () async {
-      final code = await ref
-          .read(groupRepositoryProvider)
-          .joinGroup(shareLinkId: shareLinkId);
+      final JoinGroupErrorCode? code;
+      var result = InviteJoinOutcome.failed;
+      try {
+        code = await ref
+            .read(groupRepositoryProvider)
+            .joinGroup(shareLinkId: shareLinkId);
+        result = switch (code) {
+          null => InviteJoinOutcome.success,
+          JoinGroupErrorCode.joinedGroup => InviteJoinOutcome.alreadyJoined,
+          JoinGroupErrorCode.invalidDate => InviteJoinOutcome.expired,
+          JoinGroupErrorCode.overCount => InviteJoinOutcome.overLimit,
+          JoinGroupErrorCode.invalidRequest => InviteJoinOutcome.invalid,
+          JoinGroupErrorCode.notAuth => InviteJoinOutcome.notAuth,
+        };
+      } finally {
+        trackEvent(ref, InviteJoinResult(result: result));
+      }
 
       switch (code) {
         case null:
@@ -196,6 +223,26 @@ class GroupUsecase with RunUsecaseMixin {
     disableLoading: true,
   );
 
+  /// 招待先が参加済みのグループであれば、そのIDを返す
+  ///
+  /// 分からない場合はnull。
+  Future<GroupId?> findJoinedGroupId({required ShareLinkId shareLinkId}) async {
+    try {
+      final link = await ref
+          .read(groupRepositoryProvider)
+          .fetchShareLink(shareLinkId: shareLinkId)
+          .first;
+      final user = await ref.read(authUserProvider.future);
+      final joinGroupIds = user?.joinGroupIds ?? const <GroupId>[];
+      return link != null && joinGroupIds.contains(link.groupId)
+          ? link.groupId
+          : null;
+    } on Object catch (_) {
+      // データの不整合などのErrorでも、結果画面は表示できるようにする
+      return null;
+    }
+  }
+
   /// グループの共有リンクを生成する
   Future<String> buildShareLink({
     required GroupId groupId,
@@ -212,7 +259,15 @@ class GroupUsecase with RunUsecaseMixin {
       // DynamicLinkの作成
       final path = locationBuilder(shareLinkId);
       final uri = Uri.parse(webAppConfig.appWebUrL + path);
-      return ref.read(deepLinkServiceProvider).buildLink(uri: uri);
+      // プレビューは第三者にも見えるため、グループ名や招待者名は含めない
+      return ref
+          .read(deepLinkServiceProvider)
+          .buildLink(
+            uri: uri,
+            title: i18n.group.inviteLink.title,
+            description: i18n.group.inviteLink.description,
+            imageUrl: '${webAppConfig.appWebUrL}/icons/Icon-512.png',
+          );
     },
   );
 

@@ -6,7 +6,19 @@ const ERROR_CODE = Object.freeze({
   OVER_COUNT: 'over-count',
 });
 
+// 招待の有効日数の上限。firestore.rules の shareLinks と
+// アプリの groupConfig.validDays と揃える。
+const MAX_VALID_DAYS = 3;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 const responseError = (errorCode) => ({errorCode});
+
+/**
+ * @param {*} value possible document ID
+ * @return {boolean} whether the value can refer to a document
+ */
+const isDocumentId = (value) =>
+  typeof value === 'string' && value.length > 0 && !value.includes('/');
 
 /**
  * @param {*} value possible Date or Firestore Timestamp
@@ -74,11 +86,17 @@ function createJoinGroupHandler({
       const createdAt = toDate(link.createdAt);
       const validDays = Number(link.validDays);
       if (!createdAt || !Number.isFinite(validDays) || validDays < 0 ||
-        typeof link.groupId !== 'string' || link.groupId.length === 0) {
+        !isDocumentId(link.groupId) ||
+        createdAt.getTime() > now() + CLOCK_SKEW_MS) {
         return responseError(ERROR_CODE.INVALID_PARAM);
       }
-      const expiresAt = new Date(createdAt.getTime());
-      expiresAt.setDate(expiresAt.getDate() + validDays);
+      // createdAt is written by clients. The server-assigned creation time of
+      // the document bounds it, so a future date cannot extend the link.
+      const storedAt = toDate(linkSnap.createTime) || createdAt;
+      const expiresAt = new Date(
+        Math.min(createdAt.getTime(), storedAt.getTime()));
+      expiresAt.setDate(expiresAt.getDate() +
+        Math.min(validDays, MAX_VALID_DAYS));
       if (expiresAt.getTime() <= now()) {
         return responseError(ERROR_CODE.INVALID_DATE);
       }
@@ -104,7 +122,14 @@ function createJoinGroupHandler({
       const joinGroupIds = Array.isArray(userSnap.data().joinGroupIds) ?
         userSnap.data().joinGroupIds : [];
       if (joinGroupIds.length >= maxGroupCount) {
-        return responseError(ERROR_CODE.OVER_COUNT);
+        // IDs of deleted groups can remain in old data; they do not count.
+        const joinedGroups = await Promise.all(
+          joinGroupIds.filter(isDocumentId).map((id) =>
+            transaction.get(db.collection('groups').doc(id))));
+        const existingCount = joinedGroups.filter(({exists}) => exists).length;
+        if (existingCount >= maxGroupCount) {
+          return responseError(ERROR_CODE.OVER_COUNT);
+        }
       }
 
       transaction.update(groupRef, {

@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -7,12 +8,18 @@ const {
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
 const {
+  arrayUnion,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } = require('firebase/firestore');
 const {
   ref,
@@ -103,30 +110,197 @@ describe('Firebase security rules', () => {
     });
   });
 
+  const seedProfile = (userId, data) =>
+    testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', userId), {
+        id: userId,
+        ...data,
+      });
+    });
+
+  // The shape which the previous and current apps send during onboarding.
+  const onboard = ({
+    userId = 'newcomer',
+    gid = 'new-group',
+    user = {},
+    group = {},
+  } = {}) => {
+    const db = testEnv.authenticatedContext(userId).firestore();
+    return runTransaction(db, async (transaction) => {
+      transaction.set(doc(db, 'users', userId), {
+        id: userId,
+        ageGroup: 'adult',
+        name: null,
+        joinGroupIds: [gid],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        ...user,
+      });
+      transaction.set(doc(db, 'groups', gid), {
+        id: gid,
+        name: 'New family',
+        joinUids: [userId],
+        ownerUid: userId,
+        itemCount: null,
+        premium: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        ...group,
+      });
+    });
+  };
+
+  it('allows onboarding with the first group', async () => {
+    await assertSucceeds(onboard());
+    await assertSucceeds(onboard({
+      userId: 'longest',
+      gid: 'longest-group',
+      user: {ageGroup: 'child', name: '😀'.repeat(30)},
+    }));
+  });
+
+  it('rejects invalid onboarding data', async () => {
+    const invalidUsers = [
+      {name: 'a'.repeat(31)},
+      {name: 1},
+      {unknown: true},
+      {id: outsiderId},
+      {ageGroup: 'parent'},
+      {createdAt: new Date(0)},
+      {updatedAt: new Date(0)},
+      {joinGroupIds: []},
+      {joinGroupIds: [1]},
+      {joinGroupIds: 'new-group'},
+      {joinGroupIds: ['new-group', 'new-group']},
+      {joinGroupIds: ['new-group', 'other']},
+      {joinGroupIds: ['not-created']},
+      {joinGroupIds: [groupId]},
+    ];
+    for (const user of invalidUsers) {
+      await assertFails(onboard({user}));
+    }
+    await assertFails(setDoc(doc(outsiderFirestore(), 'users', outsiderId), {
+      id: outsiderId,
+      ageGroup: 'adult',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }));
+  });
+
+  it('rejects self-granted premium and adding others on creation', async () => {
+    await assertFails(onboard({group: {premium: true}}));
+    await assertFails(onboard({group: {joinUids: ['newcomer', memberId]}}));
+    await assertFails(setDoc(doc(memberFirestore(), 'groups', 'premium'), {
+      id: 'premium',
+      name: 'Premium',
+      ownerUid: memberId,
+      joinUids: [memberId],
+      premium: true,
+    }));
+  });
+
+  // The shape which the previous and current apps send to add a group.
+  const addGroups = (gids, {userId = memberId, create = gids} = {}) => {
+    const db = testEnv.authenticatedContext(userId).firestore();
+    return runTransaction(db, async (transaction) => {
+      for (const gid of create) {
+        transaction.set(doc(db, 'groups', gid), {
+          id: gid,
+          name: 'Another',
+          joinUids: [userId],
+          ownerUid: userId,
+          itemCount: 0,
+          premium: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      transaction.update(doc(db, 'users', userId), {
+        joinGroupIds: arrayUnion(...gids),
+      });
+    });
+  };
+
+  it('allows adding one newly created own group', async () => {
+    await seedProfile(memberId, {ageGroup: 'adult', joinGroupIds: [groupId]});
+
+    await assertSucceeds(addGroups(['second']));
+
+    const user = await getDoc(doc(memberFirestore(), 'users', memberId));
+    assert.deepEqual(user.data().joinGroupIds, [groupId, 'second']);
+  });
+
+  it('rejects adding any other group to own membership list', async () => {
+    await seedProfile(memberId, {ageGroup: 'adult', joinGroupIds: []});
+    await seedProfile(outsiderId, {ageGroup: 'adult', joinGroupIds: []});
+
+    // An existing own group, a group owned by someone else, and an unknown ID.
+    await assertFails(addGroups([groupId], {create: []}));
+    await assertFails(
+      addGroups([groupId], {userId: outsiderId, create: []}));
+    await assertFails(addGroups(['unknown'], {create: []}));
+    // Only one group per write, even when both are newly created.
+    await assertFails(addGroups(['first', 'second']));
+    // A new group does not allow another ID to come along.
+    await assertFails(
+      addGroups(['third', groupId], {create: ['third']}));
+  });
+
   it('allows users to access only their own profile', async () => {
+    await seedProfile(memberId, {
+      ageGroup: 'adult',
+      name: 'Member',
+      joinGroupIds: [groupId, 'other'],
+    });
     const ownProfile = doc(memberFirestore(), 'users', memberId);
     const otherProfile = doc(memberFirestore(), 'users', outsiderId);
 
-    await assertSucceeds(
-      setDoc(ownProfile, {
-        id: memberId,
-        ageGroup: 'adult',
-        name: 'Member',
-        joinGroupIds: [groupId, 'other'],
-      }),
-    );
     await assertSucceeds(getDoc(ownProfile));
     await assertFails(getDoc(otherProfile));
     await assertSucceeds(updateDoc(ownProfile, {name: 'New name'}));
+    await assertFails(updateDoc(ownProfile, {name: 'a'.repeat(31)}));
+    await assertFails(updateDoc(ownProfile, {name: 1}));
+    await assertFails(updateDoc(ownProfile, {updatedAt: new Date(0)}));
+    await assertFails(updateDoc(ownProfile, {unknown: true}));
     await assertFails(updateDoc(ownProfile, {ageGroup: 'child'}));
     await assertFails(updateDoc(ownProfile, {id: outsiderId}));
+    await assertFails(
+      updateDoc(ownProfile, {joinGroupIds: [groupId, groupId]}));
+    await assertFails(
+      updateDoc(ownProfile, {joinGroupIds: ['other', groupId]}));
+    // Leaving does not send updatedAt.
     await assertSucceeds(updateDoc(ownProfile, {joinGroupIds: [groupId]}));
     await assertFails(
       updateDoc(ownProfile, {joinGroupIds: [groupId, outsiderId]}),
     );
   });
 
+  it('allows the profile update payload without changing age group', async () => {
+    await seedProfile(adultId, {
+      ageGroup: 'adult',
+      name: 'Before',
+      joinGroupIds: [groupId],
+    });
+    const profile = doc(adultFirestore(), 'users', adultId);
+
+    // Previous apps overwrite the whole document with a new updatedAt.
+    await assertSucceeds(
+      setDoc(profile, {
+        id: adultId,
+        ageGroup: 'adult',
+        name: 'After',
+        joinGroupIds: [groupId],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    const updatedProfile = await assertSucceeds(getDoc(profile));
+    assert.equal(updatedProfile.data().name, 'After');
+    assert.equal(updatedProfile.data().ageGroup, 'adult');
+  });
+
   it('prevents a child from granting themselves adult access', async () => {
+    await seedProfile(childId, {ageGroup: 'child'});
     const childProfile = doc(childFirestore(), 'users', childId);
     const deletedChildProfile = doc(
       childFirestore(),
@@ -134,9 +308,6 @@ describe('Firebase security rules', () => {
       childId,
     );
 
-    await assertSucceeds(
-      setDoc(childProfile, {id: childId, ageGroup: 'child'}),
-    );
     await assertFails(updateDoc(childProfile, {ageGroup: 'adult'}));
     await assertFails(deleteDoc(childProfile));
     await assertFails(
@@ -149,9 +320,7 @@ describe('Firebase security rules', () => {
         ageGroup: 'child',
       });
     });
-    await assertFails(
-      setDoc(childProfile, {id: childId, ageGroup: 'adult'}),
-    );
+    await assertFails(onboard({userId: childId}));
   });
 
   it('allows only valid self-owned wish reminder settings', async () => {
@@ -261,6 +430,37 @@ describe('Firebase security rules', () => {
     await assertSucceeds(deleteDoc(adultPurchase));
   });
 
+  it('lets only the reserving adult edit or release a purchase', async () => {
+    const purchaseOf = (db) => doc(db, 'groups', groupId, 'purchases', 'gift');
+    const reserved = purchaseOf(adultFirestore());
+    const other = purchaseOf(memberFirestore());
+    const child = purchaseOf(childFirestore());
+    const data = (uid, price = 1) => ({id: 'gift', uid, price});
+
+    await assertFails(setDoc(reserved, data(memberId)));
+    await assertFails(setDoc(child, data(childId)));
+    await assertSucceeds(setDoc(reserved, data(adultId)));
+
+    await assertSucceeds(getDoc(reserved));
+    await assertSucceeds(getDoc(other));
+    await assertFails(getDoc(child));
+
+    await assertSucceeds(updateDoc(reserved, {price: 2}));
+    await assertFails(updateDoc(reserved, {uid: memberId}));
+    await assertFails(updateDoc(other, {price: 3}));
+    await assertFails(updateDoc(other, {uid: memberId}));
+    // Previous apps overwrite the whole document with their own user ID.
+    await assertFails(setDoc(other, data(memberId, 3)));
+    await assertFails(updateDoc(child, {price: 3}));
+
+    await assertFails(deleteDoc(other));
+    await assertFails(deleteDoc(child));
+    await assertSucceeds(deleteDoc(reserved));
+    // Releasing a missing purchase stays harmless.
+    await assertSucceeds(deleteDoc(other));
+    await assertFails(deleteDoc(child));
+  });
+
   it('protects archived purchase details from children', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       for (const collection of ['_cpurchases', '_dpurchases']) {
@@ -318,6 +518,51 @@ describe('Firebase security rules', () => {
     },
   );
 
+  it('allows the owner to delete a group as previous apps do', async () => {
+    const db = memberFirestore();
+    await assertFails(deleteDoc(doc(db, 'groups', groupId)));
+    await assertSucceeds(runTransaction(db, async (transaction) => {
+      const groupRef = doc(db, 'groups', groupId);
+      const group = await transaction.get(groupRef);
+      transaction.delete(groupRef).set(doc(db, '_dgroups', groupId), {
+        ...group.data(),
+        updatedAt: serverTimestamp(),
+      });
+    }));
+  });
+
+  it('rejects archiving a group that is not being deleted', async () => {
+    const archive = (uid) => ({
+      id: groupId,
+      ownerUid: uid,
+      joinUids: [uid],
+    });
+    await assertFails(setDoc(
+      doc(outsiderFirestore(), '_dgroups', groupId), archive(outsiderId)));
+    await assertFails(setDoc(
+      doc(adultFirestore(), '_dgroups', groupId), archive(adultId)));
+    await assertFails(setDoc(
+      doc(memberFirestore(), '_dgroups', groupId), archive(memberId)));
+    await assertFails(setDoc(
+      doc(outsiderFirestore(), '_dgroups', 'unknown'), archive(outsiderId)));
+  });
+
+  it('rejects reusing the ID of a deleted group', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), '_dgroups', 'deleted'), {
+        id: 'deleted',
+        joinUids: [memberId],
+      });
+    });
+    await assertFails(setDoc(doc(outsiderFirestore(), 'groups', 'deleted'), {
+      id: 'deleted',
+      name: 'Reused',
+      ownerUid: outsiderId,
+      joinUids: [outsiderId],
+      premium: false,
+    }));
+  });
+
   it('allows only a non-owner member to remove themselves', async () => {
     const adultGroup = doc(adultFirestore(), 'groups', groupId);
     const ownerGroup = doc(memberFirestore(), 'groups', groupId);
@@ -333,24 +578,130 @@ describe('Firebase security rules', () => {
     );
   });
 
+  const shareLinkData = (id, overrides = {}) => ({
+    id,
+    groupId,
+    validDays: 3,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  });
+
+  const createShareLink = (firestore, id, overrides = {}) =>
+    setDoc(doc(firestore, 'shareLinks', id), shareLinkData(id, overrides));
+
+  const seedShareLink = () => testEnv.withSecurityRulesDisabled(
+    (context) => createShareLink(context.firestore(), 'invite'),
+  );
+
   it(
     'allows signed-in users to resolve links but only members create them',
     async () => {
-      const memberLink = doc(memberFirestore(), 'shareLinks', 'invite');
-      const outsiderLink = doc(outsiderFirestore(), 'shareLinks', 'invite');
-
+      await assertSucceeds(createShareLink(memberFirestore(), 'invite'));
       await assertSucceeds(
-        setDoc(memberLink, {id: 'invite', groupId, validDays: 1}),
+        getDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
       );
-      await assertSucceeds(getDoc(outsiderLink));
-      await assertFails(
-        setDoc(
-          doc(outsiderFirestore(), 'shareLinks', 'invalid'),
-          {id: 'invalid', groupId, validDays: 1},
-        ),
-      );
+      await assertFails(createShareLink(outsiderFirestore(), 'invalid'));
+      await assertFails(createShareLink(
+        testEnv.unauthenticatedContext().firestore(),
+        'anonymous',
+      ));
     },
   );
+
+  it('rejects links for groups the creator does not belong to', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'groups', 'other'), {
+        id: 'other',
+        name: 'Other',
+        ownerUid: outsiderId,
+        joinUids: [outsiderId],
+      });
+    });
+
+    await assertFails(createShareLink(memberFirestore(), 'other-link', {
+      groupId: 'other',
+    }));
+    await assertFails(createShareLink(memberFirestore(), 'missing-link', {
+      groupId: 'missing',
+    }));
+  });
+
+  it('accepts only a short validity period on creation', async () => {
+    await assertSucceeds(
+      createShareLink(memberFirestore(), 'one-day', {validDays: 1}),
+    );
+    for (const [index, validDays] of [0, 4, 30, 1.5, '3'].entries()) {
+      await assertFails(createShareLink(
+        memberFirestore(),
+        `days-${index}`,
+        {validDays},
+      ));
+    }
+  });
+
+  it('requires server timestamps and the expected fields', async () => {
+    const db = memberFirestore();
+    const past = new Date('2020-01-01T00:00:00Z');
+    for (const key of ['id', 'groupId', 'validDays', 'createdAt',
+      'updatedAt']) {
+      const data = shareLinkData(`no-${key}`);
+      delete data[key];
+      await assertFails(setDoc(doc(db, 'shareLinks', `no-${key}`), data));
+    }
+    await assertFails(
+      createShareLink(db, 'old-created', {createdAt: past}),
+    );
+    await assertFails(
+      createShareLink(db, 'old-updated', {updatedAt: past}),
+    );
+    await assertFails(createShareLink(db, 'extra', {extra: true}));
+    await assertFails(createShareLink(db, 'mismatch', {id: 'another'}));
+  });
+
+  it('does not allow links to be changed after creation', async () => {
+    await seedShareLink();
+    const link = doc(memberFirestore(), 'shareLinks', 'invite');
+
+    for (const change of [
+      {groupId: 'other'},
+      {validDays: 1},
+      {createdAt: serverTimestamp()},
+      {updatedAt: serverTimestamp()},
+      {extra: true},
+    ]) {
+      await assertFails(updateDoc(link, change));
+    }
+    await assertFails(createShareLink(memberFirestore(), 'invite'));
+  });
+
+  it('allows lookup by ID only', async () => {
+    await seedShareLink();
+    const anonymous = testEnv.unauthenticatedContext().firestore();
+
+    for (const db of [memberFirestore(), outsiderFirestore()]) {
+      await assertFails(getDocs(collection(db, 'shareLinks')));
+      await assertFails(getDocs(query(
+        collection(db, 'shareLinks'),
+        where('groupId', '==', groupId),
+      )));
+    }
+    await assertSucceeds(
+      getDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
+    );
+    await assertFails(getDoc(doc(anonymous, 'shareLinks', 'invite')));
+  });
+
+  it('allows only group members to delete links', async () => {
+    await seedShareLink();
+
+    await assertFails(
+      deleteDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
+    );
+    await assertSucceeds(
+      deleteDoc(doc(memberFirestore(), 'shareLinks', 'invite')),
+    );
+  });
 
   it('allows only group members to upload image files', async () => {
     const imagePath = `group/${groupId}/item/item/image`;

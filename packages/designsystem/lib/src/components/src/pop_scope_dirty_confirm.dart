@@ -4,9 +4,17 @@ import 'package:nested/nested.dart';
 import 'package:packages_designsystem/i18n/strings.g.dart';
 
 class PopScopeDirtyConfirm extends SingleChildStatelessWidget {
-  const PopScopeDirtyConfirm({super.key, super.child, required this.dirty});
+  const PopScopeDirtyConfirm({
+    super.key,
+    super.child,
+    required this.dirty,
+    this.onConfirmLeave,
+  });
 
   final bool? dirty;
+
+  /// 指定した場合は、変更の有無にかかわらず閉じてよいかをこの結果で決める
+  final Future<bool> Function()? onConfirmLeave;
 
   @override
   Widget buildWithChild(BuildContext context, Widget? child) {
@@ -24,6 +32,14 @@ class PopScopeDirtyConfirm extends SingleChildStatelessWidget {
         }
 
         final navigator = Navigator.of(context);
+
+        final confirmLeave = onConfirmLeave;
+        if (confirmLeave != null) {
+          if (await confirmLeave()) {
+            navigator.pop();
+          }
+          return;
+        }
 
         // 内容が変更されていなければ閉じる
         if (dirty != true) {

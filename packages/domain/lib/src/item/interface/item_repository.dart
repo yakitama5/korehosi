@@ -15,9 +15,10 @@ ItemRepository itemRepository(Ref ref) =>
 
 /// ほしい物を管理するリポジトリ
 abstract class ItemRepository {
-  // グループ内のほしいものを検索
+  /// グループ内のほしいものを検索
+  /// [cursor] がない場合は先頭から取得する
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,
@@ -30,6 +31,14 @@ abstract class ItemRepository {
     required GroupId groupId,
     required ItemId itemId,
     required AgeGroup ageGroup,
+  });
+
+  /// いずれかのURLが[urls]と一致するほしい物
+  /// [urls]は`normalizeItemUrl`した値。購入詳細と画像は読み込まない。
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
   });
 
   /// ほしい物を追加

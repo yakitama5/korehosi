@@ -6,7 +6,7 @@ SDK selected by `.fvmrc`; the CLI and application must use the same Dart SDK:
 
 ```sh
 export PATH="$PWD/.fvm/flutter_sdk/bin:$HOME/.pub-cache/bin:$PATH"
-dart pub global activate patrol_cli 4.9.0
+dart pub global activate patrol_cli 4.10.0
 patrol doctor
 ```
 
@@ -89,10 +89,71 @@ Remove these forwards after testing with `adb -s "$ANDROID_DEVICE_ID" reverse
 --remove tcp:PORT` for each of the four ports. The development package is
 `com.yakuran.family_wish_list.dev`, separate from the production application.
 
+### Invite flow (not yet run)
+
+`patrol_test/invite_flow_test.dart` covers opening an invite while signed out,
+registering, returning to the invite result screen, and cancelling the invite
+before registering. It has only been statically analyzed; it has not been run
+on a device or simulator, and the CI workflow does not run it (the workflow
+targets `critical_flow_test.dart` and expects one successful test).
+
+Run it manually against fresh emulators, the same way as the critical path:
+
+```sh
+patrol test \
+  --target patrol_test/invite_flow_test.dart \
+  --uninstall --full-isolation \
+  --dart-define-from-file ../../.github/e2e_dart_defines.json \
+  --dart-define useFirebaseEmulators=true
+```
+
+The join callable enforces App Check, so a successful join is not exercised.
+The test opens the in-app route directly and does not cover Branch links or the
+OS link handling. Cold and warm starts for each user state and server response
+are covered by `apps/app/test/app/routes/invite_routing_test.dart`, and
+concurrent joins by `functions/test/join-group.rules.test.js`.
+
+## 外部共有の端末確認 (未実行)
+
+共有の受信から保存までの流れは、Widgetテスト
+(`apps/app/test/app/share/share_acceptance_test.dart`) で固定している。
+端末の共有シート、nativeの受け口、OSによる起動は対象外で、次の手順で確認する。
+結果は全て未実行。
+
+Android (コマンドは共有シートの代わり。共有シートからの操作も1回は確認する):
+
+```sh
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT 'https://example.com/item' \
+  -n <applicationId>/com.yakuran.family_wish_list.MainActivity
+```
+
+- cold: `adb shell am force-stop <applicationId>` の後に実行する。
+- warm: アプリを前面にした状態で、他のアプリから共有する。
+- 背面復帰: アプリを背面にした状態で共有する。
+
+iOS: Share Extension を有効にするまで実行できない
+(`documents/ios-share-extension.md`)。有効化の後、Safari の共有シートから
+共有し、アプリを開く。
+
+画像1枚の共有は、端末の写真アプリから行う (Android は JPEG・PNG・HEIC、
+10MB以上の画像、URL付きの共有。iOS は有効化の後)。
+
+期待する結果: URL・画像入りの作成フォームが1回だけ開き、保存まで完了する。
+
+| OS | 起動 | 登録済み | 未認証 | 未登録 | グループ未選択 | 2グループ |
+|---|---|---|---|---|---|---|
+| Android | cold | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| Android | warm | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| Android | 背面復帰 | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| iOS | cold | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| iOS | 背面復帰 | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+
 ## GitHub Actions
 
-The `Patrol E2E` workflow has manual and scheduled triggers. It does not run on
-pull requests. Scheduled runs and manual runs with `build_local_simulator=false`
+The `Patrol E2E` workflow has a manual trigger only; scheduled runs are
+currently disabled. It does not run on pull requests. Runs with
+`build_local_simulator=false` and the default `platform=all`
 run both iOS and Android critical paths. They upload Patrol and Firebase Emulator
 logs, including `firebase-debug.log` and `firestore-debug.log`; an iOS failure
 also captures the current simulator screen and Xcode test results.
@@ -114,8 +175,8 @@ The Linux job enables KVM permissions using the emulator action's documented
 configuration and checks acceleration before boot. It requires acceleration
 instead of silently falling back to software CPU emulation: the earlier AVD
 reported a system-process ANR before the application was installed. Manual
-runs can select `platform=android` or `platform=ios`; the default and scheduled
-runs cover both. `build_local_simulator=true` selects the iOS artifact build
+runs can select `platform=android` or `platform=ios`; the default
+covers both. `build_local_simulator=true` selects the iOS artifact build
 regardless of that platform choice.
 
 After the UI test succeeds, both jobs run a read-only server-state check:

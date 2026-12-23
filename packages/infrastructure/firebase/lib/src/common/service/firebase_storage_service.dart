@@ -2,7 +2,12 @@ import 'package:cross_file/cross_file.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:infrastructure_firebase/src/common/state/firebase_storage_provider.dart';
 import 'package:packages_domain/common.dart';
+import 'package:packages_domain/share.dart';
 import 'package:riverpod/riverpod.dart';
+
+/// 内容から判定した形式。判定できない場合はPNGとして扱う。
+String uploadContentType(List<int> bytes) =>
+    imageMimeTypeOf(bytes) ?? 'image/png';
 
 /// Firebaseを利用したサービスの実装
 class FirebaseStorageService implements StorageService {
@@ -24,9 +29,10 @@ class FirebaseStorageService implements StorageService {
     final imageRef = storage.ref(id.value);
 
     // メタデータの定義
-    // TODO(yakitama5): `contentType`を修正しないといけない
     final imageData = await xfile.readAsBytes();
-    final metadata = SettableMetadata(contentType: 'image/png');
+    final metadata = SettableMetadata(
+      contentType: uploadContentType(imageData),
+    );
 
     // Webを考慮し `putData`を利用
     // Note: https://stackoverflow.com/questions/58459483/unsupported-operation-platform-operatingsystem

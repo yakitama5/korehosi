@@ -97,3 +97,6 @@ Use the explicit alias for any deploy operation:
 firebase deploy --project dev
 firebase deploy --project prod
 ```
+
+For the v1.2.0 rollout, do not deploy everything at once. Follow
+[release-1.2.0-deploy.md](release-1.2.0-deploy.md).

@@ -1,13 +1,17 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/components/item_detail_pager.dart';
 import 'package:flutter_app/app/pages/item/components/item_images.dart';
 import 'package:flutter_app/app/pages/item/components/item_transfer_group_bottom_sheet.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
+import 'package:flutter_app/app/pages/item/components/reserve_purchase_bottom_sheet.dart';
 import 'package:flutter_app/app/pages/item/extension/purchase_status_icon_extension.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:packages_application/common.dart';
@@ -16,6 +20,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
@@ -28,27 +33,10 @@ class ItemPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authUserProvider);
     final item = ref.watch(ItemDetailProviders.itemProvider);
-    final searchItems = ref.watch(searchAllItemsProvider);
+    _useDetailViewed(ref, item, user);
 
     // 欲しい物と購入情報に応じて判定を行う
     return switch ((item, user)) {
-      // 欲しい物が見つからない場合は削除された扱い
-      (AsyncData(value: null), AsyncData(value: final _)) => ErrorView(
-        i18n.item.itemPage.deletedItem,
-        null,
-      ),
-
-      // 欲しい物が存在する場合は明細を表示
-      (
-        AsyncData(value: final Item itemData),
-        AsyncData(value: final User userData),
-      ) =>
-        _SwipeableItemDetailView(
-          initialItem: itemData,
-          user: userData,
-          searchItems: searchItems.value,
-        ),
-
       // どちらかがエラーの場合はエラー
       (AsyncError(error: final error, stackTrace: final stackTrace), _) ||
       (
@@ -56,34 +44,128 @@ class ItemPage extends HookConsumerWidget {
         AsyncError(error: final error, stackTrace: final stackTrace),
       ) => ErrorView(error, stackTrace),
 
-      // 一瞬なのでローディング中は何も表示しない
+      // 再読み込み中も直前の値を表示し続ける。
+      // 画面を作り直すと、スワイプした位置やシートの呼び出し元が失われる
+
+      // 欲しい物が見つからない場合は削除された扱い
+      (
+        AsyncValue(hasValue: true, value: null),
+        AsyncValue(hasValue: true),
+      ) =>
+        ErrorView(i18n.item.itemPage.deletedItem, null),
+
+      // 欲しい物が存在する場合は明細を表示
+      (
+        AsyncValue(value: final Item itemData),
+        AsyncValue(value: final User userData),
+      ) =>
+        _SwipeableItemDetailView(initialItem: itemData, user: userData),
+
+      // 一瞬なので初回のローディング中は何も表示しない
       _ => const SizedBox.shrink(),
     };
   }
+
+  /// 開いたrouteの欲しい物を最初に表示できた時に、1回だけ計測する
+  void _useDetailViewed(
+    WidgetRef ref,
+    AsyncValue<Item?> item,
+    AsyncValue<User?> user,
+  ) {
+    final viewedId = useRef<ItemId?>(null);
+    // 別の欲しい物を開いた直後は直前の値が残るため、読込の完了を待つ
+    final shownId =
+        !item.isLoading &&
+            !item.hasError &&
+            !user.hasError &&
+            user.value != null
+        ? item.value?.id
+        : null;
+    useEffect(() {
+      if (shownId != null && viewedId.value != shownId) {
+        viewedId.value = shownId;
+        ref.read(analyticsUsecaseProvider).track(const ItemDetailViewed());
+      }
+      return null;
+    }, [shownId]);
+  }
 }
 
-class _SwipeableItemDetailView extends StatelessWidget {
+class _SwipeableItemDetailView extends ConsumerWidget {
   const _SwipeableItemDetailView({
     required this.initialItem,
     required this.user,
-    required this.searchItems,
   });
 
   final Item initialItem;
   final User user;
-  final List<Item>? searchItems;
 
   @override
-  Widget build(BuildContext context) {
-    final items = searchItems;
-    if (items == null || !items.any((item) => item.id == initialItem.id)) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(itemSearchIndexProvider(itemId: initialItem.id));
+    // 読み込み済の一覧にない場合は、スワイプできない
+    if (index == null) {
       return _ItemDetailView(item: initialItem, user: user);
     }
+    final totalCount =
+        ref.watch(searchItemsProvider(page: 1)).value?.totalCount ?? 0;
 
     return ItemDetailPager(
-      items: items,
-      initialItemId: initialItem.id,
-      itemBuilder: (_, item) => _ItemDetailView(item: item, user: user),
+      // 更新で並びが変わった場合は対象の欲しい物に留まり、通知などで別の欲しい物を
+      // 開いた場合はそのページから表示し直すように作り直す
+      key: ValueKey((initialItem.id, index)),
+      itemCount: max(totalCount, index + 1),
+      initialIndex: index,
+      itemBuilder: (_, i) => i == index
+          ? _ItemDetailView(item: initialItem, user: user)
+          : _PagedItemDetailView(index: i, user: user),
+    );
+  }
+}
+
+/// 検索結果の指定した位置にある欲しいもの
+class _PagedItemDetailView extends ConsumerWidget {
+  const _PagedItemDetailView({required this.index, required this.user});
+
+  final int index;
+  final User user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = index ~/ itemsPageConfig.pageSize + 1;
+    final indexInPage = index % itemsPageConfig.pageSize;
+    final response = ref.watch(searchItemsProvider(page: page));
+
+    // 再読み込み中も直前の値を表示し続ける
+    final data = response.value;
+    if (data != null) {
+      // 件数を取得した後に削除された場合は範囲外になる。戻れるようにAppBarは残す
+      return indexInPage < data.items.length
+          ? _ItemDetailView(item: data.items[indexInPage], user: user)
+          : Scaffold(appBar: AppBar());
+    }
+
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: response.hasError && !response.isLoading
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(i18n.item.itemsPage.loadError),
+                  const Gap(16),
+                  FilledButton.icon(
+                    onPressed: () => ref
+                        .read(itemUsecaseProvider)
+                        .refreshSearchItems()
+                        .ignore(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(i18n.item.itemsPage.retry),
+                  ),
+                ],
+              )
+            : const CircularProgressIndicator(),
+      ),
     );
   }
 }
@@ -142,9 +224,12 @@ class _ItemDetailView extends HookConsumerWidget with PresentationMixin {
               const Gap(8),
               _PurchaseStatus(purchaseStatus: item.purchaseStatus),
               const Gap(32),
-              TextWithLabel(item.name, label: i18n.user.common.name),
+              TextWithLabel(item.name, label: i18n.item.common.itemName),
               const Gap(16),
-              TextWithLabel(item.wanterName, label: i18n.item.common.itemName),
+              TextWithLabel(
+                item.wanterName,
+                label: i18n.item.common.wanterName,
+              ),
               const Gap(16),
               _WishRank(wishRank: item.wishRank),
               const Gap(16),
@@ -345,6 +430,10 @@ class _PurchaseInfo extends HookWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _PurchaseInfoTitle(),
+        if (purchase != null && purchase!.uid != user.id.value) ...[
+          const Gap(8),
+          Text(i18n.item.purchasePage.reservedByOther),
+        ],
         const Gap(16),
         TextWithLabel(
           purchase?.price?.formatCurrency(
@@ -409,12 +498,37 @@ class _PurchaseFab extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isChild = user.ageGroup == AgeGroup.child;
 
-    // 子供の場合はボタンを非表示
-    if (isChild) {
+    // 子供と、他の人が予約している場合はボタンを非表示
+    final purchase = item.purchase;
+    if (isChild || (purchase != null && purchase.uid != user.id.value)) {
       return const SizedBox.shrink();
     }
 
+    // 未予約の場合は最小限の確認で購入予定にする
+    if (purchase == null) {
+      return FloatingActionButton.extended(
+        heroTag: null,
+        onPressed: () {
+          // スワイプした先の場合はルートが別の欲しい物を指しているため、
+          // 再読み込みで表示が戻らないようにルートを合わせる
+          final router = GoRouter.of(context);
+          final location = ItemRouteData(item.id.value).location;
+          ReservePurchaseBottomSheet.show(
+            context: context,
+            ref: ref,
+            item: item,
+            entry: PurchaseEntry.detail,
+            onReserved: () => router.go(location),
+          );
+        },
+        icon: const Icon(Icons.add_shopping_cart),
+        label: Text(i18n.item.itemPage.reserve),
+      );
+    }
+
     return FloatingActionButton.extended(
+      // 前後の欲しい物も同じ画面内に作るため、Heroを使わない
+      heroTag: null,
       onPressed: () => _onPurchase(context),
       icon: const Icon(Icons.shopping_bag),
       label: Text(i18n.item.itemPage.purchase),

@@ -5,7 +5,6 @@ import 'package:infrastructure_firebase/src/group/model/firestore_group_model.da
 import 'package:infrastructure_firebase/src/group/model/firestore_share_link_model.dart';
 import 'package:infrastructure_firebase/src/group/model/functions_join_group_response.dart';
 import 'package:infrastructure_firebase/src/group/model/join_group_request.dart';
-import 'package:infrastructure_firebase/src/group/state/firestore_deleted_group_provider.dart';
 import 'package:infrastructure_firebase/src/group/state/firestore_group_provider.dart';
 import 'package:infrastructure_firebase/src/group/state/firestore_share_link_provider.dart';
 import 'package:infrastructure_firebase/src/user/state/firestore_user_provider.dart';
@@ -85,19 +84,12 @@ class FirebaseGroupRepository implements GroupRepository {
 
   @override
   Future<void> delete({required GroupId groupId}) async {
-    final firestore = ref.read(firestoreProvider);
-    await firestore.runTransaction((transaction) async {
-      // 削除前の状態を保持
-      final docRef = ref.read(groupDocumentRefProvider(groupId: groupId));
-      final delDocRef = ref.read(dgroupDocumentRefProvider(groupId: groupId));
-      final doc = await transaction.get(docRef);
-
-      transaction
-          // ドキュメントの削除
-          .delete(docRef)
-          // 削除用ドキュメントの追加
-          .set<FirestoreGroupModel>(delDocRef, doc.data()!);
-    });
+    // 参加者のユーザー情報も更新するため、Functionsで削除する
+    final functions = ref.read(firebaseFunctionsProvider);
+    final result = await functions
+        .httpsCallable('v2DeleteGroup')
+        .call<Map<String, dynamic>>({'groupId': groupId.value});
+    handleDeleteGroupResponse(result.data);
   }
 
   @override
@@ -178,6 +170,18 @@ class FirebaseGroupRepository implements GroupRepository {
 
     // 登録後のIDを返却する
     return docRef.id;
+  }
+}
+
+/// `v2DeleteGroup`の応答を例外へ変換する。
+void handleDeleteGroupResponse(Map<String, dynamic> data) {
+  switch (data['errorCode']) {
+    case null:
+      return;
+    case 'not-auth':
+      throw const BusinessException(BusinessExceptionType.notAuth);
+    default:
+      throw const UnknownException();
   }
 }
 

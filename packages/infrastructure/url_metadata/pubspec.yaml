@@ -1,0 +1,22 @@
+name: infrastructure_url_metadata
+description: "This package reads metadata of web pages."
+publish_to: "none"
+version: 0.0.1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  charset: ^2.0.1
+  html: ^0.15.8
+  http: ^1.7.0
+  packages_domain:
+    path: ../../domain
+
+dev_dependencies:
+  fake_async: ^1.3.3
+  flutter_test:
+    sdk: flutter
+  pedantic_mono: ^1.39.0
+
+resolution: workspace

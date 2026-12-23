@@ -4,14 +4,14 @@ publish_to: "none"
 version: 0.0.1
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.14.4
 
 dependencies:
   logger: ^2.8.0
-  riverpod: ^3.4.3
-  uuid: ^4.6.0
+  riverpod: ^3.5.0
+  uuid: ^4.7.0
 
 dev_dependencies:
-  pedantic_mono: ^1.38.1
+  pedantic_mono: ^1.39.0
 
 resolution: workspace

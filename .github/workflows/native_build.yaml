@@ -1,0 +1,134 @@
+name: Native Build
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - apps/app/android/**
+      - apps/app/ios/**
+      # pluginの追加や更新はnative側の差分が無くてもビルドに影響する
+      - .fvmrc
+      - '**/pubspec.yaml'
+      - pubspec.lock
+      - third_party/**
+      - .github/workflows/native_build.yaml
+      - .github/actions/setup-application-runtime/**
+      - .github/e2e_dart_defines.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# 秘密情報は使わない。ダミーの値でコンパイルとnativeのテストだけを行う。
+jobs:
+  android:
+    name: 🤖Android build and unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 💾Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare dummy environment
+        run: |
+          for ENV_PATH in packages/infrastructure/firebase/scripts/env packages/infrastructure/revenue_cat/scripts/env; do
+            mkdir -p "$ENV_PATH"
+            printf '%s\n' \
+              'RECPTCHA_SITE_KEY=local-test-only' \
+              'REVENUE_CAT_KEY_APPLE_STORE=local-test-only' \
+              'REVENUE_CAT_KEY_PLAY_STORE=local-test-only' > "$ENV_PATH/.env"
+            cp "$ENV_PATH/.env" "$ENV_PATH/.env.dev"
+          done
+          # Gradleはdebugビルドでもreleaseの署名設定を読むため、使わない値を置く
+          printf '%s\n' \
+            'storePassword=local-test-only' \
+            'keyPassword=local-test-only' \
+            'keyAlias=local-test-only' \
+            'storeFile=unused-ci-signing.jks' > apps/app/android/key.properties
+      - name: ⚙️Setup Application Runtime
+        uses: ./.github/actions/setup-application-runtime
+      - name: Build debug APK
+        working-directory: apps/app
+        run: >-
+          flutter build apk --debug
+          --dart-define-from-file ../../.github/e2e_dart_defines.json
+      - name: 🧪Unit test
+        working-directory: apps/app/android
+        # applicationIdなどはdart-definesで決まるため、Flutterと同じ形式で渡す
+        run: |
+          DART_DEFINES=$(jq -r 'to_entries | map("\(.key)=\(.value)" | @base64) | join(",")' ../../../.github/e2e_dart_defines.json)
+          ./gradlew :app:testDebugUnitTest -Pdart-defines="$DART_DEFINES"
+
+  ios:
+    # cspell:ignore iphonesimulator appex
+    name: 🍎iOS build with Share Extension
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: 💾Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Prepare dummy environment
+        run: |
+          for ENV_PATH in packages/infrastructure/firebase/scripts/env packages/infrastructure/revenue_cat/scripts/env; do
+            mkdir -p "$ENV_PATH"
+            printf '%s\n' \
+              'RECPTCHA_SITE_KEY=local-test-only' \
+              'REVENUE_CAT_KEY_APPLE_STORE=local-test-only' \
+              'REVENUE_CAT_KEY_PLAY_STORE=local-test-only' > "$ENV_PATH/.env"
+            cp "$ENV_PATH/.env" "$ENV_PATH/.env.dev"
+          done
+          printf 'iosBundleId=%s\n' "$(jq -r '.iosBundleId' .github/e2e_dart_defines.json)" > apps/app/ios/Flutter/Dart-Defines.xcconfig
+      - name: ⚙️Setup Application Runtime
+        uses: ./.github/actions/setup-application-runtime
+      # コミット済みのプロジェクトは署名に影響するため、CI上だけで追加する
+      - name: Add Share Extension
+        run: |
+          gem install xcodeproj -v 1.28.1 --no-document
+          ruby apps/app/ios/scripts/add_share_extension.rb apps/app/ios
+          git diff apps/app/ios > "$RUNNER_TEMP/first.diff"
+          ruby apps/app/ios/scripts/add_share_extension.rb apps/app/ios
+          git diff apps/app/ios | cmp - "$RUNNER_TEMP/first.diff"
+      - name: Build simulator app
+        # The Xcode service-file build phase invokes FlutterFire CLI.
+        working-directory: apps/app
+        run: |
+          dart pub global activate flutterfire_cli 1.4.1
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          flutter build ios --simulator --debug \
+            --dart-define-from-file ../../.github/e2e_dart_defines.json
+      # SwiftPMの解決結果はXcodeでしか更新できないため、CIの結果を取り込めるようにする
+      - name: Show resolved Swift package changes
+        if: ${{ !cancelled() }}
+        run: git diff -- '*Package.resolved'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: swift-package-resolved
+          path: apps/app/ios/**/Package.resolved
+          if-no-files-found: warn
+      - name: Verify the embedded extension
+        working-directory: apps/app/build/ios/iphonesimulator
+        run: |
+          APPEX=Runner.app/PlugIns/ShareExtension.appex
+          test -d "$APPEX"
+          read_key() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
+          test "$(read_key "$APPEX" CFBundleIdentifier)" = "$(read_key Runner.app CFBundleIdentifier).ShareExtension"
+          for KEY in CFBundleShortVersionString CFBundleVersion; do
+            test "$(read_key "$APPEX" "$KEY")" = "$(read_key Runner.app "$KEY")"
+          done

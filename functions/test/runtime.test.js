@@ -13,10 +13,13 @@ describe('Functions runtime', () => {
         'scheduledBatchUpdatePurchaseStatus',
         'scheduledRetryUserDeletions',
         'scheduledWishDateReminders',
+        'v2DeleteGroup',
         'v2DeleteUser',
         'v2JoinGroup',
         'v2OnCreateMessage',
         'v2OnDeleteGroup',
+        'v2OnPurchaseStatusChanged',
+        'v2OnUpdateGroup',
         'v2OnWriteUser',
       ]);
       for (const handler of Object.values(handlers)) {

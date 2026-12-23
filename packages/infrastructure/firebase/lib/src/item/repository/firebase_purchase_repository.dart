@@ -1,9 +1,12 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:infrastructure_firebase/src/common/state/firestore_provider.dart';
 import 'package:infrastructure_firebase/src/item/model/firestore_purchase_model.dart';
+import 'package:infrastructure_firebase/src/item/repository/purchase_reservation.dart';
 import 'package:infrastructure_firebase/src/item/state/firestore_buyer_names_provider.dart';
 import 'package:infrastructure_firebase/src/item/state/firestore_item_provider.dart';
 import 'package:infrastructure_firebase/src/item/state/firestore_purchase_provider.dart';
-import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
@@ -32,6 +35,30 @@ class FirebasePurchaseRepository implements PurchaseRepository {
   }
 
   @override
+  Future<Map<ItemId, Purchase>> fetchByItemIds({
+    required GroupId groupId,
+    required List<ItemId> itemIds,
+  }) async {
+    final collection = ref.read(
+      purchaseCollectionRefProvider(groupId: groupId),
+    );
+    final snapshots = await Future.wait([
+      for (final chunk in chunkForWhereIn(itemIds))
+        // 通信できない場合に、購入情報がないと扱わないようにサーバーから読む
+        collection
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get(const GetOptions(source: Source.server)),
+    ]);
+
+    // `Purchase`は`Item`と同ID形態を利用する
+    return {
+      for (final snapshot in snapshots)
+        for (final doc in snapshot.docs)
+          ItemId(doc.id): doc.data().toDomainModel(),
+    };
+  }
+
+  @override
   Future<void> add({
     required GroupId groupId,
     required ItemId itemId,
@@ -43,19 +70,11 @@ class FirebasePurchaseRepository implements PurchaseRepository {
     String? memo,
     required UserId userId,
   }) async {
-    // 更新対象の欲しいものの存在チェック
-    final itemDocRef = ref.watch(
-      itemDocumentRefProvider(groupId: groupId, itemId: itemId),
-    );
-    final itemSnap = await itemDocRef.get();
-    if (!itemSnap.exists) {
-      throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
-    }
-
     // `Purchase`は`Item`と同ID形態を利用する
     final purchaseId = PurchaseId(itemId.value);
-
-    // 新しいドキュメントを取得
+    final itemDocRef = ref.read(
+      itemDocumentRefProvider(groupId: groupId, itemId: itemId),
+    );
     final purchaseDocRef = ref.read(
       purchaseDocumentRefProvider(groupId: groupId, purchaseId: purchaseId),
     );
@@ -72,23 +91,22 @@ class FirebasePurchaseRepository implements PurchaseRepository {
       sentAt: sentAt,
     );
 
-    // 購入状況取得
-    final purchaseStatus = purchase
-        .purchaseStatus(ageGroup: AgeGroup.adult)
-        .name;
-    final childViewPurchaseStatus = purchase
-        .purchaseStatus(ageGroup: AgeGroup.child)
-        .name;
-
-    return ref.watch(firestoreProvider).runTransaction((transaction) async {
-      // 購入状況の登録
-      transaction.set(purchaseDocRef, purchase)
-      // 欲しいものドキュメントの購入状況を同時に更新する
-      .update(itemDocRef, {
-        'purchaseStatus': purchaseStatus,
-        'childViewPurchaseStatus': childViewPurchaseStatus,
-      });
-    });
+    await runReservation(
+      // 予約済の内容を上書きしないように、存在確認と登録を同時に行う
+      transaction: () =>
+          ref.read(firestoreProvider).runTransaction((transaction) async {
+            final itemSnap = await transaction.get(itemDocRef);
+            final purchaseSnap = await transaction.get(purchaseDocRef);
+            ensureReservable(
+              itemExists: itemSnap.exists,
+              purchaseExists: purchaseSnap.exists,
+            );
+            _setPurchase(transaction, itemDocRef, purchaseDocRef, purchase);
+          }),
+      isReserved: () => purchaseDocRef
+          .get(const GetOptions(source: Source.server))
+          .then((snap) => snap.exists),
+    );
   }
 
   @override
@@ -102,52 +120,60 @@ class FirebasePurchaseRepository implements PurchaseRepository {
     DateTime? sentAt,
     String? memo,
     required UserId userId,
-  }) async {
+  }) {
     // `Purchase`は`Item`と同ID形態を利用する
     final purchaseId = PurchaseId(itemId.value);
-
-    // 更新対象の存在チェック
-    final itemDocRef = ref.watch(
+    final itemDocRef = ref.read(
       itemDocumentRefProvider(groupId: groupId, itemId: itemId),
     );
     final purchaseDocRef = ref.read(
       purchaseDocumentRefProvider(groupId: groupId, purchaseId: purchaseId),
     );
-    final itemSnap = await itemDocRef.get();
-    final purchaseSnap = await purchaseDocRef.get();
-    if (!itemSnap.exists || !purchaseSnap.exists) {
-      throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
-    }
 
-    // Firestore用のモデルに変換
-    final purchase = FirestorePurchaseModel(
-      id: purchaseId.value,
-      memo: memo,
-      surprise: surprise,
-      uid: userId.value,
-      buyerName: buyerName,
-      planDate: planDate,
-      price: price,
-      sentAt: sentAt,
-    );
+    return ref.read(firestoreProvider).runTransaction((transaction) async {
+      final itemSnap = await transaction.get(itemDocRef);
+      final current = (await transaction.get(purchaseDocRef)).data();
+      ensureEditable(
+        itemExists: itemSnap.exists,
+        reservedUid: current?.uid,
+        userId: userId.value,
+      );
 
-    // 購入状況取得
-    final purchaseStatus = purchase
-        .purchaseStatus(ageGroup: AgeGroup.adult)
-        .name;
-    final childViewPurchaseStatus = purchase
-        .purchaseStatus(ageGroup: AgeGroup.child)
-        .name;
-
-    return ref.watch(firestoreProvider).runTransaction((transaction) async {
-      // 購入状況の登録
-      transaction.set(purchaseDocRef, purchase)
-      // 欲しいものドキュメントの購入状況を同時に更新する
-      .update(itemDocRef, {
-        'purchaseStatus': purchaseStatus,
-        'childViewPurchaseStatus': childViewPurchaseStatus,
-      });
+      // Firestore用のモデルに変換 (予約者と登録日時は引き継ぐ)
+      final purchase = FirestorePurchaseModel(
+        id: purchaseId.value,
+        memo: memo,
+        surprise: surprise,
+        uid: current!.uid,
+        buyerName: buyerName,
+        planDate: planDate,
+        price: price,
+        sentAt: sentAt,
+        createdAt: current.createdAt,
+      );
+      _setPurchase(transaction, itemDocRef, purchaseDocRef, purchase);
     });
+  }
+
+  /// 購入情報の登録と、欲しいものの購入状況の更新を行う
+  void _setPurchase(
+    Transaction transaction,
+    DocumentReference<Object?> itemDocRef,
+    DocumentReference<FirestorePurchaseModel> purchaseDocRef,
+    FirestorePurchaseModel purchase,
+  ) {
+    transaction
+        // 購入状況の登録
+        .set(purchaseDocRef, purchase)
+        // 欲しいものドキュメントの購入状況を同時に更新する
+        .update(itemDocRef, {
+          'purchaseStatus': purchase
+              .purchaseStatus(ageGroup: AgeGroup.adult)
+              .name,
+          'childViewPurchaseStatus': purchase
+              .purchaseStatus(ageGroup: AgeGroup.child)
+              .name,
+        });
   }
 
   @override
@@ -183,4 +209,14 @@ class FirebasePurchaseRepository implements PurchaseRepository {
           .watch(buyerNameCollectionRefProvider(groupId: groupId))
           .get()
           .then((snap) => snap.docs.map((doc) => doc.data().name).toList());
+}
+
+/// `whereIn` に指定できる件数ごとに分割する
+List<List<T>> chunkForWhereIn<T>(List<T> values) {
+  const limit = 30;
+
+  return [
+    for (var start = 0; start < values.length; start += limit)
+      values.sublist(start, min(start + limit, values.length)),
+  ];
 }

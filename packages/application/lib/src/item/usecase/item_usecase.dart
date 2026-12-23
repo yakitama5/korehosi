@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:cross_file/cross_file.dart';
+import 'package:packages_application/common.dart';
 import 'package:packages_application/group.dart';
 import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/item.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/user/extension/user_mixin.dart';
 import 'package:packages_application/src/user/state/auth_user_provider.dart';
+import 'package:packages_core/util.dart';
 import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
@@ -17,6 +21,9 @@ part 'item_usecase.g.dart';
 /// 欲しいもの詳細ページのパスを生成するためのファンクション
 typedef GenerateItemDetailRoute = String Function(ItemId itemId);
 
+/// 重複の確認を打ち切る時間
+const duplicateCheckTimeout = Duration(seconds: 5);
+
 @Riverpod(keepAlive: true)
 ItemUsecase itemUsecase(Ref ref) => ItemUsecase(ref);
 
@@ -28,7 +35,7 @@ class ItemUsecase with RunUsecaseMixin {
 
   /// 欲しいものの検索
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required GroupId groupId,
     required AgeGroup ageGroup,
     required ItemsSearchQuery query,
@@ -36,7 +43,7 @@ class ItemUsecase with RunUsecaseMixin {
     return ref
         .read(itemRepositoryProvider)
         .searchItems(
-          page: page,
+          cursor: cursor,
           pageSize: itemsPageConfig.pageSize,
           groupId: groupId,
           ageGroup: ageGroup,
@@ -44,47 +51,10 @@ class ItemUsecase with RunUsecaseMixin {
         );
   }
 
-  /// 現在の検索条件に一致する、すべての欲しいものをページ順に取得する。
-  Future<List<Item>> searchAllItems({
-    required GroupId groupId,
-    required AgeGroup ageGroup,
-    required ItemsSearchQuery query,
-  }) async {
-    final firstPage = await searchItems(
-      page: 1,
-      groupId: groupId,
-      ageGroup: ageGroup,
-      query: query,
-    );
-    final pageCount = (firstPage.totalCount / itemsPageConfig.pageSize).ceil();
-    if (pageCount <= 1) {
-      return firstPage.items;
-    }
-
-    final remainingPages = await Future.wait(
-      [
-        for (var page = 2; page <= pageCount; page++)
-          searchItems(
-            page: page,
-            groupId: groupId,
-            ageGroup: ageGroup,
-            query: query,
-          ),
-      ],
-    );
-
-    return [
-      ...firstPage.items,
-      ...remainingPages.expand((page) => page.items),
-    ];
-  }
-
   /// ほしいもの一覧を再読み込みする.
   Future<void> refreshSearchItems() async {
     // すべての要素を再読み込み
-    ref
-      ..invalidate(searchItemsProvider)
-      ..invalidate(searchAllItemsProvider);
+    ref.invalidate(searchItemsProvider);
 
     // 最初のページ文のデータが取得できるまでは待機
     return ref.read(searchItemsProvider(page: 1).future);
@@ -109,6 +79,41 @@ class ItemUsecase with RunUsecaseMixin {
         );
   }
 
+  /// 同じURLで登録済みのほしい物
+  ///
+  /// 登録を妨げないため、確認できない場合は空を返す。
+  Future<List<Item>> findDuplicates(List<String> urls) async {
+    final normalized = urls.map(normalizeItemUrl).toSet()..remove('');
+    if (normalized.isEmpty) {
+      return const [];
+    }
+
+    Future<List<Item>> search() async {
+      final groupId = await ref.read(
+        currentGroupProvider.selectAsync((group) => group?.id),
+      );
+      final user = await ref.read(authUserProvider.future);
+      if (groupId == null || user == null) {
+        return const [];
+      }
+      return ref
+          .read(itemRepositoryProvider)
+          .findByNormalizedUrls(
+            groupId: groupId,
+            ageGroup: user.ageGroup,
+            urls: normalized,
+          );
+    }
+
+    try {
+      return await search().timeout(duplicateCheckTimeout);
+    } on Object catch (e) {
+      // 例外の内容は記録しない
+      logger.w('Duplicate check failed: ${e.runtimeType}');
+      return const [];
+    }
+  }
+
   /// 欲しい物の追加
   Future<void> add({
     List<SelectedImageModel>? selectedImages,
@@ -121,47 +126,51 @@ class ItemUsecase with RunUsecaseMixin {
     Map<String, String?>? urlThumbnails,
     String? memo,
     required GenerateItemDetailRoute generateItemDetailRoute,
+    ItemInputSource inputSource = ItemInputSource.manual,
   }) => execute(
     ref,
     action: () async {
-      // 登録数上限判定
-      await _validateItemCount();
+      final (groupId, item) = await _trackCreation(inputSource, () async {
+        // 登録数上限判定
+        await _validateItemCount();
 
-      // グループ所属判定
-      final groupId = await ref.read(
-        currentGroupProvider.selectAsync((group) => group?.id),
-      );
-      if (groupId == null) {
-        throw const BusinessException(BusinessExceptionType.notSelectedGroup);
-      }
+        // グループ所属判定
+        final groupId = await ref.read(
+          currentGroupProvider.selectAsync((group) => group?.id),
+        );
+        if (groupId == null) {
+          throw const BusinessException(BusinessExceptionType.notSelectedGroup);
+        }
 
-      // アップロード画像の変換(登録時は全件新規登録)
-      final uploadImages = selectedImages
-          ?.map((e) => e.uploadFile)
-          .nonNulls
-          .toList();
+        // アップロード画像の変換(登録時は全件新規登録)
+        final uploadImages = selectedImages
+            ?.map((e) => e.uploadFile)
+            .nonNulls
+            .toList();
 
-      // ドキュメントの登録
-      final item = await ref
-          .read(itemRepositoryProvider)
-          .add(
-            groupId: groupId,
-            uploadImages: uploadImages,
-            name: name,
-            wanterName: wanterName,
-            wishRank: wishRank,
-            wishSeason: wishSeason,
-            wishDate: wishDate,
-            urls: urls,
-            urlThumbnails: urlThumbnails,
-            memo: memo,
-          );
+        // ドキュメントの登録
+        final item = await ref
+            .read(itemRepositoryProvider)
+            .add(
+              groupId: groupId,
+              uploadImages: uploadImages,
+              name: name,
+              wanterName: wanterName,
+              wishRank: wishRank,
+              wishSeason: wishSeason,
+              wishDate: wishDate,
+              urls: urls,
+              urlThumbnails: urlThumbnails,
+              memo: memo,
+            );
+        return (groupId, item);
+      });
+      unawaited(ref.read(reviewUsecaseProvider).recordSuccess());
 
       // Providerへの反映
       ref
         ..invalidate(itemProvider)
-        ..invalidate(searchItemsProvider)
-        ..invalidate(searchAllItemsProvider);
+        ..invalidate(searchItemsProvider);
 
       // 通知処理
       final itemDetailPath = generateItemDetailRoute(item.id);
@@ -179,6 +188,30 @@ class ItemUsecase with RunUsecaseMixin {
           );
     },
   );
+
+  /// 登録の結果を1回だけ送る。通知の成否は含めない。
+  Future<T> _trackCreation<T>(
+    ItemInputSource inputSource,
+    Future<T> Function() register,
+  ) async {
+    var result = ItemCreateResult.failed;
+    try {
+      final value = await register();
+      result = ItemCreateResult.success;
+      return value;
+    } on BusinessException catch (e) {
+      if (e.exceptionType ==
+          BusinessExceptionType.registrationItemPolicyLimitOver) {
+        result = ItemCreateResult.limit;
+      }
+      rethrow;
+    } finally {
+      trackEvent(
+        ref,
+        ItemCreateCompleted(inputSource: inputSource, result: result),
+      );
+    }
+  }
 
   /// 欲しい物の更新
   Future<void> update({
@@ -362,7 +395,6 @@ class ItemUsecase with RunUsecaseMixin {
     // Providerへの反映
     ref
       ..invalidate(itemProvider)
-      ..invalidate(searchItemsProvider)
-      ..invalidate(searchAllItemsProvider);
+      ..invalidate(searchItemsProvider);
   }
 }

@@ -2,9 +2,24 @@ import 'dart:typed_data';
 
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:packages_designsystem/i18n.dart';
 
 import 'expressive_loading_indicator.dart';
+
+/// 切り抜いた画像に、位置情報などのEXIFが残らないように読み込む
+///
+/// 向きは読み込み時に反映される。
+ImageDetail<dynamic> parseImageWithoutMetadata(
+  Uint8List data, {
+  ImageFormat? inputFormat,
+}) {
+  final detail = defaultImageParser(data, inputFormat: inputFormat);
+  detail.image
+    ..exif = img.ExifData()
+    ..textData = null;
+  return detail;
+}
 
 class ImageCropPage extends StatefulWidget {
   const ImageCropPage({super.key, required this.image});
@@ -44,6 +59,7 @@ class _ImageCropPageState extends State<ImageCropPage> {
             child: Crop(
               image: widget.image,
               controller: _controller,
+              imageParser: parseImageWithoutMetadata,
               interactive: true,
               onCropped: _onCropped,
             ),

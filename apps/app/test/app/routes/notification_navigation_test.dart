@@ -13,11 +13,13 @@ void main() {
         path: '/items/item/target-item',
       ),
       selectGroup: (groupId) async => events.add('group:${groupId.value}'),
+      refresh: () => events.add('refresh'),
       openPath: (path) => events.add('path:$path'),
     );
 
     expect(events, [
       'group:target-group',
+      'refresh',
       'path:/items/item/target-item',
     ]);
   });
@@ -28,6 +30,7 @@ void main() {
     await openNotification(
       message: const NotificationMessage(path: null),
       selectGroup: (_) async {},
+      refresh: () {},
       openPath: (_) => navigated = true,
     );
 
