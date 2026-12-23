@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:packages_application/src/user/state/auth_status_provider.dart';
 import 'package:packages_core/util.dart';
 import 'package:packages_domain/notification.dart';
@@ -18,8 +19,9 @@ NotificationTokenUsecase notificationTokenUsecase(Ref ref) =>
 /// 端末の通知トークンに関するユースケース
 ///
 /// ログアウト後はRulesによりトークンの登録を削除できず、通信できない間は
-/// 削除も届かない。そのため登録の削除に加えて端末のトークン自体を無効にし、
-/// 終わるまでは未完了として端末に記録して、起動時と前面復帰時にやり直す。
+/// 削除も届かない。そのため登録の削除に加えて端末のトークン自体を無効にする。
+/// 無効化が終わるまで(ログイン中は新しいトークンの登録が成功するまで)は、
+/// 未完了として端末に記録して、起動時と前面復帰時にやり直す。
 class NotificationTokenUsecase {
   NotificationTokenUsecase(this.ref);
 
@@ -27,6 +29,12 @@ class NotificationTokenUsecase {
 
   /// 実行中の無効化。通信できない間は終わらないことがある
   Future<bool>? _invalidation;
+
+  /// 実行中のやり直し。重ねて実行すると、登録中のトークンを無効にしてしまう
+  Future<void>? _retry;
+
+  /// ログアウトのたびに増える。以前のやり直しに未完了の記録を消させない
+  int _generation = 0;
 
   UserSessionRepository get _session => ref.read(userSessionRepositoryProvider);
 
@@ -40,11 +48,30 @@ class NotificationTokenUsecase {
     await _register(userId);
   }
 
+  /// 起動時と前面復帰時に、終わっていない処理のやり直しと登録の確認を行う
+  ///
+  /// 通知の許可は求めない。
+  Future<void> refresh() async {
+    try {
+      final auth = await ref.read(authStatusProvider.future);
+      // Webはトークンの取得で許可を求めるため、登録の確認をしない
+      if (auth == null || kIsWeb) {
+        await retryRelease();
+      } else {
+        await register(userId: auth.userId);
+      }
+    } on Object catch (e) {
+      logger.w('Refresh notification token failed: ${e.runtimeType}');
+    }
+  }
+
   /// ログアウトの前に、この端末のトークンの登録だけを削除する
   ///
   /// 失敗してもログアウトは妨げない。
   Future<void> unregister({required UserId? userId}) async {
-    try {
+    _abandonRetry();
+
+    Future<void> remove() async {
       // 途中でアプリが終了しても、後で無効にできるようにする
       await _session.updateTokenReleasePending(pending: true);
       if (userId == null) {
@@ -53,16 +80,17 @@ class NotificationTokenUsecase {
 
       final token =
           _session.fetchRegisteredToken(userId: userId) ??
-          await ref
-              .read(messagingServiceProvider)
-              .getToken()
-              .timeout(notificationTokenTimeout);
+          await ref.read(messagingServiceProvider).getToken();
       if (token != null) {
         await ref
             .read(notificationTokenRepositoryProvider)
-            .remove(userId: userId, token: token)
-            .timeout(notificationTokenTimeout);
+            .remove(userId: userId, token: token);
       }
+    }
+
+    try {
+      // トークンの取得と削除を合わせて、この時間まで待つ
+      await remove().timeout(notificationTokenTimeout);
     } on Object catch (e) {
       logger.w('Unregister notification token failed: ${e.runtimeType}');
     }
@@ -72,6 +100,7 @@ class NotificationTokenUsecase {
   ///
   /// 無効化の完了は待たない。
   Future<void> release({required UserId? userId}) async {
+    _abandonRetry();
     try {
       await _session.updateTokenReleasePending(pending: true);
       if (userId != null) {
@@ -84,21 +113,38 @@ class NotificationTokenUsecase {
   }
 
   /// 終わっていない無効化があればやり直し、ログイン中なら登録し直す
-  Future<void> retryRelease() async {
+  Future<void> retryRelease() {
+    final running = _retry;
+    if (running != null) {
+      return running;
+    }
+
+    late final Future<void> retry;
+    retry = _retryRelease().whenComplete(() {
+      if (identical(_retry, retry)) {
+        _retry = null;
+      }
+    });
+    return _retry = retry;
+  }
+
+  void _abandonRetry() {
+    _generation++;
+    _retry = null;
+  }
+
+  Future<void> _retryRelease() async {
+    final generation = _generation;
     try {
       if (!_session.fetchTokenReleasePending() || !await _invalidate()) {
         return;
       }
       final auth = await ref.read(authStatusProvider.future);
-      if (auth == null) {
-        return;
-      }
-      try {
-        await _register(auth.userId);
-      } on Object {
-        // 登録されないままにならないよう、次の機会にやり直す
-        await _session.updateTokenReleasePending(pending: true);
-        rethrow;
+      // 登録できるまで記録を残し、途中で終了しても次の機会にやり直す
+      if (auth != null &&
+          await _register(auth.userId) &&
+          generation == _generation) {
+        await _session.updateTokenReleasePending(pending: false);
       }
     } on Object catch (e) {
       logger.w('Retry notification token failed: ${e.runtimeType}');
@@ -112,7 +158,10 @@ class NotificationTokenUsecase {
   Future<bool> _deleteToken() async {
     try {
       await ref.read(messagingServiceProvider).deleteToken();
-      await _session.updateTokenReleasePending(pending: false);
+      // ログイン中は、登録し直すまで未完了のままにする
+      if (await ref.read(authStatusProvider.future) == null) {
+        await _session.updateTokenReleasePending(pending: false);
+      }
       return true;
     } on Object catch (e) {
       logger.w('Invalidate notification token failed: ${e.runtimeType}');
@@ -120,11 +169,12 @@ class NotificationTokenUsecase {
     }
   }
 
-  Future<void> _register(UserId userId) async {
+  /// トークンが登録されていればtrue。取得できない場合はfalse
+  Future<bool> _register(UserId userId) async {
     // トークンを取得する
     final token = await ref.read(messagingServiceProvider).getToken();
     if (token == null) {
-      return;
+      return false;
     }
 
     // 同じトークンは、前回の登録から30日経過している場合のみ処理する
@@ -135,7 +185,7 @@ class NotificationTokenUsecase {
     final now = DateTime.now();
     if (tokenTimestamp != null &&
         now.add(const Duration(days: -30)).isBefore(tokenTimestamp)) {
-      return;
+      return true;
     }
 
     // トークンが存在しなければ追加、存在すればタイムスタンプを更新する
@@ -149,5 +199,6 @@ class NotificationTokenUsecase {
       token: token,
       dateTime: now,
     );
+    return true;
   }
 }

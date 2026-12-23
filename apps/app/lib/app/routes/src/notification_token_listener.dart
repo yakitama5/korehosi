@@ -6,24 +6,24 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/notification.dart';
 
-/// 起動時と前面復帰時に、ログアウトで終わらなかった通知トークンの無効化をやり直す
+/// 起動時と前面復帰時に、通知トークンの未完了の無効化と登録を確認する
 class NotificationTokenListener extends SingleChildStatelessWidget {
   const NotificationTokenListener({super.key, super.child});
 
   @override
   Widget buildWithChild(BuildContext context, Widget? child) => HookConsumer(
     builder: (context, ref, _) {
-      void retry() => unawaited(
-        ref.read(notificationTokenUsecaseProvider).retryRelease(),
+      void refresh() => unawaited(
+        ref.read(notificationTokenUsecaseProvider).refresh(),
       );
 
       useEffect(() {
-        retry();
+        refresh();
         return null;
       }, const []);
       useOnAppLifecycleStateChange((_, current) {
         if (current == AppLifecycleState.resumed) {
-          retry();
+          refresh();
         }
       });
 

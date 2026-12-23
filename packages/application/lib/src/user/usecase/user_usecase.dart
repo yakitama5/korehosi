@@ -131,12 +131,17 @@ class UserUsecase with RunUsecaseMixin {
       action: () async {
         // 認証が切れるとトークンを削除できないため、先に登録を解除する
         final userId = ref.read(authStatusProvider).value?.userId;
-        await ref
-            .read(notificationTokenUsecaseProvider)
-            .unregister(userId: userId);
+        final notificationToken = ref.read(notificationTokenUsecaseProvider);
+        await notificationToken.unregister(userId: userId);
 
         // サインアウト
-        await ref.read(userRepositoryProvider).signOut();
+        try {
+          await ref.read(userRepositoryProvider).signOut();
+        } on Object {
+          // ログインしたままになるため、解除した登録を戻す。待たずに元の例外を返す
+          unawaited(notificationToken.retryRelease());
+          rethrow;
+        }
 
         // 認証状態の変更後の処理を行う
         await _onSignedOut(userId);

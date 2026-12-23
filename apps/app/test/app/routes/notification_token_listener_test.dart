@@ -5,7 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/notification.dart';
 
 void main() {
-  testWidgets('retries the release on launch and on resume', (tester) async {
+  testWidgets('refreshes the token on launch and on resume', (tester) async {
     final usecase = _FakeUsecase();
     await tester.pumpWidget(
       ProviderScope(
@@ -15,21 +15,21 @@ void main() {
         child: const NotificationTokenListener(child: SizedBox.shrink()),
       ),
     );
-    expect(usecase.retries, 1);
+    expect(usecase.refreshes, 1);
 
     tester.binding
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    expect(usecase.retries, 1);
+    expect(usecase.refreshes, 1);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    expect(usecase.retries, 2);
+    expect(usecase.refreshes, 2);
   });
 }
 
 class _FakeUsecase extends Fake implements NotificationTokenUsecase {
-  int retries = 0;
+  int refreshes = 0;
 
   @override
-  Future<void> retryRelease() async => retries++;
+  Future<void> refresh() async => refreshes++;
 }

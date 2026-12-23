@@ -108,7 +108,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | 操作 | コードで確認した動作 | 残るもの |
 |---|---|---|
 | 退会 | 所有グループがあると中止。所属から除外し、participants削除、usersを `_dusers` へ複製して削除、Auth削除(`functions/src/delete-user.js:41-91`) | `_dusers`、`fcmTokens` などサブコレクション(親の削除では消えない)、items/purchases/messages内の名前、participantSyncStates、RevenueCat/Branch/Analytics側のデータ(削除呼び出しなし) |
-| ログアウト | この端末の `fcmTokens` のドキュメントを削除し、FCMトークンを無効にする。通信できない場合は、次の起動時か前面復帰時に無効にする(`packages/application/lib/src/notification/usecase/notification_token_usecase.dart`) | 通信できなかった場合の `fcmTokens`(次の送信時にFunctionsが削除) |
+| ログアウト | この端末の `fcmTokens` のドキュメントを削除し、FCMトークンを無効にする。通信できない場合は、次の起動時か前面復帰時に無効にする(`packages/application/lib/src/notification/usecase/notification_token_usecase.dart`) | 通信できなかった場合の `fcmTokens`(次の送信時にFunctionsが削除)。旧版のアプリでユーザーを切り替えた端末には前のユーザーの登録が残り、同じトークンのまま更新しても消せないため、前のユーザー宛の通知が届き得る |
 | グループ削除 | `_dgroups` へ複製(`FB/group/repository/firebase_group_repository.dart:87-102`)、`v2OnDeleteGroup` が配下を再帰削除(`functions/index.js:147-162`) | `_dgroups`、shareLinks、Storage画像 |
 | 欲しい物削除 | itemとpurchaseを削除(`functions/src/item-write.js:11-17`) | Storage画像、messages、名前の候補 |
 

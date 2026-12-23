@@ -161,6 +161,129 @@ void main() {
     expectSync(device.registered[_a], contains(device.current));
   });
 
+  // 登録し直しの応答を待つ間にアプリが終了し、起動し直す
+  run('registers after restarting before the registration finished', (
+    device,
+    now,
+  ) async {
+    await device.signIn(_a);
+    device.online = false;
+    await device.signOut();
+    await device.signIn(_b);
+
+    // 無効化は成功するが、登録の応答が返らない
+    device
+      ..online = true
+      ..writeHangs = true;
+    unawaited(device.usecase.retryRelease());
+    await pumpEventQueue();
+    expectSync(device.registered[_b] ?? {}, isEmpty);
+    expectSync(device.session.pending, isTrue);
+
+    device
+      ..writeHangs = false
+      ..container.invalidate(notificationTokenUsecaseProvider);
+    await device.usecase.refresh();
+
+    expectSync(device.deliveredTokens(_b), {device.current});
+    expectSync(device.session.pending, isFalse);
+  });
+
+  run('registers later when the token was not available', (device, now) async {
+    await device.signIn(_a);
+    device.online = false;
+    await device.signOut();
+    await device.signIn(_b);
+
+    device
+      ..online = true
+      ..tokenUnavailable = true;
+    await device.usecase.retryRelease();
+    expectSync(device.registered[_b] ?? {}, isEmpty);
+    expectSync(device.session.pending, isTrue);
+
+    device.tokenUnavailable = false;
+    await device.usecase.refresh();
+
+    expectSync(device.deliveredTokens(_b), {device.current});
+    expectSync(device.session.pending, isFalse);
+  });
+
+  run('registers an unrecorded token on refresh', (device, now) async {
+    device.authenticate(_a);
+
+    await device.usecase.refresh();
+    await device.usecase.refresh();
+
+    expectSync(device.registered[_a], {'token1'});
+    expectSync(device.writes, 1);
+  });
+
+  run('registers again when signing out fails', (device, now) async {
+    await device.signIn(_a);
+    device.failsToSignOut = true;
+
+    Object? error;
+    try {
+      await device.signOut();
+    } on Object catch (e) {
+      error = e;
+    }
+    await pumpEventQueue();
+
+    expectSync(error.toString(), contains('sign-out'));
+    expectSync(device.deliveredTokens(_a), {device.current});
+    expectSync(device.session.pending, isFalse);
+  });
+
+  run('records the release before removing the registration', (
+    device,
+    now,
+  ) async {
+    await device.signIn(_a);
+    device
+      ..online = false
+      ..hangs = true;
+
+    // 削除の応答を待つ間にアプリが終了しても、記録は残る
+    final result = device.usecase.unregister(userId: _a);
+    await pumpEventQueue();
+
+    expectSync(device.session.pending, isTrue);
+    await result;
+  });
+
+  run('does not wait for a token that never comes', (device, now) async {
+    device
+      ..authenticate(_a)
+      ..tokenHangs = true;
+
+    final watch = now();
+    await device.signOut();
+
+    expectSync(device.auth, isNull);
+    expectSync(
+      now().difference(watch),
+      lessThanOrEqualTo(notificationTokenTimeout),
+    );
+  });
+
+  run('waits at most the limit in total on sign-out', (device, now) async {
+    device
+      ..authenticate(_a)
+      ..tokenDelay = const Duration(seconds: 2)
+      ..online = false
+      ..hangs = true;
+
+    final watch = now();
+    await device.signOut();
+
+    expectSync(
+      now().difference(watch),
+      lessThanOrEqualTo(notificationTokenTimeout),
+    );
+  });
+
   run('invalidates the token after the account is deleted', (
     device,
     now,
@@ -249,6 +372,11 @@ class _Device {
   /// 通信できない時に、失敗ではなく応答待ちが続く
   bool hangs = false;
   bool failsToWrite = false;
+  bool writeHangs = false;
+  bool failsToSignOut = false;
+  bool tokenUnavailable = false;
+  Duration tokenDelay = Duration.zero;
+  bool tokenHangs = false;
   Completer<void> _connected = Completer();
 
   int _count = 1;
@@ -326,7 +454,15 @@ class _Messaging implements MessagingService {
   final _Device device;
 
   @override
-  Future<String?> getToken() async => device.current;
+  Future<String?> getToken() async {
+    if (device.tokenHangs) {
+      await Completer<void>().future;
+    }
+    if (device.tokenDelay > Duration.zero) {
+      await Future<void>.delayed(device.tokenDelay);
+    }
+    return device.tokenUnavailable ? null : device.current;
+  }
 
   @override
   Future<void> deleteToken() async {
@@ -353,6 +489,9 @@ class _Tokens implements NotificationTokenRepository {
 
   @override
   Future<void> set({required UserId userId, required String token}) async {
+    if (device.writeHangs) {
+      await Completer<void>().future;
+    }
     await _authorize(userId);
     device.writes++;
     device.registered.putIfAbsent(userId, () => {}).add(token);
@@ -414,7 +553,12 @@ class _Users implements UserRepository {
   final _Device device;
 
   @override
-  Future<void> signOut() async => device.authenticate(null);
+  Future<void> signOut() async {
+    if (device.failsToSignOut) {
+      throw Exception('sign-out');
+    }
+    device.authenticate(null);
+  }
 
   @override
   Stream<User?> fetch({required UserId userId}) => Stream.value(
