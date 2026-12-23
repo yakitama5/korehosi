@@ -123,6 +123,8 @@
 
 ### Cloud Functionのデプロイ
 
+> v1.2.0 を本番へ反映する時は、一括デプロイをせず [release-1.2.0-deploy.md](release-1.2.0-deploy.md) の順に行う。
+
 1. Functionsをデプロイする
 
    ```sh
