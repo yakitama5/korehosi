@@ -156,3 +156,13 @@ Firestoreのドキュメント構造は下記の通り
 | target    | string    |                      |                     |
 | createdAt | Timestamp | 作成日時             | 1987-12-01 00:00:00 |
 | updatedAt | Timestamp | 更新日時             | 1987-12-01 00:00:00 |
+
+### _imageDeletionJobs/{sha256(path)}
+
+使われなくなった商品画像の削除の予約。Functionsと補正スクリプトだけが読み書きする(クライアントは不可)。
+予約から7日後以降の定期処理で、どのほしい物も参照していなければ画像を削除し、予約も消す。
+
+| Field       | Type      | Description       | Sample                    |
+| ----------- | --------- | ----------------- | ------------------------- |
+| path        | string    | Storageの画像パス | group/XXXX/item/YYYY/ZZZZ |
+| requestedAt | Timestamp | 予約日時          | 1987-12-01 00:00:00       |

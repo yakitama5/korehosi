@@ -3,6 +3,7 @@ const {getAuth} = require('firebase-admin/auth');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {getMessaging} = require('firebase-admin/messaging');
 const {getRemoteConfig} = require('firebase-admin/remote-config');
+const {getStorage} = require('firebase-admin/storage');
 const {
   setGlobalOptions,
 } = require('firebase-functions/v2');
@@ -44,6 +45,10 @@ const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
 const {
   createPurchaseNotificationHandler,
 } = require('./src/purchase-notifications');
+const {
+  createItemImagesHandler,
+  createUnusedImagesHandler,
+} = require('./src/unused-images');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
@@ -96,6 +101,13 @@ const handleItemWrite = createItemWriteHandler({
   updateSuggestion: updateWanterSuggestion,
 });
 const updateItemCount = createItemCountHandler({db});
+const reserveRemovedImages = createItemImagesHandler({db});
+const deleteUnusedImages = createUnusedImagesHandler({
+  db,
+  // バケットの設定は実行時にだけ読む。
+  getBucket: () => getStorage().bucket(),
+  logger,
+});
 const sendWishDateReminders = createWishReminderHandler({
   db,
   messaging: getMessaging(),
@@ -247,6 +259,30 @@ exports.v2OnItemCountChanged = onDocumentWritten(
     retry: true,
   },
   updateItemCount,
+);
+
+/**
+ * 【監視処理】
+ * ほしいものから外れた画像の削除を予約する.
+ */
+exports.v2OnItemImagesRemoved = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/items/{itemId}',
+    retry: true,
+  },
+  reserveRemovedImages,
+);
+
+/**
+ * 予約から7日が過ぎ、どのほしいものからも使われていない画像を削除する。
+ */
+exports.scheduledDeleteUnusedImages = onSchedule(
+  {
+    schedule: 'every day 03:00',
+    timeZone: tokyoTimeZone,
+    timeoutSeconds: 540,
+  },
+  deleteUnusedImages,
 );
 
 /**

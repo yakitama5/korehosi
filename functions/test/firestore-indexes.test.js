@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {indexes} = JSON.parse(fs.readFileSync(
+const {indexes, fieldOverrides} = JSON.parse(fs.readFileSync(
   path.resolve(__dirname, '..', '..', 'firestore.indexes.json'),
   'utf8',
 ));
@@ -55,6 +55,20 @@ describe('firestore indexes', () => {
     const missing = requiredIndexes().filter((index) => !items.includes(index));
 
     assert.deepEqual(missing, []);
+  });
+
+  // エミュレーターは不足を検出しないため、内容を固定する。
+  it('covers the image reference check of every group', () => {
+    const override = fieldOverrides.find((field) =>
+      field.collectionGroup === 'items' && field.fieldPath === 'imagesPath');
+
+    // An override replaces the automatic indexes, so they are kept as well.
+    assert.deepEqual(override.indexes, [
+      {order: 'ASCENDING', queryScope: 'COLLECTION'},
+      {order: 'DESCENDING', queryScope: 'COLLECTION'},
+      {arrayConfig: 'CONTAINS', queryScope: 'COLLECTION'},
+      {arrayConfig: 'CONTAINS', queryScope: 'COLLECTION_GROUP'},
+    ]);
   });
 
   it('does not define an index twice', () => {

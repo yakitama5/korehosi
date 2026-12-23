@@ -43,3 +43,24 @@ GOOGLE_CLOUD_PROJECT=your-project-id npm run recount:items:apply
 the number of groups without premium that have 30 items or more. Re-running is
 safe. Adding `-- --reset` returns the counts to 0 instead; delete
 `v2OnItemCountChanged` first.
+
+## Unused item images
+
+`request-unused-images.js` reserves the images in Storage that no item refers
+to, such as those left behind before `v2OnItemImagesRemoved` was deployed. It
+only writes `_imageDeletionJobs`; `scheduledDeleteUnusedImages` checks the
+references again and deletes the files seven days later or after. Delete the
+job documents within that period to cancel.
+
+```sh
+cd functions
+GOOGLE_CLOUD_PROJECT=your-project-id npm run request:unused-images
+GOOGLE_CLOUD_PROJECT=your-project-id npm run request:unused-images:apply
+```
+
+The bucket is `<project ID>.appspot.com`. Only counts are printed: `unused` is
+the number of files to reserve, and `unknown` the files under `group/` that are
+not item images and are left alone. `nonCanonical` is the number of references
+that are not saved as a plain object path, such as URLs. Apply only if it is 0,
+because the daily check cannot find them. Re-running is safe and does not
+restart the waiting period.

@@ -101,16 +101,7 @@ class FirebaseItemRepository implements ItemRepository {
         final purchase = purchases[ItemId(e.id)];
 
         // 画像をURL化
-        final storage = ref.read(firebaseStorageProvider);
-        final images = await Future.wait<ItemImage>(
-          e.data().imagesPath?.map((path) async {
-                final id = ImageId(path);
-                final url = await storage.ref(path).getDownloadURL();
-
-                return ItemImage(id: id, url: url);
-              }).toList() ??
-              List.empty(),
-        );
+        final images = await fetchItemImages(e.data().imagesPath, _downloadUrl);
 
         return e.data().toDomainModel(
           purchase: purchase,
@@ -188,16 +179,7 @@ class FirebaseItemRepository implements ItemRepository {
         : null;
 
     // 画像をURL化
-    final storage = ref.read(firebaseStorageProvider);
-    final images = await Future.wait<ItemImage>(
-      item.imagesPath?.map((path) async {
-            final id = ImageId(path);
-            final url = await storage.ref(path).getDownloadURL();
-
-            return ItemImage(id: id, url: url);
-          }).toList() ??
-          List.empty(),
-    );
+    final images = await fetchItemImages(item.imagesPath, _downloadUrl);
     return item.toDomainModel(
       purchaseStatus: ageGroup == AgeGroup.adult
           ? purchase.status(ageGroup)
@@ -369,6 +351,9 @@ class FirebaseItemRepository implements ItemRepository {
           .get()
           .then((snap) => snap.docs.map((doc) => doc.data().name).toList());
 
+  Future<String> _downloadUrl(String path) =>
+      ref.read(firebaseStorageProvider).ref(path).getDownloadURL();
+
   Future<List<ImageId>> _uploadItemImage(
     List<XFile>? uploadImages,
     GroupId groupId,
@@ -384,6 +369,26 @@ class FirebaseItemRepository implements ItemRepository {
           [],
     );
   }
+}
+
+/// 画像をURL化する。Storageに無い画像は、一覧全体を失敗させずに飛ばす。
+Future<List<ItemImage>> fetchItemImages(
+  List<String>? paths,
+  Future<String> Function(String path) downloadUrl,
+) async {
+  final images = await Future.wait(
+    (paths ?? const <String>[]).map((path) async {
+      try {
+        return ItemImage(id: ImageId(path), url: await downloadUrl(path));
+      } on FirebaseException catch (e) {
+        if (e.code != 'object-not-found') {
+          rethrow;
+        }
+        return null;
+      }
+    }),
+  );
+  return images.nonNulls.toList();
 }
 
 /// 保存されたURLのいずれかが、正規化した[urls]に含まれるか

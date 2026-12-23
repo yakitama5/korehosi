@@ -24,6 +24,8 @@ firebase deploy --project prod --only firestore:indexes
 
 ファイルに無い既存のindexを削除するか聞かれたら「いいえ」を選ぶ。コンソールで全indexが「有効」になるまで待つ。作成中に新しいアプリを使うと、一覧の取得に失敗する。
 
+`items.imagesPath` の単一フィールドのindex (コレクショングループ) も作成される (#190)。完了前は使われなくなった画像の削除が失敗し、画像は残る。
+
 ### 2. Functions (`v2OnPurchaseStatusChanged` と `v2OnItemCountChanged` を除く)
 
 ```sh
@@ -38,6 +40,8 @@ functions:v2OnUpdateGroup,\
 functions:v2OnCreateMessage,\
 functions:onWritePurchase,\
 functions:onWriteItem,\
+functions:v2OnItemImagesRemoved,\
+functions:scheduledDeleteUnusedImages,\
 functions:scheduledBatchUpdatePurchaseStatus,\
 functions:scheduledWishDateReminders
 ```
@@ -68,6 +72,16 @@ firebase deploy --project prod --only functions:v2OnPurchaseStatusChanged
 ```
 
 applyの前に、対象のプロジェクトIDと件数を確認する。移行の内容は [functions/scripts/README.md](../functions/scripts/README.md)。
+
+続けて、どのほしい物からも使われていない既存の画像を予約する (#190)。
+
+```sh
+cd functions
+GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-images        # 件数の確認だけ
+GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-images:apply
+```
+
+`Project` と `Bucket`、`unused` (予約する件数) を確認してからapplyする。`nonCanonical` (URL形式など、パス以外で保存された参照の数) が0でなければapplyしない。定期処理の参照確認で見つけられず、使用中の画像が消える恐れがある。applyは `_imageDeletionJobs` への予約だけで、画像は消さない。実際に消えるのは、7日後以降の定期処理 (毎日3時)。
 
 ### 5. 新しいアプリ
 
@@ -137,9 +151,12 @@ GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run recount:items:apply
 - [ ] 招待リンクから、アプリの起動前・起動中のどちらでも参加できる (iOSはTestFlight版で確認する。#191)
 - [ ] 旧アプリで、一覧の表示・ほしい物の登録・自分の予約の編集ができる
 - [ ] 内部テスト版で、任意・必須の更新案内からiOS / Androidのストアが開く。Remote Configの条件で試験端末だけ版を上げ、確認後に戻す (#184)
+- [ ] (dev) 画像を外すと `_imageDeletionJobs` に予約ができる。予約の `requestedAt` を7日以上前に書き換え、Cloud Schedulerから `scheduledDeleteUnusedImages` を手動実行すると、画像と予約が消える
+- [ ] Functionsの実行サービスアカウントにStorageの削除権限がある (未確認)
 
 ## 戻し方
 
 - Functions / Rules: 反映前のcommitから、対象だけを指定して反映し直す。通知だけを止める時は `firebase functions:delete v2OnPurchaseStatusChanged --project prod`。
 - データ移行: 自動では戻せない。手順前のバックアップから、対象のデータを確認して戻す。
 - index: 残しても動作に影響しない。
+- 画像の削除: `firebase functions:delete scheduledDeleteUnusedImages --project prod` で止まる。予約した削除の取りやめは、`_imageDeletionJobs` の文書を消す。削除済みの画像は戻せない。
