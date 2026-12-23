@@ -370,17 +370,14 @@ class Translations$item$itemsPage$ja {
   /// ja: '並び替え'
   String get sortOrder => '並び替え';
 
-  /// ja: 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。'
-  String get loadError => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。';
+  /// ja: '読み込めませんでした。再度お試しください。'
+  String get loadError => '読み込めませんでした。再度お試しください。';
 
   /// ja: '再試行'
   String get retry => '再試行';
 
   /// ja: 'ほしい人: ${name:String}'
   String wanterFilterFormat({required String name}) => 'ほしい人: ${name}';
-
-  /// ja: '未設定'
-  String get wanterUnset => '未設定';
 
   /// ja: 'すべて解除 (${count:int})'
   String clearFilters({required int count}) => 'すべて解除 (${count})';
@@ -1350,12 +1347,11 @@ extension on Translations {
         required String value,
       }) => '星${value}',
       'item.itemsPage.sortOrder' => '並び替え',
-      'item.itemsPage.loadError' => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。',
+      'item.itemsPage.loadError' => '読み込めませんでした。再度お試しください。',
       'item.itemsPage.retry' => '再試行',
       'item.itemsPage.wanterFilterFormat' => ({
         required String name,
       }) => 'ほしい人: ${name}',
-      'item.itemsPage.wanterUnset' => '未設定',
       'item.itemsPage.clearFilters' => ({
         required int count,
       }) => 'すべて解除 (${count})',

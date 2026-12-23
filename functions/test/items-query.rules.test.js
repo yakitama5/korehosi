@@ -43,6 +43,8 @@ const items = {
   nullName: {wanterName: null, wishRank: 4, name: 'd', day: 4},
   emptyName: {wanterName: '', wishRank: 2, name: 'e', day: 5},
   noField: {wishRank: 3, name: 'f', day: 6},
+  wideSpace: {wanterName: '山田　太郎', wishRank: 4, name: 'h', day: 8},
+  narrowSpace: {wanterName: '山田 太郎', wishRank: 2, name: 'i', day: 9},
   bought: {
     wanterName: 'Hanako',
     wishRank: 3,
@@ -135,6 +137,33 @@ describe('item list query', () => {
           ['hanako5'],
         );
         assert.deepEqual(await ids(search([rank, unset()])), ['nullName']);
+      });
+
+      it('matches either space between names with every status', async () => {
+        const names = ['山田 太郎', '山田　太郎'];
+        // 3 statuses x 2 names is within the limit of disjunctions.
+        const target = query(
+          itemsOf(uid),
+          and(
+            where(statusField, 'in', [...statuses, 'purchased']),
+            where('wanterName', 'in', names),
+          ),
+          orderBy('createdAt', 'asc'),
+        );
+
+        assert.deepEqual(await ids(target), ['wideSpace', 'narrowSpace']);
+        assert.equal((await getCountFromServer(target)).data().count, 2);
+      });
+
+      it('combines the wanter, the wish rank and an order', async () => {
+        const rank = where('wishRank', '>=', 1);
+        const target = search(
+          [rank, named('Hanako')],
+          orderBy('name', 'asc'),
+          orderBy('wishRank', 'asc'),
+        );
+
+        assert.deepEqual(await ids(target), ['hanako5', 'hanako1']);
       });
 
       it('supports every order', async () => {

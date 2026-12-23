@@ -60,6 +60,24 @@ void main() {
       }
     }
 
+    for (final name in ['山田 太郎', '山田　太郎']) {
+      test('accepts both spaces in "$name"', () {
+        expectFilter(
+          itemsSearchFilter(
+            ageGroup: AgeGroup.adult,
+            query: base.copyWith(wanterName: name),
+          ),
+          Filter.and(
+            status('purchaseStatus'),
+            Filter(
+              'wanterName',
+              whereIn: {name, '山田 太郎', '山田　太郎'}.toList(),
+            ),
+          ),
+        );
+      });
+    }
+
     test('rejects a wanter name together with unset', () {
       expect(
         () => base.copyWith(wanterName: 'Hanako', onlyUnsetWanter: true),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_app/app/pages/item/components/items_view.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,8 +13,20 @@ import 'package:packages_domain/group.dart' show Group, GroupId;
 import 'package:packages_domain/user.dart';
 
 void main() {
-  for (final layout in ViewLayout.values) {
-    testWidgets('$layout hides the error detail and retries', (tester) async {
+  for (final (layout, scale) in [
+    (ViewLayout.grid, 1.0),
+    (ViewLayout.grid, 2.0),
+    (ViewLayout.list, 1.0),
+    (ViewLayout.list, 2.0),
+  ]) {
+    testWidgets('$layout x$scale shows only the message and retries', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 2000);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
       var loads = 0;
 
       await tester.pumpWidget(
@@ -58,6 +71,18 @@ void main() {
       expect(find.text(message), findsOne);
       expect(find.textContaining('http'), findsNothing);
       expect(find.textContaining('failed-precondition'), findsNothing);
+      if (layout == ViewLayout.grid) {
+        // 文言が途中で切れない
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(message),
+        );
+        expect(
+          paragraph.size.height,
+          greaterThanOrEqualTo(
+            paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+          ),
+        );
+      }
 
       final before = loads;
       await tester.tap(

@@ -309,8 +309,7 @@ Filter itemsSearchFilter({
     ),
     if (query.minimumWishRank case final wishRank?)
       Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
-    if (query.wanterName case final wanterName?)
-      Filter('wanterName', isEqualTo: wanterName),
+    if (query.wanterName case final wanterName?) _wanterNameFilter(wanterName),
     // 入力後に消された名前は空文字で保存されている場合がある
     if (query.onlyUnsetWanter)
       Filter.or(
@@ -329,6 +328,23 @@ Filter itemsSearchFilter({
     ),
     _ => throw StateError('Unexpected number of filters: ${filters.length}'),
   };
+}
+
+/// ほしい人の名前が一致する条件
+///
+/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
+/// どちらで保存されていても一致させる。
+/// 状況(最大3)との組み合わせは最大9通りで、`in` の上限(30)に収まる。
+Filter _wanterNameFilter(String wanterName) {
+  final variants = {
+    wanterName,
+    wanterName.replaceAll('　', ' '),
+    wanterName.replaceAll(' ', '　'),
+  }.toList();
+
+  return variants.length == 1
+      ? Filter('wanterName', isEqualTo: wanterName)
+      : Filter('wanterName', whereIn: variants);
 }
 
 /// 名前の完全一致で検索できるように、保存する「ほしい人」を整える

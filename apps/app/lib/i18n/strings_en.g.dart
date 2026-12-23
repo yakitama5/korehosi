@@ -248,14 +248,11 @@ class _Translations$item$itemsPage$en extends Translations$item$itemsPage$ja {
 
   // Translations
   @override
-  String get loadError =>
-      'Couldn\'t load your wish list. Please try again later.';
+  String get loadError => 'Couldn\'t load. Please try again.';
   @override
   String get retry => 'Retry';
   @override
   String wanterFilterFormat({required String name}) => 'Wanted by: ${name}';
-  @override
-  String get wanterUnset => 'Unset';
   @override
   String clearFilters({required int count}) => 'Clear all (${count})';
   @override
@@ -844,13 +841,11 @@ extension on TranslationsEn {
         'Entering the date you gave it marks the item as purchased',
       'item.purchasePage.reservedByOther' =>
         'Only the person who reserved it can edit or release it',
-      'item.itemsPage.loadError' =>
-        'Couldn\'t load your wish list. Please try again later.',
+      'item.itemsPage.loadError' => 'Couldn\'t load. Please try again.',
       'item.itemsPage.retry' => 'Retry',
       'item.itemsPage.wanterFilterFormat' => ({
         required String name,
       }) => 'Wanted by: ${name}',
-      'item.itemsPage.wanterUnset' => 'Unset',
       'item.itemsPage.clearFilters' => ({
         required int count,
       }) => 'Clear all (${count})',

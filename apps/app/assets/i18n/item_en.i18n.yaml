@@ -10,10 +10,9 @@ purchasePage:
     hint: Entering the date you gave it marks the item as purchased
   reservedByOther: Only the person who reserved it can edit or release it
 itemsPage:
-  loadError: Couldn't load your wish list. Please try again later.
+  loadError: Couldn't load. Please try again.
   retry: Retry
   wanterFilterFormat: "Wanted by: ${name:String}"
-  wanterUnset: Unset
   clearFilters: "Clear all (${count:int})"
   clearFiltersTooltip: "Clear all applied filters (${count:int})"
 itemPage:
