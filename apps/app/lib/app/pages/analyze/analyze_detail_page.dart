@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 import 'package:packages_domain/analyze.dart';
@@ -23,7 +22,7 @@ class AnalyzeDetailPage extends HookConsumerWidget {
           const Padding(
             padding: EdgeInsets.only(left: 16, right: 16),
             child: Row(
-              children: [BuyerNameFilterChip(), Gap(8), WanterNameFilterChip()],
+              children: [BuyerNameFilterChip(), WanterNameFilterChip()],
             ),
           ),
           Expanded(
