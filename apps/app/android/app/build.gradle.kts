@@ -136,6 +136,12 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
+// 単体テストの資産をまとめる前に、Flutterの資産のコピーを終わらせる
+// (Flutterのプラグインが依存を宣言していないため、Gradleの検証で失敗する)
+tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
+    dependsOn("copyFlutterAssetsDebug")
+}
+
 flutter {
     source = "../.."
 }
