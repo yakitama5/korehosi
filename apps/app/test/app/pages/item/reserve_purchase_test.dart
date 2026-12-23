@@ -72,7 +72,7 @@ void main() {
           searchItemsProvider.overrideWith(
             (ref, arg) => PageInfo(items: [item], totalCount: 1),
           ),
-          searchAllItemsProvider.overrideWith((ref) => <Item>[]),
+          itemSearchIndexProvider.overrideWith((ref, arg) => null),
           authUserProvider.overrideWith((ref) => _user(ageGroup)),
           currentGroupProvider.overrideWith((ref) => _group),
           joinGroupsProvider.overrideWith((ref) => null),
@@ -221,6 +221,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(purchases.requests, hasLength(2));
+    expect(submit, findsNothing);
+  });
+
+  testWidgets('can be closed after an unexpected error', (tester) async {
+    await pump(tester, results: [() async => throw StateError('broken')]);
+    await tester.tap(entry(null));
+    await tester.pumpAndSettle();
+    // 捕捉しない`Error`はZoneへ通知される
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+    }, (error, _) => errors.add(error));
+
+    expect(errors.single, isStateError);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     expect(submit, findsNothing);
   });
 

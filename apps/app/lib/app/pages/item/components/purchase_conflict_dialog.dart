@@ -65,12 +65,10 @@ Future<_Latest> _fetchLatest(WidgetRef ref, ItemId itemId) async {
     final groupId = await ref.read(
       currentGroupProvider.selectAsync((group) => group?.id),
     );
-    final ageGroup = await ref.read(
-      authUserProvider.selectAsync((user) => user?.ageGroup),
-    );
+    final user = await ref.read(authUserProvider.future);
     final item = await ref
         .read(itemUsecaseProvider)
-        .fetch(groupId: groupId, itemId: itemId, ageGroup: ageGroup!);
+        .fetch(groupId: groupId, itemId: itemId, ageGroup: user!.ageGroup);
     if (item == null) {
       return (message: messages.deleted, deleted: true);
     }
@@ -78,6 +76,10 @@ Future<_Latest> _fetchLatest(WidgetRef ref, ItemId itemId) async {
     final purchase = item.purchase;
     if (purchase == null) {
       return (message: messages.changed, deleted: false);
+    }
+    // 通信断の後の再試行や、本人の別の端末で登録していた場合
+    if (purchase.uid == user.id.value) {
+      return (message: messages.reservedByYou, deleted: false);
     }
 
     final name = await _buyerName(ref, groupId!, purchase);

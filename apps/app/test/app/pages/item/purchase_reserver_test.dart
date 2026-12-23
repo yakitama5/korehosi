@@ -37,7 +37,7 @@ void main() {
         overrides: [
           ItemDetailProviders.itemProvider.overrideWith((ref) => item),
           authUserProvider.overrideWith((ref) => user),
-          searchAllItemsProvider.overrideWith((ref) => <Item>[]),
+          itemSearchIndexProvider.overrideWith((ref, arg) => null),
           currentGroupProvider.overrideWith((ref) => null),
           joinGroupsProvider.overrideWith((ref) => null),
           buyerNameSuggestionProvider.overrideWith((ref) => <String>[]),

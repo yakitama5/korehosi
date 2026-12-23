@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:infrastructure_firebase/src/common/state/firestore_provider.dart';
 import 'package:infrastructure_firebase/src/item/model/firestore_purchase_model.dart';
@@ -30,6 +32,30 @@ class FirebasePurchaseRepository implements PurchaseRepository {
         )
         .get()
         .then((snap) => snap.data()?.toDomainModel());
+  }
+
+  @override
+  Future<Map<ItemId, Purchase>> fetchByItemIds({
+    required GroupId groupId,
+    required List<ItemId> itemIds,
+  }) async {
+    final collection = ref.read(
+      purchaseCollectionRefProvider(groupId: groupId),
+    );
+    final snapshots = await Future.wait([
+      for (final chunk in chunkForWhereIn(itemIds))
+        // 通信できない場合に、購入情報がないと扱わないようにサーバーから読む
+        collection
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get(const GetOptions(source: Source.server)),
+    ]);
+
+    // `Purchase`は`Item`と同ID形態を利用する
+    return {
+      for (final snapshot in snapshots)
+        for (final doc in snapshot.docs)
+          ItemId(doc.id): doc.data().toDomainModel(),
+    };
   }
 
   @override
@@ -183,4 +209,14 @@ class FirebasePurchaseRepository implements PurchaseRepository {
           .watch(buyerNameCollectionRefProvider(groupId: groupId))
           .get()
           .then((snap) => snap.docs.map((doc) => doc.data().name).toList());
+}
+
+/// `whereIn` に指定できる件数ごとに分割する
+List<List<T>> chunkForWhereIn<T>(List<T> values) {
+  const limit = 30;
+
+  return [
+    for (var start = 0; start < values.length; start += limit)
+      values.sublist(start, min(start + limit, values.length)),
+  ];
 }

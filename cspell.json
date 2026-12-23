@@ -147,6 +147,7 @@
     "gradlew",
     "libexec",
     "Pdart",
-    "Robolectric"
+    "Robolectric",
+    "Hanako"
   ]
 }

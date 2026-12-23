@@ -23,10 +23,7 @@ const {
 const {
   onSchedule,
 } = require('firebase-functions/scheduler');
-const {
-  getChildPurchaseStatus,
-  getPurchaseStatus,
-} = require('./src/purchase-status');
+const {createDailyStatusHandler} = require('./src/purchase-status-sync');
 const {createJoinGroupHandler} = require('./src/join-group');
 const {createUserSyncHandler} = require('./src/user-sync');
 const {createMessageHandler} = require('./src/notifications');
@@ -43,12 +40,12 @@ const {
 const {createItemWriteHandler} = require('./src/item-write');
 const {createPurchaseWriteHandler} = require('./src/purchase-write');
 const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
+const {
+  createPurchaseNotificationHandler,
+} = require('./src/purchase-notifications');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
-
-// Firestoreのバッチ書き込みの最大操作数 (上限は500)
-const BATCH_SIZE = 499;
 
 // 処理内のTimeZone指定
 process.env.TZ = tokyoTimeZone;
@@ -86,6 +83,11 @@ const updateWanterSuggestion = createSuggestionHandler({
 const handlePurchaseWrite = createPurchaseWriteHandler({
   db,
   updateSuggestion: updateBuyerSuggestion,
+});
+const sendPurchaseNotifications = createPurchaseNotificationHandler({
+  db,
+  messaging: getMessaging(),
+  logger,
 });
 const releaseReservations = createMemberRemovedHandler({db});
 const handleItemWrite = createItemWriteHandler({
@@ -211,6 +213,19 @@ exports.onWritePurchase = onDocumentWritten(
 
 /**
  * 【監視処理】
+ * 購入状況が変わった場合、本人以外の大人へプッシュ通知を送る.
+ * 送信の失敗で状況の反映を巻き込まないように、`onWritePurchase`とは分ける.
+ */
+exports.v2OnPurchaseStatusChanged = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/purchases/{purchaseId}',
+    retry: true,
+  },
+  sendPurchaseNotifications,
+);
+
+/**
+ * 【監視処理】
  * ほしいものが変更された場合にグループ内情報のサジェストへ反映させる.
  */
 exports.onWriteItem = onDocumentWritten(
@@ -225,83 +240,10 @@ exports.onWriteItem = onDocumentWritten(
  * FirebaseのデフォルトではUTCですが、デプロイ時にタイムゾーンを設定できます。
  * (例: .timeZone('Asia/Tokyo'))
  */
-exports.scheduledBatchUpdatePurchaseStatus =
-  onSchedule('every day 00:00', async (event) => {
-    try {
-      log('--- スケジュールされた一括更新を開始します ---');
-
-      // 1. すべての 'items' コレクションのドキュメントを取得
-      // Collection Group Query を使用 (要インデックス設定)
-      const itemsSnapshot = await db.collectionGroup('items').get();
-      const itemDocs = itemsSnapshot.docs;
-
-      if (itemDocs.length === 0) {
-        log('更新対象のitemsドキュメントが見つかりませんでした。');
-        return null;
-      }
-
-      log(`合計 ${itemDocs.length} 件のitemsドキュメントを処理します。`);
-
-      let updatedCount = 0;
-      let batchCount = 0;
-      let currentBatch = db.batch();
-
-      // 2. ドキュメントをチャンクに分けて処理
-      for (let i = 0; i < itemDocs.length; i++) {
-        const itemDoc = itemDocs[i];
-
-        // itemsドキュメントの参照とIDを取得
-        const itemRef = itemDoc.ref;
-        // itemRef.parent -> itemsコレクション参照
-        // itemRef.parent.parent -> groups/{groupId}ドキュメント参照
-        const groupId = itemRef.parent.parent.id;
-        const itemId = itemRef.id;
-
-        log(`"groups/${groupId}/purchases/${itemId}"のドキュメントを処理します。`);
-
-        // 3. 対応する purchases ドキュメントを取得
-        // コレクションパス: groups/{groupId}/purchases/{itemsId}
-        const purchaseRef = db.doc(`groups/${groupId}/purchases/${itemId}`);
-        const purchaseDoc = await purchaseRef.get();
-
-        // 購入状況を取得
-        const purchaseStatus = getPurchaseStatus(purchaseDoc);
-        const childViewPurchaseStatus =
-          getChildPurchaseStatus(purchaseDoc, purchaseStatus);
-
-        log(`purchaseStatus is ${purchaseStatus}`);
-        log(`childViewPurchaseStatus is ${childViewPurchaseStatus}`);
-
-        // 4. バッチに更新操作を追加
-        currentBatch.update(itemRef, {
-          'purchaseStatus': purchaseStatus,
-          'childViewPurchaseStatus': childViewPurchaseStatus,
-        });
-        batchCount++;
-
-        // 5. バッチサイズの上限に達したらコミットし、新しいバッチを開始
-        if (batchCount === BATCH_SIZE || i === itemDocs.length - 1) {
-          await currentBatch.commit();
-          updatedCount += batchCount;
-          log(`✅ ${updatedCount} 件までバッチコミットが完了しました。`);
-
-          // 最後のコミットでなければ、新しいバッチを準備
-          if (i !== itemDocs.length - 1) {
-            currentBatch = db.batch();
-            batchCount = 0;
-          }
-        }
-      }
-
-      // スケジュール関数は Promise を解決して終了
-      log(`--- すべての更新が完了しました。合計 ${updatedCount} 件のドキュメントを更新 ---`);
-      return null;
-    } catch (err) {
-      error('致命的なエラーが発生しました:', err);
-      // エラーが発生した場合も、処理を終了するためにnullを返す
-      return null;
-    }
-  });
+exports.scheduledBatchUpdatePurchaseStatus = onSchedule(
+  'every day 00:00',
+  createDailyStatusHandler({db, logger}),
+);
 
 /**
  * Opt-inしたユーザーへ、ほしい日のリマインダーを重複なく配信する。

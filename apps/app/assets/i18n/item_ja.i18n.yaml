@@ -27,6 +27,11 @@ itemsPage:
   selectNumberText: "${length:int}件選択"
   wishRankFormat: "星${value:String}"
   sortOrder: 並び替え
+  loadError: 読み込めませんでした。再度お試しください。
+  retry: 再試行
+  wanterFilterFormat: "ほしい人: ${name:String}"
+  clearFilters: "すべて解除 (${count:int})"
+  clearFiltersTooltip: "適用中の条件${count:int}件をすべて解除"
 itemPage:
   deletedItem: >-
     ほしいものが見つかりませんでした。
@@ -73,6 +78,7 @@ purchaseConflict:
   title: 登録できませんでした
   reservedBy: "${name:String}さんが先に購入情報を登録しました。"
   reserved: 他のメンバーが先に購入情報を登録しました。
+  reservedByYou: すでに予約済みです。
   unknown: すでに予約されています。最新の状況を確認してください。
   changed: 購入の状況が変わりました。最新の状況を確認してください。
   deleted: このほしいものは削除されました。

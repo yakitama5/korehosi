@@ -371,6 +371,21 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '並び替え'
   String get sortOrder => '並び替え';
+
+  /// ja: '読み込めませんでした。再度お試しください。'
+  String get loadError => '読み込めませんでした。再度お試しください。';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanterFilterFormat({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: 'すべて解除 (${count:int})'
+  String clearFilters({required int count}) => 'すべて解除 (${count})';
+
+  /// ja: '適用中の条件${count:int}件をすべて解除'
+  String clearFiltersTooltip({required int count}) => '適用中の条件${count}件をすべて解除';
 }
 
 // Path: item.itemPage
@@ -476,6 +491,9 @@ class Translations$item$purchaseConflict$ja {
 
   /// ja: '他のメンバーが先に購入情報を登録しました。'
   String get reserved => '他のメンバーが先に購入情報を登録しました。';
+
+  /// ja: 'すでに予約済みです。'
+  String get reservedByYou => 'すでに予約済みです。';
 
   /// ja: 'すでに予約されています。最新の状況を確認してください。'
   String get unknown => 'すでに予約されています。最新の状況を確認してください。';
@@ -1405,6 +1423,17 @@ extension on Translations {
         required String value,
       }) => '星${value}',
       'item.itemsPage.sortOrder' => '並び替え',
+      'item.itemsPage.loadError' => '読み込めませんでした。再度お試しください。',
+      'item.itemsPage.retry' => '再試行',
+      'item.itemsPage.wanterFilterFormat' => ({
+        required String name,
+      }) => 'ほしい人: ${name}',
+      'item.itemsPage.clearFilters' => ({
+        required int count,
+      }) => 'すべて解除 (${count})',
+      'item.itemsPage.clearFiltersTooltip' => ({
+        required int count,
+      }) => '適用中の条件${count}件をすべて解除',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',
@@ -1437,6 +1466,7 @@ extension on Translations {
         required String name,
       }) => '${name}さんが先に購入情報を登録しました。',
       'item.purchaseConflict.reserved' => '他のメンバーが先に購入情報を登録しました。',
+      'item.purchaseConflict.reservedByYou' => 'すでに予約済みです。',
       'item.purchaseConflict.unknown' => 'すでに予約されています。最新の状況を確認してください。',
       'item.purchaseConflict.changed' => '購入の状況が変わりました。最新の状況を確認してください。',
       'item.purchaseConflict.deleted' => 'このほしいものは削除されました。',

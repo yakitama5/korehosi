@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/routes/importer.dart';
+import 'package:flutter_app/app/routes/src/background_notification_click_listener.dart';
 import 'package:flutter_app/app/routes/src/dynamic_link_listener.dart';
 import 'package:flutter_app/app/routes/src/incoming_share_listener.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
@@ -34,6 +35,8 @@ class ShareApp {
   final auth = StreamController<AuthStatus?>.broadcast();
   final user = StreamController<User?>.broadcast();
   final links = StreamController<Uri>.broadcast();
+  final notifications = StreamController<NotificationMessage>.broadcast();
+  NotificationMessage? initialNotification;
   final receiver = FakeReceiver();
   final store = FakeStore();
   final items = FakeItemRepository();
@@ -100,6 +103,12 @@ class ShareApp {
         messagingServiceProvider.overrideWithValue(_FakeMessaging()),
         appBuildConfigProvider.overrideWithValue(_config),
         clockProvider.overrideWithValue(() => app.now),
+        notificationMessageProvider.overrideWith(
+          (ref) => app.notifications.stream,
+        ),
+        initialNotificationMessageProvider.overrideWith(
+          (ref) => app.initialNotification,
+        ),
         incomingShareReceiverProvider.overrideWithValue(app.receiver),
         pendingIncomingShareStoreProvider.overrideWithValue(app.store),
         // 取得結果のキャッシュはタイマーが残るため、一覧は空にする
@@ -276,6 +285,7 @@ class _Router extends ConsumerWidget {
         LoaderOverlay(),
         AppReactiveFormConfig(),
         DynamicLinkListener(),
+        BackgroundNotificationClickListener(),
         IncomingShareListener(),
       ],
       child: child,
@@ -348,7 +358,7 @@ class FakeItemRepository implements ItemRepository {
 
   @override
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,

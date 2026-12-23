@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/group.dart';
+import 'package:packages_domain/notification.dart';
 
 import '../../test_utils/src/incoming_share_app.dart';
 
@@ -263,6 +264,32 @@ void main() {
     await app.signIn(userId: 'other');
 
     expect(app.shares, const IncomingShareState());
+  });
+
+  testWidgets('keeps the share when a notification moves away', (tester) async {
+    final app = await ShareApp.start(tester, shared: [_url]);
+    expect(app.location, '/items/edit');
+
+    app.notifications.add(const NotificationMessage(path: '/items'));
+    await app.settle();
+
+    expect(app.location, '/items');
+    expect(app.shares.draft?.url, Uri.parse(_url));
+  });
+
+  testWidgets('keeps the share when launched with a notification', (
+    tester,
+  ) async {
+    final app = await ShareApp.start(
+      tester,
+      shared: [_url],
+      prepare: (app) => app.initialNotification = const NotificationMessage(
+        path: '/settings/groups',
+      ),
+    );
+
+    expect(app.location, '/items/edit');
+    expect(app.shares.draft?.url, Uri.parse(_url));
   });
 
   group('form', () {
