@@ -148,6 +148,9 @@ class _Translations$user$en extends Translations$user$ja {
 
   // Translations
   @override
+  late final _Translations$user$profilePage$en profilePage =
+      _Translations$user$profilePage$en._(_root);
+  @override
   String get hoge => 'hoge';
 }
 
@@ -223,6 +226,21 @@ class _Translations$settings$accountPage$en
   late final _Translations$settings$accountPage$leaveConfirmDialog$en
   leaveConfirmDialog =
       _Translations$settings$accountPage$leaveConfirmDialog$en._(_root);
+}
+
+// Path: user.profilePage
+class _Translations$user$profilePage$en
+    extends Translations$user$profilePage$ja {
+  _Translations$user$profilePage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get ageGroupCannotBeChanged =>
+      'Age group can\'t be changed after registration.';
 }
 
 // Path: settings.settingsPage.account
@@ -484,6 +502,8 @@ extension on TranslationsEn {
       'settings.accountPage.other.leave' => 'Leave',
       'settings.accountPage.leaveConfirmDialog.title' => 'Leave?',
       'settings.accountPage.leaveConfirmDialog.body' => 'Are you sure you want to cancel your membership? \\Ўn this operation cannot be undone.',
+      'user.profilePage.ageGroupCannotBeChanged' =>
+        'Age group can\'t be changed after registration.',
       'user.hoge' => 'hoge',
       _ => null,
     };
