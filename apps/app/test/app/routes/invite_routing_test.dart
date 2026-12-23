@@ -180,7 +180,6 @@ void main() {
   testWidgets('processes the same link again after it has finished', (
     tester,
   ) async {
-    _ignoreDuplicateHeroTags();
     final app = await _App.start(tester, signedIn: true, registered: true);
     app.repository.results['invite-a'] = Future.value(
       JoinGroupErrorCode.joinedGroup,
@@ -215,17 +214,6 @@ void main() {
 
     expect(app.repository.joined, ['invite-a', 'invite-b']);
   });
-}
-
-/// 一覧画面どうしのFABが同じHeroタグを持つことによる、招待と無関係な警告を除く
-void _ignoreDuplicateHeroTags() {
-  final original = FlutterError.onError!;
-  FlutterError.onError = (details) {
-    if (!details.exception.toString().contains('multiple heroes')) {
-      original(details);
-    }
-  };
-  addTearDown(() => FlutterError.onError = original);
 }
 
 /// 実物の router と deep link の受け口を組み合わせたアプリ

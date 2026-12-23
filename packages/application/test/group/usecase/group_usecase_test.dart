@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:packages_application/group.dart';
+import 'package:packages_application/group.dart' hide group;
 import 'package:packages_application/user.dart';
 import 'package:packages_domain/common.dart';
 import 'package:packages_domain/designsystem.dart';
@@ -168,6 +168,43 @@ void main() {
     expect(repository.leftGroupId, isNull);
     expect(session.currentGroupId, leavingGroupId);
   });
+
+  group('findJoinedGroupId', () {
+    final shareLinkId = ShareLinkId('invite');
+
+    Future<GroupId?> find(Stream<ShareLink?> link) {
+      final container = _container(
+        repository: _FakeGroupRepository(groups: {}, shareLink: link),
+        session: _FakeUserSessionRepository(),
+        user: _user(userId, [nextGroupId]),
+      );
+      addTearDown(container.dispose);
+      return container
+          .read(groupUsecaseProvider)
+          .findJoinedGroupId(shareLinkId: shareLinkId);
+    }
+
+    ShareLink link(GroupId groupId) => ShareLink(
+      id: shareLinkId,
+      groupId: groupId,
+      validDays: 3,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    test('returns the group of the link when already joined', () async {
+      expect(await find(Stream.value(link(nextGroupId))), nextGroupId);
+    });
+
+    test('returns null when the group is not joined', () async {
+      expect(await find(Stream.value(link(leavingGroupId))), isNull);
+    });
+
+    test('returns null when the link is missing or fails to load', () async {
+      expect(await find(Stream.value(null)), isNull);
+      expect(await find(Stream.error(Exception('offline'))), isNull);
+    });
+  });
 }
 
 ProviderContainer _container({
@@ -202,9 +239,10 @@ Group _group(GroupId id, {required UserId ownerId}) => Group(
 );
 
 class _FakeGroupRepository implements GroupRepository {
-  _FakeGroupRepository({required this.groups});
+  _FakeGroupRepository({required this.groups, this.shareLink});
 
   final Map<GroupId, Group> groups;
+  final Stream<ShareLink?>? shareLink;
   GroupId? leftGroupId;
   UserId? leftUserId;
   GroupId? deletedGroupId;
@@ -241,7 +279,7 @@ class _FakeGroupRepository implements GroupRepository {
 
   @override
   Stream<ShareLink?> fetchShareLink({required ShareLinkId shareLinkId}) =>
-      throw UnimplementedError();
+      shareLink ?? (throw UnimplementedError());
 
   @override
   Future<JoinGroupErrorCode?> joinGroup({required ShareLinkId shareLinkId}) =>

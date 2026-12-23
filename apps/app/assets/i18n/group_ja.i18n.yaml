@@ -8,6 +8,28 @@ shareLinkPage:
   joinedGroupDialog:
     title: グループへ参加
     message: グループに参加しました。
+  result:
+    openGroup: このグループを開く
+    showGroups: グループ一覧へ
+    retry: 再試行
+    invalid:
+      title: 招待リンクが正しくありません
+      message: リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。
+    expired:
+      title: 招待リンクの有効期限が切れています
+      message: 招待した人に、招待リンクをもう一度発行してもらってください。
+    joined:
+      title: すでに参加しています
+      message: このグループにはすでに参加しています。
+    limitOver:
+      title: 参加できるグループの上限です
+      message: 使っていないグループから脱退して、もう一度お試しください。
+    notAuth:
+      title: ログイン情報を確認できません
+      message: もう一度お試しください。
+    unknown:
+      title: 参加できたか確認できませんでした
+      message: 通信環境を確認して、もう一度お試しください。
   pendingInvite: 招待リンクを開いています。登録が終わるとグループに参加します
 groupsPage:
   title: 参加中のグループ

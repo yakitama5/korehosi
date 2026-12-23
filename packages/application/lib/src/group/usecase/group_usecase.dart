@@ -207,6 +207,25 @@ class GroupUsecase with RunUsecaseMixin {
     disableLoading: true,
   );
 
+  /// 招待先が参加済みのグループであれば、そのIDを返す
+  ///
+  /// 分からない場合はnull。
+  Future<GroupId?> findJoinedGroupId({required ShareLinkId shareLinkId}) async {
+    try {
+      final link = await ref
+          .read(groupRepositoryProvider)
+          .fetchShareLink(shareLinkId: shareLinkId)
+          .first;
+      final user = await ref.read(authUserProvider.future);
+      final joinGroupIds = user?.joinGroupIds ?? const <GroupId>[];
+      return link != null && joinGroupIds.contains(link.groupId)
+          ? link.groupId
+          : null;
+    } on Exception catch (_) {
+      return null;
+    }
+  }
+
   /// グループの共有リンクを生成する
   Future<String> buildShareLink({
     required GroupId groupId,

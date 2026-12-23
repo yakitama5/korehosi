@@ -1,3 +1,28 @@
 hoge: hoge
 shareLinkPage:
+  joinedGroupDialog:
+    title: Join group
+    message: You joined the group.
+  result:
+    openGroup: Open this group
+    showGroups: View your groups
+    retry: Try again
+    invalid:
+      title: This invite link is not valid
+      message: Check that the link is complete, or ask the person who invited you for a new one.
+    expired:
+      title: This invite link has expired
+      message: Ask the person who invited you to create a new invite link.
+    joined:
+      title: You are already a member
+      message: You have already joined this group.
+    limitOver:
+      title: You have reached the group limit
+      message: Leave a group you no longer use, then try again.
+    notAuth:
+      title: Could not confirm your sign-in
+      message: Please try again.
+    unknown:
+      title: Could not confirm whether you joined
+      message: Check your connection and try again.
   pendingInvite: You opened an invite link. You will join the group after you sign up.
