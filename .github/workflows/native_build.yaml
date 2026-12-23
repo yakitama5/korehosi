@@ -112,6 +112,16 @@ jobs:
           export PATH="$HOME/.pub-cache/bin:$PATH"
           flutter build ios --simulator --debug \
             --dart-define-from-file ../../.github/e2e_dart_defines.json
+      # SwiftPMの解決結果はXcodeでしか更新できないため、CIの結果を取り込めるようにする
+      - name: Show resolved Swift package changes
+        if: ${{ !cancelled() }}
+        run: git diff --stat -- '*Package.resolved'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: swift-package-resolved
+          path: apps/app/ios/**/Package.resolved
+          if-no-files-found: warn
       - name: Verify the embedded extension
         working-directory: apps/app/build/ios/iphonesimulator
         run: |

@@ -14,7 +14,7 @@ dependencies:
     path: ../../core
   packages_domain:
     path: ../../domain
-  purchases_flutter: ^11.0.7
+  purchases_flutter: ^12.6.0
   riverpod: ^3.5.0
   riverpod_annotation: ^4.0.8
 
