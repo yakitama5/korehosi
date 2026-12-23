@@ -141,7 +141,7 @@
 
 - `ACTION_SEND` + `text/plain` のみ。`SEND_MULTIPLE` と image は対象外。
 - `onCreate` と `onNewIntent` の両方で受ける。`onNewIntent` は `super` を呼び、Branch などの処理を残す。
-- 同じ Intent の再処理（Activity 再生成、最近使ったアプリからの再起動）を防ぐため、処理済み id を Intent extra と `savedInstanceState` に残し、`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` が付いた Intent は共有として処理しない。
+- 同じ Intent の再処理（Activity 再生成、最近使ったアプリからの再起動）を防ぐため、処理した Intent に extra を付け、保存状態がある `onCreate` では Intent を処理せず、`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` が付いた Intent は共有として処理しない。
 
 ### iOS（#145）
 

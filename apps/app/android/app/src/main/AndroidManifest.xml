@@ -75,6 +75,13 @@
 				<data android:scheme="https" android:host="kvh26-alternate.test-app.link" />
 			</intent-filter>
 
+            <!-- 他アプリからのテキスト共有 -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
             <!-- FCM -->
             <intent-filter>
                 <action android:name="ADD_WISH_ITEM_NOTIFICATION_CLICK" />
