@@ -12,7 +12,9 @@ def complete_state():
             "groups": [{"path": "groups/group", "data": {
                 "id": "group", "ownerUid": "uid", "joinUids": ["uid"],
             }}],
-            "participants": [{"path": "groups/group/participants/uid", "data": copy.deepcopy(user)}],
+            "participants": [{"path": "groups/group/participants/uid", "data": {
+                key: copy.deepcopy(user[key]) for key in ("id", "name", "ageGroup")
+            }}],
             "items": [], "errors": []}
 
 
@@ -25,7 +27,9 @@ class EmulatorStateTests(unittest.TestCase):
         missing["participants"] = []
         stale = complete_state()
         stale["participants"][0]["data"]["ageGroup"] = "adult"
-        for state in (missing, stale):
+        leaked = complete_state()
+        leaked["participants"][0]["data"]["joinGroupIds"] = ["group"]
+        for state in (missing, stale, leaked):
             with self.subTest(state=state):
                 self.assertTrue(any("participant projection" in item
                                     for item in emulator.validation_errors(state)))

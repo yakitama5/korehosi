@@ -33,16 +33,56 @@ service cloud.firestore {
         ).data.ageGroup == 'adult';
     }
 
+    // The limit matches userConfig.maxNameLength in the app. string.size()
+    // counts an emoji as two, so count code points with a regular expression.
+    function isValidUserName(name) {
+      return name == null
+        || (name is string && name.matches('^[\\s\\S]{0,30}$'));
+    }
+
+    // Onboarding creates the user and their first group in one transaction.
+    function isInitialGroup(groupId, userId) {
+      let group = getAfter(
+        /databases/$(database)/documents/groups/$(groupId)
+      ).data;
+      return !exists(/databases/$(database)/documents/groups/$(groupId))
+        && group.ownerUid == userId
+        && group.joinUids == [userId];
+    }
+
+    function isAllowedSelfUserCreate(userId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'id', 'ageGroup', 'name', 'joinGroupIds', 'createdAt', 'updatedAt',
+        ])
+        && data.id == userId
+        && data.ageGroup in ['child', 'adult']
+        && isValidUserName(data.get('name', null))
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && data.joinGroupIds is list
+        && data.joinGroupIds.size() == 1
+        && data.joinGroupIds[0] is string
+        && isInitialGroup(data.joinGroupIds[0], userId);
+    }
+
     function isAllowedSelfUserUpdate() {
-      let affectedKeys = request.resource.data.diff(resource.data).affectedKeys();
-      let joinGroupIdsChanged = affectedKeys.hasAny(['joinGroupIds']);
+      let before = resource.data;
+      let after = request.resource.data;
+      let affectedKeys = after.diff(before).affectedKeys();
+      // Unchanged values are not re-validated so that users with historical
+      // data can still leave a group.
       return affectedKeys.hasOnly(['name', 'joinGroupIds', 'updatedAt'])
+        && (!affectedKeys.hasAny(['name']) || isValidUserName(after.name))
+        && (!affectedKeys.hasAny(['updatedAt'])
+          || after.updatedAt == request.time)
         // Joining is handled by the callable function. A client may only remove
         // groups from its own membership list as part of the leave transaction.
-        && (!joinGroupIdsChanged
-          || (request.resource.data.joinGroupIds.hasOnly(resource.data.joinGroupIds)
-            && request.resource.data.joinGroupIds.size()
-              <= resource.data.joinGroupIds.size()));
+        && (!affectedKeys.hasAny(['joinGroupIds'])
+          || (after.joinGroupIds is list
+            && after.joinGroupIds.hasOnly(before.joinGroupIds)
+            && after.joinGroupIds.size() == after.joinGroupIds.toSet().size()
+            && after.joinGroupIds.size() < before.joinGroupIds.size()));
     }
 
     function isAllowedGroupNameUpdate() {
@@ -68,8 +108,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow create: if isSelf(userId)
-        && request.resource.data.id == userId
-        && request.resource.data.ageGroup in ['child', 'adult']
+        && isAllowedSelfUserCreate(userId)
         && !exists(
           /databases/$(database)/documents/_dusers/$(userId)
         );

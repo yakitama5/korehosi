@@ -29,6 +29,34 @@ function timestampMillis(value) {
 }
 
 /**
+ * Checks the fields copied to participants. The name length is not checked so
+ * that historical data still produces a participant.
+ * @param {Object} data user data
+ * @param {string} userId document ID
+ * @return {string[]} names of the invalid fields
+ */
+function invalidFields(data, userId) {
+  const isTimestamp = (value) =>
+    Boolean(value) && typeof value.toMillis === 'function';
+  return Object.entries({
+    id: data.id === userId,
+    ageGroup: data.ageGroup === 'child' || data.ageGroup === 'adult',
+    name: data.name == null || typeof data.name === 'string',
+    createdAt: isTimestamp(data.createdAt),
+    updatedAt: isTimestamp(data.updatedAt),
+  }).filter(([, valid]) => !valid).map(([field]) => field);
+}
+
+/**
+ * Members of a group can read participants, so only listed fields are copied.
+ * @param {Object} data validated user data
+ * @return {Object} participant fields
+ */
+function participantData({id, ageGroup, name, createdAt, updatedAt}) {
+  return {id, ageGroup, name: name == null ? null : name, createdAt, updatedAt};
+}
+
+/**
  * Returns the source commit time used to reject out-of-order events.
  * @param {Object} event Firestore trigger event
  * @return {Date} source commit time
@@ -75,6 +103,12 @@ function createUserSyncHandler({db, logger}) {
         if (!groupSnapshot.exists) {
           return false;
         }
+        // A user document alone must not grant a place in a group.
+        const {joinUids} = groupSnapshot.data();
+        if (data != null &&
+            !(Array.isArray(joinUids) && joinUids.includes(userId))) {
+          return false;
+        }
         const previousMillis = currentState.exists ?
           timestampMillis(currentState.data().sourceUpdatedAt) : null;
         if (previousMillis != null &&
@@ -93,7 +127,16 @@ function createUserSyncHandler({db, logger}) {
     };
 
     const deletes = removedGroupIds.map((id) => syncParticipant(id, null));
-    const writes = currentGroupIds.map((id) => syncParticipant(id, after));
+    const invalid = after ? invalidFields(after, userId) : [];
+    if (invalid.length > 0) {
+      // Log field names only; the values are personal data.
+      logger.warn(
+        `Skip participant sync of ${userId}: invalid ${invalid.join(', ')}`);
+    }
+    const participant = after && invalid.length === 0 ?
+      participantData(after) : null;
+    const writes = participant ?
+      currentGroupIds.map((id) => syncParticipant(id, participant)) : [];
     logger.log(`Sync user ${userId} to ${writes.length} groups`);
     await Promise.all([...deletes, ...writes]);
   };

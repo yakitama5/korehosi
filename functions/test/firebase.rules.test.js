@@ -105,23 +105,106 @@ describe('Firebase security rules', () => {
     });
   });
 
+  const seedProfile = (userId, data) =>
+    testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', userId), {
+        id: userId,
+        ...data,
+      });
+    });
+
+  // The shape which the previous and current apps send during onboarding.
+  const onboard = ({
+    userId = 'newcomer',
+    gid = 'new-group',
+    user = {},
+    group = {},
+  } = {}) => {
+    const db = testEnv.authenticatedContext(userId).firestore();
+    return runTransaction(db, async (transaction) => {
+      transaction.set(doc(db, 'users', userId), {
+        id: userId,
+        ageGroup: 'adult',
+        name: null,
+        joinGroupIds: [gid],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        ...user,
+      });
+      transaction.set(doc(db, 'groups', gid), {
+        id: gid,
+        name: 'New family',
+        joinUids: [userId],
+        ownerUid: userId,
+        itemCount: null,
+        premium: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        ...group,
+      });
+    });
+  };
+
+  it('allows onboarding with the first group', async () => {
+    await assertSucceeds(onboard());
+    await assertSucceeds(onboard({
+      userId: 'longest',
+      gid: 'longest-group',
+      user: {ageGroup: 'child', name: '😀'.repeat(30)},
+    }));
+  });
+
+  it('rejects invalid onboarding data', async () => {
+    const invalidUsers = [
+      {name: 'a'.repeat(31)},
+      {name: 1},
+      {unknown: true},
+      {id: outsiderId},
+      {ageGroup: 'parent'},
+      {createdAt: new Date(0)},
+      {updatedAt: new Date(0)},
+      {joinGroupIds: []},
+      {joinGroupIds: [1]},
+      {joinGroupIds: 'new-group'},
+      {joinGroupIds: ['new-group', 'new-group']},
+      {joinGroupIds: ['new-group', 'other']},
+      {joinGroupIds: ['not-created']},
+      {joinGroupIds: [groupId]},
+    ];
+    for (const user of invalidUsers) {
+      await assertFails(onboard({user}));
+    }
+    await assertFails(setDoc(doc(outsiderFirestore(), 'users', outsiderId), {
+      id: outsiderId,
+      ageGroup: 'adult',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }));
+  });
+
   it('allows users to access only their own profile', async () => {
+    await seedProfile(memberId, {
+      ageGroup: 'adult',
+      name: 'Member',
+      joinGroupIds: [groupId, 'other'],
+    });
     const ownProfile = doc(memberFirestore(), 'users', memberId);
     const otherProfile = doc(memberFirestore(), 'users', outsiderId);
 
-    await assertSucceeds(
-      setDoc(ownProfile, {
-        id: memberId,
-        ageGroup: 'adult',
-        name: 'Member',
-        joinGroupIds: [groupId, 'other'],
-      }),
-    );
     await assertSucceeds(getDoc(ownProfile));
     await assertFails(getDoc(otherProfile));
     await assertSucceeds(updateDoc(ownProfile, {name: 'New name'}));
+    await assertFails(updateDoc(ownProfile, {name: 'a'.repeat(31)}));
+    await assertFails(updateDoc(ownProfile, {name: 1}));
+    await assertFails(updateDoc(ownProfile, {updatedAt: new Date(0)}));
+    await assertFails(updateDoc(ownProfile, {unknown: true}));
     await assertFails(updateDoc(ownProfile, {ageGroup: 'child'}));
     await assertFails(updateDoc(ownProfile, {id: outsiderId}));
+    await assertFails(
+      updateDoc(ownProfile, {joinGroupIds: [groupId, groupId]}));
+    await assertFails(
+      updateDoc(ownProfile, {joinGroupIds: ['other', groupId]}));
+    // Leaving does not send updatedAt.
     await assertSucceeds(updateDoc(ownProfile, {joinGroupIds: [groupId]}));
     await assertFails(
       updateDoc(ownProfile, {joinGroupIds: [groupId, outsiderId]}),
@@ -129,19 +212,20 @@ describe('Firebase security rules', () => {
   });
 
   it('allows the profile update payload without changing age group', async () => {
+    await seedProfile(adultId, {
+      ageGroup: 'adult',
+      name: 'Before',
+      joinGroupIds: [groupId],
+    });
     const profile = doc(adultFirestore(), 'users', adultId);
 
+    // Previous apps overwrite the whole document with a new updatedAt.
     await assertSucceeds(
       setDoc(profile, {
         id: adultId,
         ageGroup: 'adult',
-        name: 'Before',
-        joinGroupIds: [groupId],
-      }),
-    );
-    await assertSucceeds(
-      updateDoc(profile, {
         name: 'After',
+        joinGroupIds: [groupId],
         updatedAt: serverTimestamp(),
       }),
     );
@@ -152,6 +236,7 @@ describe('Firebase security rules', () => {
   });
 
   it('prevents a child from granting themselves adult access', async () => {
+    await seedProfile(childId, {ageGroup: 'child'});
     const childProfile = doc(childFirestore(), 'users', childId);
     const deletedChildProfile = doc(
       childFirestore(),
@@ -159,9 +244,6 @@ describe('Firebase security rules', () => {
       childId,
     );
 
-    await assertSucceeds(
-      setDoc(childProfile, {id: childId, ageGroup: 'child'}),
-    );
     await assertFails(updateDoc(childProfile, {ageGroup: 'adult'}));
     await assertFails(deleteDoc(childProfile));
     await assertFails(
@@ -174,9 +256,7 @@ describe('Firebase security rules', () => {
         ageGroup: 'child',
       });
     });
-    await assertFails(
-      setDoc(childProfile, {id: childId, ageGroup: 'adult'}),
-    );
+    await assertFails(onboard({userId: childId}));
   });
 
   it('allows only valid self-owned wish reminder settings', async () => {

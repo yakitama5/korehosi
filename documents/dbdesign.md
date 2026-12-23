@@ -104,7 +104,17 @@ Firestoreのドキュメント構造は下記の通り
 グループに参加している利用者を保持するコレクション
 セキュリティルールの都合上、**グループ内の利用者情報を参照する場合はこちらを参照**する
 
-`users`コレクションと**SameID構造**で、構成も完全に一致するため割愛
+`users`コレクションと**SameID**だが、グループ内に公開する次の項目だけをFunctionsが投影する。
+`users`の内容が不正な場合や、グループの`joinUids`に含まれない場合は作成・更新しない。
+
+| Field           | Type      | Description                  | Sample              |
+| --------------- | --------- | ---------------------------- | ------------------- |
+| id              | string    | ユーザーID                   | XXXX                |
+| ageGroup        | string    | 年齢区分(`child`/`adult`)    | adult               |
+| name            | string?   | ユーザー名                   | 山田                |
+| createdAt       | Timestamp | 作成日時                     | 1987-12-01 00:00:00 |
+| updatedAt       | Timestamp | 更新日時                     | 1987-12-01 00:00:00 |
+| sourceUpdatedAt | Timestamp | 投影元の更新日時(順序の判定) | 1987-12-01 00:00:00 |
 
 ### shareLinks/{shareLinkId}
 

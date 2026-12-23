@@ -3,6 +3,17 @@ const {createUserSyncHandler, difference} = require('../src/user-sync');
 
 const snapshot = (data) => ({exists: data != null, data: () => data});
 
+const timestamp = {toMillis: () => 0};
+
+const userData = (overrides = {}) => ({
+  id: 'user',
+  ageGroup: 'adult',
+  name: 'name',
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  ...overrides,
+});
+
 function setup({groups = ['old', 'kept', 'new', 'a', 'b', 'group']} = {}) {
   const documents = new Map(
     groups.map((id) => [`groups/${id}`, {joinUids: ['user']}]),
@@ -30,10 +41,15 @@ function setup({groups = ['old', 'kept', 'new', 'a', 'b', 'group']} = {}) {
       },
     }),
   };
+  const warnings = [];
   return {
     documents,
     operations,
-    handler: createUserSyncHandler({db, logger: {log: () => {}}}),
+    warnings,
+    handler: createUserSyncHandler({
+      db,
+      logger: {log: () => {}, warn: (message) => warnings.push(message)},
+    }),
   };
 }
 
@@ -50,7 +66,61 @@ describe('user sync', () => {
     const {handler, operations} = setup({groups: []});
     await handler(event({
       before: {id: 'user', joinGroupIds: ['gone']},
-      after: {id: 'user', joinGroupIds: ['deleted']},
+      after: userData({joinGroupIds: ['deleted']}),
+      time: '2026-07-23T00:00:00Z',
+    }));
+    assert.deepEqual(operations, []);
+  });
+
+  it('copies only the listed fields to participants', async () => {
+    const {documents, handler} = setup();
+    await handler(event({
+      before: null,
+      after: userData({
+        name: undefined,
+        joinGroupIds: ['group'],
+        secret: 'value',
+      }),
+      time: '2026-07-23T00:00:00Z',
+    }));
+    assert.deepEqual(documents.get('groups/group/participants/user'), {
+      id: 'user',
+      ageGroup: 'adult',
+      name: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      sourceUpdatedAt: new Date('2026-07-23T00:00:00Z'),
+    });
+  });
+
+  const invalidData = {
+    id: 'other',
+    ageGroup: 'parent',
+    name: 1,
+    createdAt: '2026-01-01',
+    updatedAt: undefined,
+  };
+  for (const [field, value] of Object.entries(invalidData)) {
+    it(`writes nothing for an invalid ${field}`, async () => {
+      const {documents, handler, operations, warnings} = setup();
+      documents.set('groups/group/participants/user', {name: 'kept'});
+      await handler(event({
+        before: null,
+        after: userData({[field]: value, joinGroupIds: ['group']}),
+        time: '2026-07-23T00:00:00Z',
+      }));
+      assert.deepEqual(operations, []);
+      assert.equal(warnings.length, 1);
+      assert.ok(warnings[0].endsWith(`invalid ${field}`));
+    });
+  }
+
+  it('writes nothing for a user who is not a group member', async () => {
+    const {documents, handler, operations} = setup();
+    documents.set('groups/group', {joinUids: ['other']});
+    await handler(event({
+      before: null,
+      after: userData({joinGroupIds: ['group']}),
       time: '2026-07-23T00:00:00Z',
     }));
     assert.deepEqual(operations, []);
@@ -64,7 +134,7 @@ describe('user sync', () => {
     const {handler, operations} = setup();
     await handler(event({
       before: {id: 'user', joinGroupIds: ['old', 'kept']},
-      after: {id: 'user', joinGroupIds: ['kept', 'new']},
+      after: userData({joinGroupIds: ['kept', 'new']}),
       time: '2026-07-23T00:00:00Z',
     }));
     const participantOperations = operations
@@ -97,14 +167,14 @@ describe('user sync', () => {
     const {documents, handler, operations} = setup();
     await handler(event({
       before: null,
-      after: {id: 'user', name: 'new', joinGroupIds: ['group']},
+      after: userData({name: 'new', joinGroupIds: ['group']}),
       time: '2026-07-23T02:00:00Z',
     }));
     const operationCount = operations.length;
 
     await handler(event({
       before: null,
-      after: {id: 'user', name: 'old', joinGroupIds: ['group']},
+      after: userData({name: 'old', joinGroupIds: ['group']}),
       time: '2026-07-23T01:00:00Z',
     }));
 
@@ -124,7 +194,7 @@ describe('user sync', () => {
     }));
     await handler(event({
       before: null,
-      after: {id: 'user', joinGroupIds: ['group']},
+      after: userData({joinGroupIds: ['group']}),
       time: '2026-07-23T01:00:00Z',
     }));
 
