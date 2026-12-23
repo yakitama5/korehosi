@@ -47,7 +47,7 @@ final class ItemsSearchQueryNotifierProvider
 }
 
 String _$itemsSearchQueryNotifierHash() =>
-    r'c58a3b563dcef394b79f9abdc5b9a48eff677a00';
+    r'5e5132000b1bc4a88fe5acf0d55499433360cd0f';
 
 /// ほしいものの検索条件を管理するProvider
 

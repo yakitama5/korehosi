@@ -12,6 +12,8 @@ purchasePage:
 itemsPage:
   loadError: Couldn't load your wish list. Please try again later.
   retry: Retry
+  wanterFilterFormat: "Wanted by: ${name:String}"
+  wanterUnset: Unset
 itemPage:
   reserve: Plan to buy
 reserveSheet:

@@ -226,6 +226,10 @@ class _Translations$item$itemsPage$en extends Translations$item$itemsPage$ja {
       'Couldn\'t load your wish list. Please try again later.';
   @override
   String get retry => 'Retry';
+  @override
+  String wanterFilterFormat({required String name}) => 'Wanted by: ${name}';
+  @override
+  String get wanterUnset => 'Unset';
 }
 
 // Path: item.itemPage
@@ -631,6 +635,10 @@ extension on TranslationsEn {
       'item.itemsPage.loadError' =>
         'Couldn\'t load your wish list. Please try again later.',
       'item.itemsPage.retry' => 'Retry',
+      'item.itemsPage.wanterFilterFormat' => ({
+        required String name,
+      }) => 'Wanted by: ${name}',
+      'item.itemsPage.wanterUnset' => 'Unset',
       'item.itemPage.reserve' => 'Plan to buy',
       'item.reserveSheet.detail' => 'Enter details',
       'item.reserveSheet.success' => 'Added to your purchase plans',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/components/item_sort_key_chip.dart';
+import 'package:flutter_app/app/pages/item/components/items_wanter_chip.dart';
 import 'package:flutter_app/app/pages/item/components/purchase_status_chip.dart';
 import 'package:flutter_app/app/pages/item/components/wish_rank_chip.dart';
 import 'package:gap/gap.dart';
@@ -50,6 +51,9 @@ class ItemsChips extends ConsumerWidget {
                   onApply: (value) =>
                       onApplyPurchaseStatuses(ref, purchaseStatuses: value),
                 ),
+                const Gap(12),
+                // ほしい人
+                const ItemsWanterChip(),
                 const Gap(12),
                 // ほしい度
                 WishRankChip(

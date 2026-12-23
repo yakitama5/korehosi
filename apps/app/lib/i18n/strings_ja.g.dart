@@ -370,6 +370,12 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '再試行'
   String get retry => '再試行';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanterFilterFormat({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: '未設定'
+  String get wanterUnset => '未設定';
 }
 
 // Path: item.itemPage
@@ -1192,6 +1198,10 @@ extension on Translations {
       'item.itemsPage.sortOrder' => '並び替え',
       'item.itemsPage.loadError' => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。',
       'item.itemsPage.retry' => '再試行',
+      'item.itemsPage.wanterFilterFormat' => ({
+        required String name,
+      }) => 'ほしい人: ${name}',
+      'item.itemsPage.wanterUnset' => '未設定',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',
