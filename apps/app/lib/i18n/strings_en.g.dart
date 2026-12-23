@@ -310,6 +310,8 @@ class _Translations$item$purchaseConflict$en
   @override
   String get reserved => 'Another member registered the purchase first.';
   @override
+  String get reservedByYou => 'You have already reserved this item.';
+  @override
   String get unknown =>
       'This item is already reserved. Check the latest status.';
   @override
@@ -864,6 +866,8 @@ extension on TranslationsEn {
       }) => '${name} registered the purchase first.',
       'item.purchaseConflict.reserved' =>
         'Another member registered the purchase first.',
+      'item.purchaseConflict.reservedByYou' =>
+        'You have already reserved this item.',
       'item.purchaseConflict.unknown' =>
         'This item is already reserved. Check the latest status.',
       'item.purchaseConflict.changed' =>

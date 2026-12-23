@@ -79,6 +79,7 @@ purchaseConflict:
   title: 登録できませんでした
   reservedBy: "${name:String}さんが先に購入情報を登録しました。"
   reserved: 他のメンバーが先に購入情報を登録しました。
+  reservedByYou: すでに予約済みです。
   unknown: すでに予約されています。最新の状況を確認してください。
   changed: 購入の状況が変わりました。最新の状況を確認してください。
   deleted: このほしいものは削除されました。

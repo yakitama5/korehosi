@@ -120,6 +120,20 @@ void main() {
     expect(purchases.updated, 0);
   });
 
+  testWidgets('does not name the user for their own reservation', (
+    tester,
+  ) async {
+    await save(
+      tester,
+      latest: () async => _item(
+        purchase: _purchase(buyerName: 'Me', uid: 'me'),
+      ),
+    );
+
+    expect(find.text(messages.reservedByYou), findsOne);
+    expect(find.text(messages.reservedBy(name: 'Me')), findsNothing);
+  });
+
   testWidgets('works without any buyer name', (tester) async {
     await save(tester, latest: () async => _item(purchase: _purchase()));
 
@@ -181,11 +195,11 @@ Item _item({Purchase? purchase}) => Item(
   updatedAt: DateTime(2026),
 );
 
-Purchase _purchase({String? buyerName}) => Purchase(
+Purchase _purchase({String? buyerName, String uid = 'other'}) => Purchase(
   id: PurchaseId('item'),
   buyerName: buyerName,
   surprise: true,
-  uid: 'other',
+  uid: uid,
   createdAt: DateTime(2026),
   updatedAt: DateTime(2026),
 );

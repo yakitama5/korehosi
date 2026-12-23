@@ -25,6 +25,7 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required Item item,
+    VoidCallback? onReserved,
   }) async {
     final result = await showModalBottomSheet<_Result>(
       context: context,
@@ -35,13 +36,17 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
       enableDrag: false,
       builder: (_) => ReservePurchaseBottomSheet(item: item),
     );
+    // 登録できた場合は、呼び出し元が作り直されていても通知する
+    if (result == _Result.reserved) {
+      SnackBarManager.showInfoSnackBar(i18n.item.reserveSheet.success);
+      onReserved?.call();
+      return;
+    }
     if (!context.mounted) {
       return;
     }
 
     switch (result) {
-      case _Result.reserved:
-        SnackBarManager.showInfoSnackBar(i18n.item.reserveSheet.success);
       case _Result.conflict:
         await showPurchaseConflictDialog(
           context: context,
@@ -50,6 +55,7 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
         );
       case _Result.detail:
         PurchaseRouteData(item.id.value).go(context);
+      case _Result.reserved:
       case null:
         break;
     }
@@ -74,8 +80,10 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
       error.value = null;
 
       final navigator = Navigator.of(context);
+      var closed = false;
       void close(_Result result) {
         if (context.mounted) {
+          closed = true;
           navigator.pop(result);
         }
       }
@@ -95,6 +103,10 @@ class ReservePurchaseBottomSheet extends HookConsumerWidget {
           close(_Result.conflict);
         } else if (context.mounted) {
           error.value = e.errorMessage;
+        }
+      } finally {
+        // `Error`の場合も含め、シートを閉じられる状態に戻す
+        if (!closed && context.mounted) {
           sending.value = false;
         }
       }

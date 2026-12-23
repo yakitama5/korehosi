@@ -1,7 +1,4 @@
-const {
-  getChildPurchaseStatus,
-  getPurchaseStatus,
-} = require('./purchase-status');
+const {syncPurchaseStatus} = require('./purchase-status-sync');
 
 /**
  * Composes the buyer suggestion update with a recalculation of the status
@@ -18,28 +15,7 @@ function createPurchaseWriteHandler({db, updateSuggestion}) {
 
     const {groupId, purchaseId} = event.params;
     // A purchase shares its ID with the item.
-    const itemRef = db.doc(`groups/${groupId}/items/${purchaseId}`);
-    const purchaseRef = db.doc(`groups/${groupId}/purchases/${purchaseId}`);
-
-    await db.runTransaction(async (transaction) => {
-      const item = await transaction.get(itemRef);
-      if (!item.exists) {
-        return;
-      }
-      const purchase = await transaction.get(purchaseRef);
-      const purchaseStatus = getPurchaseStatus(purchase);
-      const childViewPurchaseStatus =
-        getChildPurchaseStatus(purchase, purchaseStatus);
-      const current = item.data();
-      if (current.purchaseStatus === purchaseStatus &&
-          current.childViewPurchaseStatus === childViewPurchaseStatus) {
-        return;
-      }
-      transaction.update(itemRef, {
-        purchaseStatus,
-        childViewPurchaseStatus,
-      });
-    });
+    await syncPurchaseStatus({db, groupId, itemId: purchaseId});
   };
 }
 
