@@ -24,7 +24,7 @@ firebase deploy --project prod --only firestore:indexes
 
 ファイルに無い既存のindexを削除するか聞かれたら「いいえ」を選ぶ。コンソールで全indexが「有効」になるまで待つ。作成中に新しいアプリを使うと、一覧の取得に失敗する。
 
-### 2. Functions (`v2OnPurchaseStatusChanged` を除く)
+### 2. Functions (`v2OnPurchaseStatusChanged` と `v2OnItemCountChanged` を除く)
 
 ```sh
 firebase deploy --project prod --only \
@@ -43,6 +43,8 @@ functions:scheduledWishDateReminders
 ```
 
 `v2OnPurchaseStatusChanged` は購入状況の変化を通知する。先に反映すると、手順4の予約解除まで参加者へ通知される。
+
+`v2OnItemCountChanged` も含めない。反映すると30件の登録上限が効き始めるため、「[登録数の上限を有効にする](#登録数の上限を有効にする-130-の確認後)」で別に行う。
 
 ### 3. Rules (`purchases` 以外)
 
@@ -78,6 +80,53 @@ applyの前に、対象のプロジェクトIDと件数を確認する。移行�
 ```sh
 git diff --exit-code firestore.rules   # 差分が無いことを確認
 firebase deploy --project prod --only firestore:rules
+```
+
+## 登録数の上限を有効にする (#130 の確認後)
+
+v1.2.0の反映とは独立した手順 (#185)。行うまでは `itemCount` が更新されず、今までどおり上限はかからない。
+
+前提: v1.2.0の手順3 (Rules) が完了している。#130 で、購入が `group.premium` に反映されることを実機で確認済み。未確認のまま行うと、購入しても上限を解除できないグループが出る。配布済みの旧アプリにも同時に効く。
+
+旧アプリは件数の更新と重なると、グループ名の変更が稀に失敗する。もう一度操作すれば通る。
+
+1. 件数を確認する。`freeGroupsAtLimit` は、30件以上ある未課金グループの数。
+
+   ```sh
+   cd functions
+   GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run recount:items
+   ```
+
+2. トリガーを先に反映する。補正中の登録・削除も数えるため。
+
+   ```sh
+   firebase deploy --project prod --only functions:v2OnItemCountChanged
+   ```
+
+3. 既存グループを補正する。
+
+   ```sh
+   cd functions
+   GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run recount:items:apply
+   ```
+
+4. 確認する。
+   - [ ] もう一度 `npm run recount:items` を実行し、`updated` が0になる (実行中の登録・削除の分は残ることがある)
+   - [ ] 未課金グループで、30件目は登録でき、31件目は断られる
+   - [ ] 上限解除済みのグループで、31件目を登録できる
+   - [ ] 31件以上の未課金グループで、閲覧・編集・削除ができる
+
+30件を超えている未課金グループは、既存のほしい物をそのまま使える。新しい登録と、そのグループへのコピー・移動だけを止める。30件未満になれば再び登録できる。
+
+上限はアプリ側の判定で、反映まで数秒遅れる。続けて登録すると、30件をわずかに超えることがある。
+
+戻す時は、トリガーを削除してから件数を0に戻す。
+
+```sh
+firebase functions:delete v2OnItemCountChanged --project prod
+cd functions
+GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run recount:items -- --reset          # 件数の確認だけ
+GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run recount:items:apply -- --reset
 ```
 
 ## 反映後の確認

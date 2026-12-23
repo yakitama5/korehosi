@@ -199,6 +199,12 @@ describe('Firebase security rules', () => {
     }));
   });
 
+  it('rejects a forged item count on creation', async () => {
+    for (const itemCount of [-1000, 1, '0']) {
+      await assertFails(onboard({group: {itemCount}}));
+    }
+  });
+
   // The shape which the previous and current apps send to add a group.
   const addGroups = (gids, {userId = memberId, create = gids} = {}) => {
     const db = testEnv.authenticatedContext(userId).firestore();
@@ -484,6 +490,21 @@ describe('Firebase security rules', () => {
         ),
       );
     }
+  });
+
+  it('allows renaming after the item count has changed', async () => {
+    const group = doc(adultFirestore(), 'groups', groupId);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(
+        doc(context.firestore(), 'groups', groupId),
+        {itemCount: 3},
+      );
+    });
+
+    await assertSucceeds(updateDoc(
+      group,
+      {name: 'Renamed', updatedAt: serverTimestamp()},
+    ));
   });
 
   it(

@@ -40,7 +40,7 @@ Firestoreのドキュメント構造は下記の通り
 | name      | string        | グループ名                   | サンプルグループ    |
 | ownerUid  | string        | グループを作成したユーザーID | YYYY                |
 | joinUids  | array<string> | 参加中のユーザーID配列       | XXXX, YYYY          |
-| itemCount | number        | 登録された欲しい物の数       | 10                  |
+| itemCount | number?       | 登録された欲しい物の数。`v2OnItemCountChanged` が実数を数えて反映する | 10                  |
 | premium   | boolean       | プレミアムグループフラグ     | true                |
 | createdAt | Timestamp     | 作成日時                     | 1987-12-01 00:00:00 |
 | updatedAt | Timestamp     | 更新日時                     | 1987-12-01 00:00:00 |

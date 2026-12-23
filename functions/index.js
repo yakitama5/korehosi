@@ -38,6 +38,7 @@ const {
   createGroupDeletedHandler,
 } = require('./src/delete-group');
 const {createItemWriteHandler} = require('./src/item-write');
+const {createItemCountHandler} = require('./src/item-count');
 const {createPurchaseWriteHandler} = require('./src/purchase-write');
 const {createMemberRemovedHandler} = require('./src/purchase-cleanup');
 const {
@@ -94,6 +95,7 @@ const handleItemWrite = createItemWriteHandler({
   db,
   updateSuggestion: updateWanterSuggestion,
 });
+const updateItemCount = createItemCountHandler({db});
 const sendWishDateReminders = createWishReminderHandler({
   db,
   messaging: getMessaging(),
@@ -231,6 +233,20 @@ exports.v2OnPurchaseStatusChanged = onDocumentWritten(
 exports.onWriteItem = onDocumentWritten(
   'groups/{groupId}/items/{itemId}',
   handleItemWrite,
+);
+
+/**
+ * 【監視処理】
+ * ほしいものが登録・削除された場合にグループの登録数へ反映させる.
+ * 反映すると登録数の上限が効き始めるため、`onWriteItem`とは分けて配備する.
+ * 前提と順番は documents/release-1.2.0-deploy.md を参照.
+ */
+exports.v2OnItemCountChanged = onDocumentWritten(
+  {
+    document: 'groups/{groupId}/items/{itemId}',
+    retry: true,
+  },
+  updateItemCount,
 );
 
 /**

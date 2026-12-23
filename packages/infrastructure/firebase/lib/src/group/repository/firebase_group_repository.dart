@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:infrastructure_firebase/src/common/enum/firestore_columns.dart';
 import 'package:infrastructure_firebase/src/common/state/firebase_functions_provider.dart';
 import 'package:infrastructure_firebase/src/common/state/firestore_provider.dart';
 import 'package:infrastructure_firebase/src/group/model/firestore_group_model.dart';
@@ -70,16 +71,18 @@ class FirebaseGroupRepository implements GroupRepository {
 
   @override
   Future<void> update({required GroupId groupId, required String name}) async {
-    // Firestore用のモデルに変換
     final docRef = ref.read(groupDocumentRefProvider(groupId: groupId));
     final prev = await docRef.get();
     if (!prev.exists) {
       throw const BusinessException(BusinessExceptionType.updateTargetNotFound);
     }
-    final docModel = prev.data()!.copyWith(name: name);
 
-    // 更新
-    return docRef.set(docModel);
+    // 全体を書き戻すと、取得後に件数が変わった場合にRulesで拒否されるため、
+    // 名前と更新日時だけを更新する
+    return docRef.update({
+      'name': name,
+      FirestoreColumns.updatedAt.fieldName: FieldValue.serverTimestamp(),
+    });
   }
 
   @override
