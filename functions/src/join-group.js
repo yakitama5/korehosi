@@ -104,7 +104,13 @@ function createJoinGroupHandler({
       const joinGroupIds = Array.isArray(userSnap.data().joinGroupIds) ?
         userSnap.data().joinGroupIds : [];
       if (joinGroupIds.length >= maxGroupCount) {
-        return responseError(ERROR_CODE.OVER_COUNT);
+        // IDs of deleted groups can remain in old data; they do not count.
+        const joinedGroups = await Promise.all(joinGroupIds.map((id) =>
+          transaction.get(db.collection('groups').doc(id))));
+        const existingCount = joinedGroups.filter(({exists}) => exists).length;
+        if (existingCount >= maxGroupCount) {
+          return responseError(ERROR_CODE.OVER_COUNT);
+        }
       }
 
       transaction.update(groupRef, {

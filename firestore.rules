@@ -115,7 +115,9 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.id == groupId
         && request.resource.data.ownerUid == request.auth.uid
-        && request.auth.uid in request.resource.data.joinUids;
+        && request.auth.uid in request.resource.data.joinUids
+        // A deleted ID must not be reused while its subcollections remain.
+        && !exists(/databases/$(database)/documents/_dgroups/$(groupId));
       allow read: if isGroupMember(groupId);
       // Client updates are limited to normal name edits and a non-owner leaving
       // the group. Joining and protected fields are updated by Admin SDK code.
@@ -171,9 +173,11 @@ service cloud.firestore {
       }
     }
 
+    // Previous apps delete a group and archive it in the same transaction.
     match /_dgroups/{groupId} {
-      allow create: if isSignedIn()
-        && request.auth.uid in request.resource.data.joinUids;
+      allow create: if isGroupOwner(groupId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/groups/$(groupId));
       allow read: if isSignedIn()
         && request.auth.uid in resource.data.joinUids;
       allow update, delete: if false;

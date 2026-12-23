@@ -86,7 +86,12 @@ class GroupUsecase with RunUsecaseMixin {
   /// グループを削除
   Future<void> delete({required GroupId groupId}) => execute(
     ref,
-    action: () => ref.read(groupRepositoryProvider).delete(groupId: groupId),
+    action: () async {
+      // 削除後はユーザー情報が更新されるため、先に取得しておく
+      final user = await ref.read(authUserProvider.future);
+      await ref.read(groupRepositoryProvider).delete(groupId: groupId);
+      await _switchCurrentGroupFrom(groupId: groupId, user: user);
+    },
   );
 
   /// グループから脱退
@@ -113,24 +118,30 @@ class GroupUsecase with RunUsecaseMixin {
       await ref
           .read(groupRepositoryProvider)
           .leave(groupId: groupId, userId: user.id);
-
-      final sessionRepository = ref.read(userSessionRepositoryProvider);
-      final currentGroupId = sessionRepository.fetchCurrentGroupId();
-      if (currentGroupId != groupId) {
-        return;
-      }
-
-      final nextGroupId = user.joinGroupIds
-          ?.where((joinedGroupId) => joinedGroupId != groupId)
-          .firstOrNull;
-      if (nextGroupId == null) {
-        await sessionRepository.removeCurrentGroupId();
-      } else {
-        await sessionRepository.setCurrentGroupId(groupId: nextGroupId);
-      }
-      ref.invalidate(currentGroupIdProvider);
+      await _switchCurrentGroupFrom(groupId: groupId, user: user);
     },
   );
+
+  /// 選択中のグループを脱退・削除した場合、残りのグループへ切り替える。
+  Future<void> _switchCurrentGroupFrom({
+    required GroupId groupId,
+    required User? user,
+  }) async {
+    final sessionRepository = ref.read(userSessionRepositoryProvider);
+    if (sessionRepository.fetchCurrentGroupId() != groupId) {
+      return;
+    }
+
+    final nextGroupId = user?.joinGroupIds
+        ?.where((joinedGroupId) => joinedGroupId != groupId)
+        .firstOrNull;
+    if (nextGroupId == null) {
+      await sessionRepository.removeCurrentGroupId();
+    } else {
+      await sessionRepository.setCurrentGroupId(groupId: nextGroupId);
+    }
+    ref.invalidate(currentGroupIdProvider);
+  }
 
   /// グループの欲しい物上限を解放する
   Future<void> upgradeLimitedReleasePlan({required GroupId groupId}) async {

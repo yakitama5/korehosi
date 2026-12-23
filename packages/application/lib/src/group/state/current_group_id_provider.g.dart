@@ -50,7 +50,7 @@ final class CurrentGroupIdProvider
   CurrentGroupId create() => CurrentGroupId();
 }
 
-String _$currentGroupIdHash() => r'e5a949fab98258d4b7543cb4f468f76e265b624c';
+String _$currentGroupIdHash() => r'8669d22690bbeffd8a6adbcc9a024395372287fa';
 
 /// 現在のグループID
 // @Riverpod(keepAlive: true)

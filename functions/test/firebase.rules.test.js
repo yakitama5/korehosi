@@ -11,6 +11,7 @@ const {
   deleteDoc,
   doc,
   getDoc,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -341,6 +342,50 @@ describe('Firebase security rules', () => {
       );
     },
   );
+
+  it('allows the owner to delete a group as previous apps do', async () => {
+    const db = memberFirestore();
+    await assertSucceeds(runTransaction(db, async (transaction) => {
+      const groupRef = doc(db, 'groups', groupId);
+      const group = await transaction.get(groupRef);
+      transaction.delete(groupRef).set(doc(db, '_dgroups', groupId), {
+        ...group.data(),
+        updatedAt: serverTimestamp(),
+      });
+    }));
+  });
+
+  it('rejects archiving a group that is not being deleted', async () => {
+    const archive = (uid) => ({
+      id: groupId,
+      ownerUid: uid,
+      joinUids: [uid],
+    });
+    await assertFails(setDoc(
+      doc(outsiderFirestore(), '_dgroups', groupId), archive(outsiderId)));
+    await assertFails(setDoc(
+      doc(adultFirestore(), '_dgroups', groupId), archive(adultId)));
+    await assertFails(setDoc(
+      doc(memberFirestore(), '_dgroups', groupId), archive(memberId)));
+    await assertFails(setDoc(
+      doc(outsiderFirestore(), '_dgroups', 'unknown'), archive(outsiderId)));
+  });
+
+  it('rejects reusing the ID of a deleted group', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), '_dgroups', 'deleted'), {
+        id: 'deleted',
+        joinUids: [memberId],
+      });
+    });
+    await assertFails(setDoc(doc(outsiderFirestore(), 'groups', 'deleted'), {
+      id: 'deleted',
+      name: 'Reused',
+      ownerUid: outsiderId,
+      joinUids: [outsiderId],
+      premium: false,
+    }));
+  });
 
   it('allows only a non-owner member to remove themselves', async () => {
     const adultGroup = doc(adultFirestore(), 'groups', groupId);

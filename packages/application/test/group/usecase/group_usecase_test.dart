@@ -71,6 +71,75 @@ void main() {
     expect(session.currentGroupId, isNull);
   });
 
+  final deleteCases = <(String, GroupId, List<GroupId>, GroupId?)>[
+    (
+      'keeps the current group when another one is deleted',
+      nextGroupId,
+      [leavingGroupId, nextGroupId],
+      nextGroupId,
+    ),
+    (
+      'switches to a remaining group',
+      leavingGroupId,
+      [leavingGroupId, nextGroupId],
+      nextGroupId,
+    ),
+    (
+      'clears the current group when none remains',
+      leavingGroupId,
+      [leavingGroupId],
+      null,
+    ),
+  ];
+  for (final (name, current, joined, expected) in deleteCases) {
+    test('delete $name', () async {
+      final repository = _FakeGroupRepository(groups: {});
+      final session = _FakeUserSessionRepository(currentGroupId: current);
+      final container = _container(
+        repository: repository,
+        session: session,
+        user: _user(userId, joined),
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(groupUsecaseProvider)
+          .delete(groupId: leavingGroupId);
+
+      expect(repository.deletedGroupId, leavingGroupId);
+      expect(session.currentGroupId, expected);
+    });
+  }
+
+  final currentCases = <(String, GroupId?, List<GroupId>?, GroupId?)>[
+    ('has no saved group', null, [nextGroupId], null),
+    ('has no joined groups yet', leavingGroupId, null, leavingGroupId),
+    (
+      'keeps a joined group',
+      nextGroupId,
+      [leavingGroupId, nextGroupId],
+      nextGroupId,
+    ),
+    ('falls back from a removed group', leavingGroupId, [
+      nextGroupId,
+    ], nextGroupId),
+    ('has nothing to fall back to', leavingGroupId, [], null),
+  ];
+  for (final (name, saved, joined, expected) in currentCases) {
+    test('current group ID $name', () async {
+      final session = _FakeUserSessionRepository(currentGroupId: saved);
+      final container = _container(
+        repository: _FakeGroupRepository(groups: {}),
+        session: session,
+        user: _user(userId, joined),
+      );
+      addTearDown(container.dispose);
+
+      expect(await container.read(currentGroupIdProvider.future), expected);
+      expect(session.currentGroupId, saved);
+    });
+  }
+
   test('an owner cannot leave their group', () async {
     final repository = _FakeGroupRepository(
       groups: {
@@ -113,7 +182,7 @@ ProviderContainer _container({
   ],
 );
 
-User _user(UserId id, List<GroupId> joinGroupIds) => User(
+User _user(UserId id, List<GroupId>? joinGroupIds) => User(
   id: id,
   ageGroup: AgeGroup.adult,
   joinGroupIds: joinGroupIds,
@@ -138,6 +207,7 @@ class _FakeGroupRepository implements GroupRepository {
   final Map<GroupId, Group> groups;
   GroupId? leftGroupId;
   UserId? leftUserId;
+  GroupId? deletedGroupId;
 
   @override
   Stream<Group?> fetch({required GroupId groupId}) =>
@@ -165,7 +235,9 @@ class _FakeGroupRepository implements GroupRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<void> delete({required GroupId groupId}) => throw UnimplementedError();
+  Future<void> delete({required GroupId groupId}) async {
+    deletedGroupId = groupId;
+  }
 
   @override
   Stream<ShareLink?> fetchShareLink({required ShareLinkId shareLinkId}) =>

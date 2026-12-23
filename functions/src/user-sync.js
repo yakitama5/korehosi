@@ -67,7 +67,14 @@ function createUserSyncHandler({db, logger}) {
       // a participant is deleted, preventing an older event from recreating it.
       const state = group.collection('participantSyncStates').doc(userId);
       return db.runTransaction(async (transaction) => {
-        const currentState = await transaction.get(state);
+        const [groupSnapshot, currentState] = await Promise.all([
+          transaction.get(group),
+          transaction.get(state),
+        ]);
+        // Writing below a deleted group would leave orphaned documents.
+        if (!groupSnapshot.exists) {
+          return false;
+        }
         const previousMillis = currentState.exists ?
           timestampMillis(currentState.data().sourceUpdatedAt) : null;
         if (previousMillis != null &&

@@ -97,12 +97,36 @@ describe('join group', () => {
     assert.deepEqual(await joined.handler(request()), {
       errorCode: 'joined-group',
     });
-    const overCount = setup({'users/user': {
-      joinGroupIds: ['1', '2', '3', '4', '5'],
-    }});
+    const overCount = setup({
+      'users/user': {joinGroupIds: ['1', '2', '3', '4', '5']},
+      'groups/1': {},
+      'groups/2': {},
+      'groups/3': {},
+      'groups/4': {},
+      'groups/5': {},
+    });
     assert.deepEqual(await overCount.handler(request()), {
       errorCode: 'over-count',
     });
+  });
+
+  it('ignores deleted group IDs when checking the plan limit', async () => {
+    const stale = {
+      'users/user': {joinGroupIds: ['1', '2', '3', '4', 'deleted']},
+      'groups/1': {},
+      'groups/2': {},
+      'groups/3': {},
+      'groups/4': {},
+    };
+    const {handler, updates} = setup(stale);
+    assert.deepEqual(await handler(request()), {});
+    assert.equal(updates.length, 2);
+
+    const full = setup({...stale, 'groups/deleted': {}});
+    assert.deepEqual(await full.handler(request()), {
+      errorCode: 'over-count',
+    });
+    assert.deepEqual(full.updates, []);
   });
 
   it('returns success only after both transaction writes are queued', async () => {

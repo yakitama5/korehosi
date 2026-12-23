@@ -13,6 +13,7 @@ describe('Functions runtime', () => {
         'scheduledBatchUpdatePurchaseStatus',
         'scheduledRetryUserDeletions',
         'scheduledWishDateReminders',
+        'v2DeleteGroup',
         'v2DeleteUser',
         'v2JoinGroup',
         'v2OnCreateMessage',

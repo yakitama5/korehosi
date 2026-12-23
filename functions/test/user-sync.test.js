@@ -3,8 +3,10 @@ const {createUserSyncHandler, difference} = require('../src/user-sync');
 
 const snapshot = (data) => ({exists: data != null, data: () => data});
 
-function setup() {
-  const documents = new Map();
+function setup({groups = ['old', 'kept', 'new', 'a', 'b', 'group']} = {}) {
+  const documents = new Map(
+    groups.map((id) => [`groups/${id}`, {joinUids: ['user']}]),
+  );
   const operations = [];
   const ref = (path) => ({path});
   const db = {
@@ -44,6 +46,16 @@ function event({before, after, time}) {
 }
 
 describe('user sync', () => {
+  it('writes nothing below a deleted group', async () => {
+    const {handler, operations} = setup({groups: []});
+    await handler(event({
+      before: {id: 'user', joinGroupIds: ['gone']},
+      after: {id: 'user', joinGroupIds: ['deleted']},
+      time: '2026-07-23T00:00:00Z',
+    }));
+    assert.deepEqual(operations, []);
+  });
+
   it('computes removed groups', () => {
     assert.deepEqual(difference(['a', 'b'], ['b', 'c']), ['a']);
   });

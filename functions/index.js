@@ -35,13 +35,14 @@ const {
   createDeleteUserHandler,
   createRetryUserDeletionsHandler,
 } = require('./src/delete-user');
+const {
+  createDeleteGroupHandler,
+  createGroupDeletedHandler,
+} = require('./src/delete-group');
 const {createItemWriteHandler} = require('./src/item-write');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
-
-// コレクションパス
-const GROUPS_PATH = 'groups';
 
 // Firestoreのバッチ書き込みの最大操作数 (上限は500)
 const BATCH_SIZE = 499;
@@ -93,6 +94,12 @@ const deleteUser = createDeleteUserHandler({
   auth: getAuth(),
   fieldValue: FieldValue,
 });
+const deleteGroup = createDeleteGroupHandler({db, fieldValue: FieldValue});
+const handleGroupDeleted = createGroupDeletedHandler({
+  db,
+  fieldValue: FieldValue,
+  logger,
+});
 const retryUserDeletions = createRetryUserDeletionsHandler({
   db,
   auth: getAuth(),
@@ -124,6 +131,17 @@ exports.v2DeleteUser = onCall(
   deleteUser,
 );
 
+/**
+ * 【呼び出し】
+ * 所有者がグループを削除し、参加者の参加グループからも取り除く.
+ */
+exports.v2DeleteGroup = onCall(
+  {
+    enforceAppCheck: true,
+  },
+  deleteGroup,
+);
+
 /** Completes Authentication deletions left pending by transient failures. */
 exports.scheduledRetryUserDeletions = onSchedule(
   'every 15 minutes',
@@ -142,23 +160,15 @@ exports.v2OnWriteUser = onDocumentWritten(
 
 /**
  * 【監視処理】
- * グループが削除された場合にグループ配下の情報を削除する.
+ * グループが削除された場合に参加者の参加グループとグループ配下の情報を削除する.
+ * 旧アプリはグループを直接削除するため、ここで後追いの整合を行う.
  */
 exports.v2OnDeleteGroup = onDocumentDeleted(
-  'groups/{groupId}',
-  async (event) => {
-    try {
-      // 対象グループのパスを取得
-      const groupId = event.data.data().id;
-      const groupRef = db.collection(GROUPS_PATH).doc(groupId);
-
-      // 配下のサブコレクションを再帰的に削除する
-      await db.recursiveDelete(groupRef);
-      log('Recursive deleted.');
-    } catch (err) {
-      error('Error deleting collection and subcollection:', err);
-    }
+  {
+    document: 'groups/{groupId}',
+    retry: true,
   },
+  handleGroupDeleted,
 );
 
 /**
