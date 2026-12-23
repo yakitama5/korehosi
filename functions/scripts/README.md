@@ -60,5 +60,7 @@ GOOGLE_CLOUD_PROJECT=your-project-id npm run request:unused-images:apply
 
 The bucket is `<project ID>.appspot.com`. Only counts are printed: `unused` is
 the number of files to reserve, and `unknown` the files under `group/` that are
-not item images and are left alone. Re-running is safe and does not restart the
-waiting period.
+not item images and are left alone. `nonCanonical` is the number of references
+that are not saved as a plain object path, such as URLs. Apply only if it is 0,
+because the daily check cannot find them. Re-running is safe and does not
+restart the waiting period.

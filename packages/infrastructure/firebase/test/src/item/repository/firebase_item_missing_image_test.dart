@@ -85,18 +85,11 @@ void main() {
     await expectLater(fetch(), unauthorized);
   });
 
-  test('does not drop the missing image when the item is edited', () async {
-    expect(await update(['first', 'last']), ['first', 'last', 'missing']);
-  });
-
-  test('drops the images the user removed', () async {
-    expect(await update(['first']), ['first', 'missing']);
-  });
-
-  test('saves the edit even if a removed image cannot be checked', () async {
+  // 欠けた画像は画面に出ないため、次の保存で外れる。
+  test('saves only the images the user kept, without checking them', () async {
     storage.errors['last'] = 'retry-limit-exceeded';
 
-    expect(await update(['first']), ['first', 'missing']);
+    expect(await update(['first']), ['first']);
   });
 }
 

@@ -1,5 +1,8 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
+  assertFails,
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
 const {deleteApp, initializeApp} = require('firebase-admin/app');
@@ -78,7 +81,10 @@ const removeImages = async (removed, kept = []) => {
 
 describe('unused item images', () => {
   before(async () => {
-    testEnv = await initializeTestEnvironment({projectId});
+    const rules = fs.readFileSync(
+      path.resolve(__dirname, '..', '..', 'firestore.rules'), 'utf8');
+    testEnv = await initializeTestEnvironment(
+      {projectId, firestore: {rules}});
     const storageBucket = `${projectId}.appspot.com`;
     adminApp = initializeApp(
       {projectId, storageBucket}, 'unused-images-rules-test');
@@ -202,6 +208,7 @@ describe('unused item images', () => {
       image('a', 'other'),
       image(''),
       image('nested/a'),
+      image('x'.repeat(1025)),
       `/${image('a')}`,
       'a',
       42,
@@ -255,6 +262,64 @@ describe('unused item images', () => {
     assert.deepEqual(await reservedPaths(), [image('a')]);
   });
 
+  it('keeps an image saved again in another form', async () => {
+    const url = 'https://firebasestorage.googleapis.com/v0/b/bucket/o/' +
+      `${encodeURIComponent(image('a'))}?alt=media`;
+    await deliver(item(image('a'), image('b')),
+      item(url, `/${image('b')}`));
+    assert.deepEqual(await reservedPaths(), []);
+
+    // Another item refers to it with a leading slash.
+    await upload(image('a'));
+    await itemRef('copied').set(item(`/${image('a')}`));
+    await deliver(item(image('a')), undefined);
+    await run();
+
+    assert.equal(await exists(image('a')), true);
+  });
+
+  it('skips a job reserved again after the page was read', async () => {
+    await upload(image('a'), image('b'));
+    await removeImages([image('a')]);
+    await deliver(item(image('b')), item(), {
+      now: new Date(removedAt.getTime() + 1),
+    });
+    // Reserves the second job again while the first one is processed.
+    const reserving = {
+      file: (file) => ({
+        delete: async (options) => {
+          if (file === image('a')) {
+            await deliver(item(image('b')), item(), {now: due});
+          }
+          return bucket.file(file).delete(options);
+        },
+      }),
+    };
+
+    await run(new Date(due.getTime() + 1), {getBucket: () => reserving});
+
+    assert.equal(await exists(image('a')), false);
+    assert.equal(await exists(image('b')), true);
+    assert.deepEqual(await reservedPaths(), [image('b')]);
+  });
+
+  it('does not let clients read or write the jobs', async () => {
+    await removeImages([image('a')]);
+    const [{id}] = await jobs();
+
+    for (const context of [
+      testEnv.unauthenticatedContext(),
+      testEnv.authenticatedContext('owner'),
+    ]) {
+      const collection = context.firestore().collection('_imageDeletionJobs');
+      await assertFails(collection.doc(id).get());
+      await assertFails(collection.get());
+      await assertFails(collection.doc('new').set({path: image('b')}));
+      await assertFails(collection.doc(id).update({requestedAt: removedAt}));
+      await assertFails(collection.doc(id).delete());
+    }
+  });
+
   it('keeps a job reserved again while it was processed', async () => {
     await upload(image('a'));
     await removeImages([image('a')]);
@@ -281,7 +346,7 @@ describe('unused item images', () => {
 
     assert.deepEqual(await reservedPaths(), []);
     assert.ok(logs.includes(
-      'Unused images: {"deleted":201,"kept":0,"failed":0}'));
+      'Unused images: {"deleted":201,"kept":0,"skipped":0,"failed":0}'));
   });
 
   describe('existing files', () => {
@@ -306,6 +371,7 @@ describe('unused item images', () => {
 
     const counts = {
       files: 5, used: 3, unknown: 1, alreadyRequested: 0, unused: 1,
+      nonCanonical: 2,
     };
 
     it('writes nothing in a dry run', async () => {

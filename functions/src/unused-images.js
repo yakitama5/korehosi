@@ -7,6 +7,8 @@ const JOBS = '_imageDeletionJobs';
 // 古い編集画面やオフラインの保存が、外した画像を書き戻すことがある。
 const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
+// Storageのオブジェクト名の上限
+const MAX_PATH_BYTES = 1024;
 const ITEM_IMAGE_PATH = /^group\/[^/]+\/item\/[^/]+\/[^/]+$/;
 
 // Firestoreのエラーコード
@@ -33,6 +35,23 @@ function imagePaths(snapshot) {
 }
 
 /**
+ * @param {string} reference path or URL saved in imagesPath
+ * @return {string} last segment of the object path
+ */
+function fileName(reference) {
+  let path = reference.split('?')[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch (decodeError) {
+    // A path saved as it is can contain a bare percent sign.
+    if (!(decodeError instanceof URIError)) {
+      throw decodeError;
+    }
+  }
+  return path.split('/').pop();
+}
+
+/**
  * Reserves the images removed from an item. Members can write any string to
  * imagesPath, so only objects under the item itself are accepted.
  * @param {Object} dependencies handler dependencies
@@ -42,10 +61,12 @@ function createItemImagesHandler({db, clock = () => new Date()}) {
   return async (event) => {
     const {groupId, itemId} = event.params;
     const prefix = `group/${groupId}/item/${itemId}/`;
-    const remaining = new Set(imagePaths(event.data.after));
+    // An image saved again as a URL or with a leading slash is still in use.
+    const remaining = new Set(imagePaths(event.data.after).map(fileName));
     const removed = [...new Set(imagePaths(event.data.before))].filter(
-      (path) => !remaining.has(path) && path.startsWith(prefix) &&
-        ITEM_IMAGE_PATH.test(path),
+      (path) => !remaining.has(fileName(path)) && path.startsWith(prefix) &&
+        ITEM_IMAGE_PATH.test(path) &&
+        Buffer.byteLength(path) <= MAX_PATH_BYTES,
     );
     // Reserving again restarts the grace period.
     await Promise.all(removed.map((path) =>
@@ -69,10 +90,15 @@ function createUnusedImagesHandler({
   clock = () => new Date(),
 }) {
   const processJob = async (bucket, job) => {
+    // Reserving again after the page was read restarts the grace period.
+    const current = await job.ref.get();
+    if (!current.exists || !current.updateTime.isEqual(job.updateTime)) {
+      return 'skipped';
+    }
     const {path} = job.data();
     // A failed check throws before anything is deleted.
     const references = await db.collectionGroup('items')
-      .where('imagesPath', 'array-contains', path)
+      .where('imagesPath', 'array-contains-any', [path, `/${path}`])
       .limit(1)
       .get();
     if (references.empty) {
@@ -95,7 +121,7 @@ function createUnusedImagesHandler({
       .where('requestedAt', '<=', new Date(clock() - GRACE_PERIOD_MS))
       .orderBy('requestedAt')
       .limit(PAGE_SIZE);
-    const summary = {deleted: 0, kept: 0, failed: 0};
+    const summary = {deleted: 0, kept: 0, skipped: 0, failed: 0};
     let page = await due.get();
     while (!page.empty) {
       for (const job of page.docs) {
@@ -120,23 +146,6 @@ function createUnusedImagesHandler({
 }
 
 /**
- * @param {string} reference path or URL saved in imagesPath
- * @return {string} last segment of the object path
- */
-function fileName(reference) {
-  let path = reference.split('?')[0];
-  try {
-    path = decodeURIComponent(path);
-  } catch (decodeError) {
-    // A path saved as it is can contain a bare percent sign.
-    if (!(decodeError instanceof URIError)) {
-      throw decodeError;
-    }
-  }
-  return path.split('/').pop();
-}
-
-/**
  * Reserves the images that were left behind before the trigger existed.
  * Nothing is deleted here.
  * @param {Object} services Firestore instance and Storage bucket
@@ -151,11 +160,16 @@ async function requestUnusedImages(
   // as unused.
   const [files] = await bucket.getFiles({prefix: 'group/'});
   const usedNames = new Set();
+  // The daily check cannot find URLs, so these are counted before applying.
+  let nonCanonical = 0;
   // Any saved form of a reference counts, so only the file names are compared.
   for await (const item of db.collectionGroup('items')
     .select('imagesPath').stream()) {
     for (const reference of imagePaths(item)) {
       usedNames.add(fileName(reference));
+      if (!ITEM_IMAGE_PATH.test(reference)) {
+        nonCanonical++;
+      }
     }
   }
 
@@ -165,6 +179,7 @@ async function requestUnusedImages(
     unknown: 0,
     alreadyRequested: 0,
     unused: 0,
+    nonCanonical,
   };
   for (const {name} of files) {
     if (!ITEM_IMAGE_PATH.test(name)) {

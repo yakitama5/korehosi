@@ -79,7 +79,7 @@ GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-imag
 GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-images:apply
 ```
 
-`Project` と `Bucket`、`unused` (予約する件数) を確認してからapplyする。applyは `_imageDeletionJobs` への予約だけで、画像は消さない。実際に消えるのは、7日後以降の定期処理 (毎日3時)。
+`Project` と `Bucket`、`unused` (予約する件数) を確認してからapplyする。`nonCanonical` (URL形式など、パス以外で保存された参照の数) が0でなければapplyしない。定期処理の参照確認で見つけられず、使用中の画像が消える恐れがある。applyは `_imageDeletionJobs` への予約だけで、画像は消さない。実際に消えるのは、7日後以降の定期処理 (毎日3時)。
 
 ### 5. 新しいアプリ
 

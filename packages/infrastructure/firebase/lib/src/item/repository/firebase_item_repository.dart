@@ -260,19 +260,12 @@ class FirebaseItemRepository implements ItemRepository {
     final imageIds = images?.map((e) => e.id).toList() ?? List<ImageId>.empty();
     final joinImageIds = imageIds + uploadImageIds;
 
-    // Storageに無い画像は画面に出ず、利用者は消していないため残す
-    final missingPaths = await findMissingImagePaths([
-      ...?prevItem.data()!.imagesPath?.where(
-        (path) => !joinImageIds.contains(ImageId(path)),
-      ),
-    ], _downloadUrl);
-
     // Firestore用のモデルに変換
     final docModel = FirestoreItemModel(
       id: itemId.value,
       name: name,
       wishRank: wishRank,
-      imagesPath: [...joinImageIds.map((e) => e.value), ...missingPaths],
+      imagesPath: joinImageIds.map((e) => e.value).toList(),
       memo: memo,
       urls: urls,
       urlThumbnails: urlThumbnails,
@@ -335,45 +328,17 @@ Future<List<ItemImage>> fetchItemImages(
 ) async {
   final images = await Future.wait(
     (paths ?? const <String>[]).map((path) async {
-      final url = await _downloadUrlIfExists(path, downloadUrl);
-      return url == null ? null : ItemImage(id: ImageId(path), url: url);
-    }),
-  );
-  return images.nonNulls.toList();
-}
-
-/// [paths]のうち、Storageに無いと確認できた画像
-///
-/// 編集で外した画像の確認に使う。確認できない場合は、利用者の操作どおり外す。
-Future<List<String>> findMissingImagePaths(
-  List<String> paths,
-  Future<String> Function(String path) downloadUrl,
-) async {
-  final missing = await Future.wait(
-    paths.map((path) async {
       try {
-        final url = await _downloadUrlIfExists(path, downloadUrl);
-        return url == null ? path : null;
-      } on FirebaseException {
+        return ItemImage(id: ImageId(path), url: await downloadUrl(path));
+      } on FirebaseException catch (e) {
+        if (e.code != 'object-not-found') {
+          rethrow;
+        }
         return null;
       }
     }),
   );
-  return missing.nonNulls.toList();
-}
-
-Future<String?> _downloadUrlIfExists(
-  String path,
-  Future<String> Function(String path) downloadUrl,
-) async {
-  try {
-    return await downloadUrl(path);
-  } on FirebaseException catch (e) {
-    if (e.code != 'object-not-found') {
-      rethrow;
-    }
-    return null;
-  }
+  return images.nonNulls.toList();
 }
 
 /// 保存されたURLのいずれかが、正規化した[urls]に含まれるか
