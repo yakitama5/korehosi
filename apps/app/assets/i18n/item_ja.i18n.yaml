@@ -61,6 +61,6 @@ purchasePage:
     label: サプライズ
     caption: 状況を子供に知られたくない
   purchasePlanDate:
-    hint: 入力すると「購入予定」になります
+    hint: 予定日が決まっている場合に入力して下さい
   sentDate:
-    hint: 入力すると「購入済」になります
+    hint: わたした日を入力すると「購入済」になります

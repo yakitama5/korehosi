@@ -15,13 +15,9 @@ function getPurchaseStatus(purchaseDoc) {
   }
 
   const purchase = purchaseDoc.data();
-  if (purchase.sentAt != null) {
-    return PURCHASE_STATUS.PURCHASED;
-  }
-  if (purchase.planDate != null) {
-    return PURCHASE_STATUS.PURCHASE_PLAN;
-  }
-  return PURCHASE_STATUS.NOT_PURCHASED;
+  // 予定日の有無に関わらず、渡すまでは「購入予定」とする
+  return purchase.sentAt != null ?
+    PURCHASE_STATUS.PURCHASED : PURCHASE_STATUS.PURCHASE_PLAN;
 }
 
 /**

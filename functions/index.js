@@ -40,6 +40,7 @@ const {
   createGroupDeletedHandler,
 } = require('./src/delete-group');
 const {createItemWriteHandler} = require('./src/item-write');
+const {createPurchaseWriteHandler} = require('./src/purchase-write');
 
 initializeApp();
 const tokyoTimeZone = 'Asia/Tokyo';
@@ -79,6 +80,10 @@ const updateWanterSuggestion = createSuggestionHandler({
   db,
   collectionName: 'wanterNames',
   fieldName: 'wanterName',
+});
+const handlePurchaseWrite = createPurchaseWriteHandler({
+  db,
+  updateSuggestion: updateBuyerSuggestion,
 });
 const handleItemWrite = createItemWriteHandler({
   db,
@@ -182,11 +187,11 @@ exports.v2OnCreateMessage = onDocumentCreated(
 
 /**
  * 【監視処理】
- * 購入情報が変更された場合にグループ内情報のサジェストへ反映させる.
+ * 購入情報が変更された場合にサジェストと欲しいものの購入状況へ反映させる.
  */
 exports.onWritePurchase = onDocumentWritten(
   'groups/{groupId}/purchases/{purchaseId}',
-  updateBuyerSuggestion,
+  handlePurchaseWrite,
 );
 
 /**

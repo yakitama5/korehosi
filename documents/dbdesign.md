@@ -80,14 +80,16 @@ Firestoreのドキュメント構造は下記の通り
 
 `items`コレクションとSameID構造とする
 
+購入状況は、ドキュメントなしが未購入、`sentAt`ありが購入済、それ以外が購入予定
+
 | Field     | Type       | Description                                | Sample              |
 | --------- | ---------- | ------------------------------------------ | ------------------- |
 | id        | string     | サロゲートキー(UUID)                       | XXXX (UUID)         |
 | name      | string     | 欲しい物の商品名                           | ジャングルジム      |
 | surprise  | boolean    | サプライズフラグ、子供にヒミツにするか否か | true                |
 | price     | number     | 値段                                       | 1000                |
-| planDate  | Timestamp? | 購入予定日                                 | 1987-12-01 00:00:00 |
-| sentAt    | Timestamp? | 欲しい物を渡した日                         | 1987-12-01 00:00:0  |
+| planDate  | Timestamp? | 購入予定日 (任意、状況の判定には使わない)  | 1987-12-01 00:00:00 |
+| sentAt    | Timestamp? | 欲しい物を渡した日 (入力で「購入済」)      | 1987-12-01 00:00:0  |
 | buyerName | string     | 購入した人の名前                           | サンプル 太郎       |
 | memo      | string     | メモ                                       | メモ                |
 | createdAt | Timestamp  | 作成日時                                   | 1987-12-01 00:00:00 |

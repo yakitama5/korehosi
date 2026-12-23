@@ -46,12 +46,9 @@ extension PurchaseX on Purchase? {
       return PurchaseStatus.notPurchased;
     }
 
-    if (this!.sentAt != null) {
-      return PurchaseStatus.purchased;
-    } else if (this!.planDate != null) {
-      return PurchaseStatus.purchasePlan;
-    }
-
-    return PurchaseStatus.notPurchased;
+    // 予定日の有無に関わらず、渡すまでは「購入予定」とする
+    return this!.sentAt != null
+        ? PurchaseStatus.purchased
+        : PurchaseStatus.purchasePlan;
   }
 }

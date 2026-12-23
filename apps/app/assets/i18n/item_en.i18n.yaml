@@ -2,3 +2,8 @@ hoge: hoge
 common:
   itemName: Item name
   wanterName: Wanted by
+purchasePage:
+  purchasePlanDate:
+    hint: Enter a date if you have already decided when to buy
+  sentDate:
+    hint: Entering the date you gave it marks the item as purchased
