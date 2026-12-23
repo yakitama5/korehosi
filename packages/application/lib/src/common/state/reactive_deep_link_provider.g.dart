@@ -18,8 +18,13 @@ final reactiveDeepLinkProvider = ReactiveDeepLinkProvider._();
 /// ディープリンク(購読)
 
 final class ReactiveDeepLinkProvider
-    extends $FunctionalProvider<AsyncValue<Uri>, Uri, Stream<Uri>>
-    with $FutureModifier<Uri>, $StreamProvider<Uri> {
+    extends
+        $FunctionalProvider<
+          AsyncValue<DeepLinkEvent>,
+          DeepLinkEvent,
+          Stream<DeepLinkEvent>
+        >
+    with $FutureModifier<DeepLinkEvent>, $StreamProvider<DeepLinkEvent> {
   /// ディープリンク(購読)
   ReactiveDeepLinkProvider._()
     : super(
@@ -37,13 +42,14 @@ final class ReactiveDeepLinkProvider
 
   @$internal
   @override
-  $StreamProviderElement<Uri> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $StreamProviderElement<DeepLinkEvent> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<Uri> create(Ref ref) {
+  Stream<DeepLinkEvent> create(Ref ref) {
     return reactiveDeepLink(ref);
   }
 }
 
-String _$reactiveDeepLinkHash() => r'f1dbb9585b645b14412a8346f13e38302bf7882b';
+String _$reactiveDeepLinkHash() => r'b19562ebc0e96b1949d724670fbd62b6f5bfe436';

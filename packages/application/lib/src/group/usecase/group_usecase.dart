@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/src/common/config/web_app_config.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/group/config/group_config.dart';
@@ -207,6 +208,26 @@ class GroupUsecase with RunUsecaseMixin {
     disableLoading: true,
   );
 
+  /// 招待先が参加済みのグループであれば、そのIDを返す
+  ///
+  /// 分からない場合はnull。
+  Future<GroupId?> findJoinedGroupId({required ShareLinkId shareLinkId}) async {
+    try {
+      final link = await ref
+          .read(groupRepositoryProvider)
+          .fetchShareLink(shareLinkId: shareLinkId)
+          .first;
+      final user = await ref.read(authUserProvider.future);
+      final joinGroupIds = user?.joinGroupIds ?? const <GroupId>[];
+      return link != null && joinGroupIds.contains(link.groupId)
+          ? link.groupId
+          : null;
+    } on Object catch (_) {
+      // データの不整合などのErrorでも、結果画面は表示できるようにする
+      return null;
+    }
+  }
+
   /// グループの共有リンクを生成する
   Future<String> buildShareLink({
     required GroupId groupId,
@@ -223,7 +244,15 @@ class GroupUsecase with RunUsecaseMixin {
       // DynamicLinkの作成
       final path = locationBuilder(shareLinkId);
       final uri = Uri.parse(webAppConfig.appWebUrL + path);
-      return ref.read(deepLinkServiceProvider).buildLink(uri: uri);
+      // プレビューは第三者にも見えるため、グループ名や招待者名は含めない
+      return ref
+          .read(deepLinkServiceProvider)
+          .buildLink(
+            uri: uri,
+            title: i18n.group.inviteLink.title,
+            description: i18n.group.inviteLink.description,
+            imageUrl: '${webAppConfig.appWebUrL}/icons/Icon-512.png',
+          );
     },
   );
 

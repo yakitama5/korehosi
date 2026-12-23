@@ -79,6 +79,9 @@ class Translations$group$ja {
 
   /// ja: '${userName: String}のグループ'
   String initialGroupName({required String userName}) => '${userName}のグループ';
+
+  late final Translations$group$inviteLink$ja inviteLink =
+      Translations$group$inviteLink$ja.internal(_root);
 }
 
 // Path: item
@@ -116,6 +119,21 @@ class Translations$user$ja {
       Translations$user$user$ja.internal(_root);
 }
 
+// Path: group.inviteLink
+class Translations$group$inviteLink$ja {
+  Translations$group$inviteLink$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'これほしい！への招待'
+  String get title => 'これほしい！への招待';
+
+  /// ja: 'リンクを開くと、ほしいものリストのグループに参加できます'
+  String get description => 'リンクを開くと、ほしいものリストのグループに参加できます';
+}
+
 // Path: user.user
 class Translations$user$user$ja {
   Translations$user$user$ja.internal(this._root);
@@ -144,6 +162,8 @@ extension on Translations {
       'group.initialGroupName' => ({
         required String userName,
       }) => '${userName}のグループ',
+      'group.inviteLink.title' => 'これほしい！への招待',
+      'group.inviteLink.description' => 'リンクを開くと、ほしいものリストのグループに参加できます',
       'item.notificationAddItemTitle' => ({
         required String name,
       }) => '${name}さんがほしいものを追加しました！',

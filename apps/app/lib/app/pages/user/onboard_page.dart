@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/group/components/pending_invite_banner.dart';
 import 'package:flutter_app/app/pages/user/components/age_group_field.dart';
 import 'package:flutter_app/app/pages/user/components/user_name_field.dart';
 import 'package:flutter_app/gen/assets.gen.dart';
@@ -58,6 +59,7 @@ class OnboardPage extends HookConsumerWidget with PresentationMixin {
       imagePath: Assets.images.onboardGift,
       title: messages.title,
       children: [
+        const PendingInviteBanner(),
         Text(messages.message),
         const Gap(16),
         _FormFilledButton(

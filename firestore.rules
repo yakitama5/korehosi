@@ -250,11 +250,29 @@ service cloud.firestore {
     }
 
     match /shareLinks/{shareLinkId} {
-      allow read: if isSignedIn();
+      // 招待IDを知っている利用者だけが参照できる。一覧取得は許可しない。
+      allow get: if isSignedIn();
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'groupId',
+          'validDays',
+          'createdAt',
+          'updatedAt',
+        ])
         && request.resource.data.id == shareLinkId
-        && isGroupMember(request.resource.data.groupId);
-      allow update, delete: if isSignedIn()
+        && request.resource.data.groupId is string
+        && isGroupMember(request.resource.data.groupId)
+        // 上限はアプリの groupConfig.validDays と対。変える時はもう一方も直す。
+        // 増やす時は Rules を先にデプロイする。
+        && request.resource.data.validDays is int
+        && request.resource.data.validDays >= 1
+        && request.resource.data.validDays <= 3
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      // 発行後の招待は変更しない。
+      allow update: if false;
+      allow delete: if isSignedIn()
         && isGroupMember(resource.data.groupId);
     }
 
