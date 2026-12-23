@@ -3,7 +3,11 @@ const {
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
 const {deleteApp, initializeApp} = require('firebase-admin/app');
-const {FieldValue, getFirestore} = require('firebase-admin/firestore');
+const {
+  FieldValue,
+  getFirestore,
+  Transaction,
+} = require('firebase-admin/firestore');
 const {
   createDeleteGroupHandler,
   createGroupDeletedHandler,
@@ -31,6 +35,32 @@ const addItems = (count, groupId = 'family') => Promise.all(
 
 const itemCount = async (groupId = 'family') =>
   (await db.doc(`groups/${groupId}`).get()).data().itemCount;
+
+/**
+ * Runs the action once, right after the next count of items, whether or not
+ * the count is read in a transaction.
+ * @param {Function} action receives nothing and may return a promise
+ * @return {Function} restores the original methods
+ */
+function afterNextCount(action) {
+  let pending = true;
+  // firebase-admin does not export AggregateQuery.
+  const AggregateQuery = db.collection('groups').count().constructor;
+  const originals = [AggregateQuery, Transaction].map((type) => {
+    const {get} = type.prototype;
+    type.prototype.get = async function(...args) {
+      const result = await get.apply(this, args);
+      const counted = [this, args[0]].some((v) => v instanceof AggregateQuery);
+      if (pending && counted) {
+        pending = false;
+        await action();
+      }
+      return result;
+    };
+    return () => type.prototype.get = get;
+  });
+  return () => originals.forEach((restore) => restore());
+}
 
 describe('group item count', () => {
   before(async () => {
@@ -84,6 +114,31 @@ describe('group item count', () => {
     }));
 
     assert.equal(await itemCount(), 5);
+  });
+
+  it('does not overwrite a newer count with an older one', async () => {
+    await addItems(5);
+    let later;
+    const restore = afterNextCount(async () => {
+      later = (async () => {
+        await db.doc('groups/family/items/0').delete();
+        await deliver(deleted);
+      })();
+      // The later work may wait for the lock held by the first transaction.
+      await Promise.race([
+        later,
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ]);
+    });
+
+    try {
+      await deliver(created);
+      await later;
+    } finally {
+      restore();
+    }
+
+    assert.equal(await itemCount(), 4);
   });
 
   it('keeps both groups correct after a move', async () => {
@@ -152,5 +207,23 @@ describe('group item count', () => {
     await recountGroupItems(db, {reset: true, dryRun: false, logger});
     assert.equal(await itemCount(), 0);
     assert.equal(await itemCount('other'), null);
+  });
+
+  it('skips a group deleted during the reset', async () => {
+    await db.doc('groups/family').update({itemCount: 31});
+    await db.doc('groups/other').update({itemCount: 2});
+    // The first group in the stream is deleted before it is updated.
+    const restore = afterNextCount(() => db.doc('groups/family').delete());
+
+    let summary;
+    try {
+      summary = await recountGroupItems(
+        db, {reset: true, dryRun: false, logger});
+    } finally {
+      restore();
+    }
+
+    assert.equal(summary.updated, 1);
+    assert.equal(await itemCount('other'), 0);
   });
 });

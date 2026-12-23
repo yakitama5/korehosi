@@ -4,11 +4,16 @@ const {initializeApp} = require('firebase-admin/app');
 const {getFirestore} = require('firebase-admin/firestore');
 const {recountGroupItems} = require('../src/item-count');
 
-const dryRun = !process.argv.includes('--apply');
-const reset = process.argv.includes('--reset');
+const args = process.argv.slice(2);
+const dryRun = !args.includes('--apply');
+const reset = args.includes('--reset');
 
 /** Corrects the item counts with application default credentials. */
 async function main() {
+  const unknown = args.filter((arg) => !['--apply', '--reset'].includes(arg));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown arguments: ${unknown.join(' ')}`);
+  }
   const app = initializeApp();
   const projectId = app.options.projectId ||
     process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || 'unknown';

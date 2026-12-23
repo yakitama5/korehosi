@@ -63,7 +63,15 @@ async function recountGroupItems(
     if (reset) {
       // A missing count is already treated as unlimited by the app.
       if (itemCount == null || itemCount === 0) continue;
-      if (!dryRun) await group.ref.update({itemCount: 0});
+      if (!dryRun) {
+        try {
+          await group.ref.update({itemCount: 0});
+        } catch (error) {
+          // Skips only a group deleted during the reset (NOT_FOUND).
+          if (error.code !== 5) throw error;
+          continue;
+        }
+      }
       summary.updated++;
     } else if (dryRun) {
       if (itemCount !== actual) summary.updated++;

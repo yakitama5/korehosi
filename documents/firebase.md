@@ -91,6 +91,9 @@ firebase emulators:exec \
   "npm --prefix functions run test:rules"
 ```
 
+Until #130 is verified, deploy Functions by name. Deploying all of them at once
+turns on the item limit.
+
 Use the explicit alias for any deploy operation:
 
 ```sh
