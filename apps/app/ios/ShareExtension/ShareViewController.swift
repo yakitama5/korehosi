@@ -9,6 +9,7 @@ final class ShareViewController: UIViewController {
   private let primaryButton = UIButton(type: .system)
   private let cancelButton = UIButton(type: .system)
   private var saved = false
+  private var cancelled = false
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -46,22 +47,26 @@ final class ShareViewController: UIViewController {
       extensionContext?.completeRequest(returningItems: nil)
       return
     }
+    // 読み込みが終わらない場合に閉じられるよう、キャンセルは有効のままにする
     primaryButton.isEnabled = false
-    cancelButton.isEnabled = false
     loadText { [weak self] text in
       DispatchQueue.main.async { self?.save(text) }
     }
   }
 
   @objc private func onCancel() {
+    cancelled = true
     extensionContext?.cancelRequest(
       withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
   }
 
   private func save(_ text: String?) {
+    // キャンセルした場合は何も書かない
+    if cancelled {
+      return
+    }
     saved = write(text)
     primaryButton.isEnabled = true
-    cancelButton.isEnabled = true
     if saved {
       messageLabel.text = localized("saved")
       primaryButton.setTitle(localized("close"), for: .normal)

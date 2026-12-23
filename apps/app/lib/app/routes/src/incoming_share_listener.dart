@@ -50,6 +50,9 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
   bool _running = false;
   bool _scheduled = false;
 
+  /// 表示中に状況が変わったため、閉じた後に改めて判断する
+  bool _rerun = false;
+
   /// 保持している下書きを、起動・前面復帰ごとに1回だけ尋ねる
   bool _resumeDue = true;
 
@@ -77,7 +80,17 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
         .arrivals
         .listen((_) => unawaited(_sync()));
     ref
-      ..listenManual(authStatusProvider, (_, _) => _schedule())
+      ..listenManual(authStatusProvider, (previous, next) {
+        // ログアウト操作を経ずに認証が切れた場合も、別の利用者に引き継がない。
+        // 未ログイン中に受けた共有は残す。
+        final previousId = previous?.value?.userId;
+        if (previousId != null &&
+            next.hasValue &&
+            next.value?.userId != previousId) {
+          unawaited(ref.read(incomingSharesProvider.notifier).clearAll());
+        }
+        _schedule();
+      })
       ..listenManual(authUserProvider, (_, _) => _schedule())
       ..listenManual(pendingRouteProvider, (_, _) => _schedule())
       ..listenManual(shownIncomingShareProvider, (_, _) => _schedule())
@@ -182,7 +195,11 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
     if (mounted) {
       _showNoUrl();
     }
-    if (!mounted || !_synced || _running) {
+    if (!mounted || !_synced) {
+      return;
+    }
+    if (_running) {
+      _rerun = true;
       return;
     }
     _running = true;
@@ -212,6 +229,11 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       logger.w('Incoming share failed: ${e.runtimeType}');
     } finally {
       _running = false;
+      // 要求があった場合だけ繰り返すため、判断し続けることはない
+      if (_rerun) {
+        _rerun = false;
+        _schedule();
+      }
     }
   }
 

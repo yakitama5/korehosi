@@ -9,6 +9,8 @@ on:
       - apps/app/android/**
       - apps/app/ios/**
       - .github/workflows/native_build.yaml
+      - .github/actions/setup-application-runtime/**
+      - .github/e2e_dart_defines.json
 
 permissions:
   contents: read

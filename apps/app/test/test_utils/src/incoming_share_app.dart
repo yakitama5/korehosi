@@ -150,9 +150,18 @@ class ShareApp {
     updatedAt: DateTime(2026),
   );
 
-  Future<void> signIn() {
-    _auth = _authStatus;
+  Future<void> signIn({String userId = 'member'}) {
+    _auth = _authStatus.copyWith(userId: UserId(userId));
     auth.add(_auth);
+    return settle();
+  }
+
+  /// ログアウト操作を経ずに認証が切れる
+  Future<void> expireAuth() {
+    _auth = null;
+    _user = null;
+    user.add(null);
+    auth.add(null);
     return settle();
   }
 

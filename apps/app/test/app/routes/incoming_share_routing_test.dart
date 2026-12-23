@@ -195,6 +195,76 @@ void main() {
     });
   }
 
+  testWidgets('opens a share received while asking to resume', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      prepare: (app) => app.store.state = IncomingShareState(
+        draft: IncomingShare(
+          id: IncomingShareId('held'),
+          receivedAt: app.now,
+          source: IncomingShareSource.androidSend,
+          url: Uri.parse(_url),
+        ),
+      ),
+    );
+
+    await app.share('$_url/next');
+    expect(app.location, '/items');
+    await app.tap('閉じる');
+
+    expect(app.location, '/items/edit');
+    expect(app.shares.draft?.url, Uri.parse('$_url/next'));
+  });
+
+  testWidgets('opens a share received during the selection', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      groupNames: ['家族', '友達'],
+      shared: [_url],
+    );
+
+    await app.share('$_url/next');
+    await app.tap('キャンセル');
+    await app.tap('破棄');
+
+    expect(find.text('追加するグループを選択'), findsOneWidget);
+    await app.tap('友達');
+    expect(app.location, '/items/edit');
+    expect(app.shares.draft?.url, Uri.parse('$_url/next'));
+  });
+
+  for (final (name, nextUser) in [
+    ('the same account', 'member'),
+    ('another account', 'other'),
+  ]) {
+    testWidgets('drops shares when auth is lost: $name', (tester) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+      expect(app.shares.draft, isNotNull);
+
+      await app.expireAuth();
+      expect(app.shares, const IncomingShareState());
+      await app.signIn(userId: nextUser);
+      await app.register();
+
+      expect(find.text('前に共有したURLが残っています'), findsNothing);
+    });
+  }
+
+  testWidgets('drops shares when the account is switched', (tester) async {
+    final app = await ShareApp.start(
+      tester,
+      groupNames: ['家族', '友達'],
+      shared: [_url],
+    );
+    await app.tap('キャンセル');
+    await app.tap('あとで続ける');
+    expect(app.shares.pending, isNotNull);
+
+    await app.signIn(userId: 'other');
+
+    expect(app.shares, const IncomingShareState());
+  });
+
   group('form', () {
     Finder field(String label) => find.byWidgetPredicate(
       (widget) =>

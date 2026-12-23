@@ -230,6 +230,20 @@ void main() {
     expect(env.shown, isNull);
   });
 
+  test('does not restore the state saved while clearing', () async {
+    env.receiver.entries = [env.raw('a')];
+    await env.shares.sync();
+    env.store.gate = Completer();
+    final discard = env.shares.discard(IncomingShareId('other'));
+    await Future<void>.delayed(Duration.zero);
+    final clear = env.shares.clearAll();
+    env.store.gate!.complete();
+    await Future.wait([discard, clear]);
+
+    expect(env.state, const IncomingShareState());
+    expect(env.store.state, const IncomingShareState());
+  });
+
   test('drops a fetch that started before clearing', () async {
     env.receiver
       ..entries = [env.raw('a')]
@@ -328,6 +342,7 @@ class _FakeReceiver implements IncomingShareReceiver {
 class _FakeStore implements PendingIncomingShareStore {
   IncomingShareState state = const IncomingShareState();
   bool fail = false;
+  Completer<void>? gate;
 
   @override
   IncomingShareState read() => state;
@@ -338,5 +353,6 @@ class _FakeStore implements PendingIncomingShareStore {
       throw StateError('write');
     }
     state = value;
+    await gate?.future;
   }
 }

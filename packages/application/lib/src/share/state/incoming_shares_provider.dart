@@ -138,8 +138,10 @@ class IncomingShares extends _$IncomingShares {
   Future<IncomingShareState> refresh() => _serialize(() async {
     final next = _prune(state);
     if (next != state) {
-      await _save(next);
-      state = next;
+      final generation = _generation;
+      if (!await _save(next) && generation == _generation) {
+        state = next;
+      }
     }
     return state;
   });
@@ -180,7 +182,8 @@ class IncomingShares extends _$IncomingShares {
         pending: current.pending?.id == id ? null : current.pending,
         draft: current.draft?.id == id ? null : current.draft,
       );
-      if (!await _save(next)) {
+      final generation = _generation;
+      if (!await _save(next) && generation == _generation) {
         // 保存できなくても、起動中は改めて開かない
         state = next;
       }
@@ -194,10 +197,9 @@ class IncomingShares extends _$IncomingShares {
     // native の応答を待つ取得があっても、順番を待たずに削除する
     _generation++;
     ref.read(shownIncomingShareProvider.notifier).clear();
-    const empty = IncomingShareState();
-    if (!await _save(empty)) {
-      state = empty;
-    }
+    // 保存を待つ間の操作が、古い状態を引き継がないように先に消す
+    state = const IncomingShareState();
+    await _save(const IncomingShareState());
     try {
       await ref.read(incomingShareReceiverProvider).clear();
     } on Object catch (e) {
@@ -206,13 +208,17 @@ class IncomingShares extends _$IncomingShares {
   }
 
   Future<bool> _save(IncomingShareState next) async {
+    final generation = _generation;
     try {
       await ref.read(pendingIncomingShareStoreProvider).write(next);
     } on Object catch (e) {
       _logFailure('write', e);
       return false;
     }
-    state = next;
+    // 保存を待つ間に削除した場合は、古い状態に戻さない
+    if (generation == _generation) {
+      state = next;
+    }
     return true;
   }
 
