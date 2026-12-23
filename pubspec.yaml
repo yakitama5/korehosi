@@ -22,7 +22,7 @@ workspace:
 dev_dependencies:
   flutter_lints: ^6.0.0
   grinder: ^0.10.2
-  melos: ^7.8.1
+  melos: ^8.11.1
   path: ^1.9.1
   pedantic_mono: ^1.39.0
   yaml: ^3.1.4
@@ -123,15 +123,15 @@ melos:
 
     gen:slang:
       description: slang を使用してコードを生成する
-      run: dart run slang
       exec:
+        command: dart run slang
         orderDependents: true
       packageFilters:
         dependsOn: slang
     gen:slang:watch:
       description: slang watch を使用して、変更箇所を検知しつつコードを生成する。
-      run: dart run slang watch
       exec:
+        command: dart run slang watch
         orderDependents: true
       packageFilters:
         dependsOn: slang
@@ -146,8 +146,8 @@ melos:
       run: dart run build_runner build --workspace --force-jit
     gen:slang:diff:main:
       description: main ブランチと差分のあるパッケージのみ slang を使用して国際化ファイルを生成します。
-      run: dart run slang
       exec:
+        command: dart run slang
         orderDependents: true
       packageFilters:
         dependsOn: slang
@@ -166,24 +166,24 @@ melos:
         dirExists: lib
     # テスト関連
     test:golden:
-      run: flutter test --tags=golden
       exec:
+        command: flutter test --tags=golden
         orderDependents: true
       packageFilters:
         dependsOn: alchemist
         dirExists:
         - test
     test:golden:update:
-      run: flutter test --update-goldens
       exec:
+        command: flutter test --update-goldens
         orderDependents: true
       packageFilters:
         dependsOn: alchemist
         dirExists:
         - test
     test:ci:
-      run: flutter test --no-pub --dart-define=CI=true
       exec:
+        command: flutter test --no-pub --dart-define=CI=true
         failFast: true
       packageFilters:
         dirExists:
