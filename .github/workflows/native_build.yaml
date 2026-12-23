@@ -115,7 +115,7 @@ jobs:
       # SwiftPMの解決結果はXcodeでしか更新できないため、CIの結果を取り込めるようにする
       - name: Show resolved Swift package changes
         if: ${{ !cancelled() }}
-        run: git diff --stat -- '*Package.resolved'
+        run: git diff -- '*Package.resolved'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
