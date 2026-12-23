@@ -71,7 +71,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 ## 端末内
 
-- SharedPreferences: 現在のグループID、FCMトークンの取得日時、表示設定(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
+- SharedPreferences: 現在のグループID、FCMトークンの取得日時、表示設定、レビュー依頼の記録(初回起動日時・操作回数・依頼日時と版。端末外へは送らない)(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
 - 画像キャッシュ(cached_network_image)、Firestoreのオフラインキャッシュ(SDK既定。アプリ側の設定・消去処理は検索で見つからない。実機は未確認)。
 - Androidは `allowBackup="false"`(`apps/app/android/app/src/main/AndroidManifest.xml:29`)。iOSのバックアップ対象は未確認。
 

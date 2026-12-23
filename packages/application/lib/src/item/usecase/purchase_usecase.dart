@@ -73,6 +73,7 @@ class PurchaseUsecase with RunUsecaseMixin {
               userId: userId!,
             );
       });
+      unawaited(ref.read(reviewUsecaseProvider).recordSuccess());
 
       // Providerへの反映
       _itemUsecase.refreshItemProviders();

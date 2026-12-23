@@ -163,6 +163,7 @@ class ItemUsecase with RunUsecaseMixin {
             );
         return (groupId, item);
       });
+      unawaited(ref.read(reviewUsecaseProvider).recordSuccess());
 
       // Providerへの反映
       ref

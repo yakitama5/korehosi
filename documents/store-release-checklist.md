@@ -100,6 +100,7 @@ Full description:
 - [ ] 子ども向けの年齢レーティング・対象年齢の申告を確認する(子ども利用者がいる)
 - [ ] DebugViewで各イベントとscreen_viewを確認し、ID・URL・商品名がないことを見る。Androidは `adb shell setprop debug.firebase.analytics.app <applicationId>`(終わったら `.none.`)、iOSは起動引数 `-FIRDebugEnabled`(終わったら `-FIRDebugDisabled`)。debugビルドでは `--dart-define=analyticsDebug=true` も必要
 - [ ] Web: GA4の拡張計測の「ブラウザの履歴イベントに基づくページの変更」を無効にし、`page_location` にIDがないことを通信で確認する
+- [ ] ストアのレビュー依頼(大人・初回起動から7日以上・作成か購入予定が3回以上)が出ることを、Androidの内部テスト配布で確認する。iOSはTestFlightでは表示されないため、本番版でのみ確認できる
 
 ### iOS(App Store Connect)
 

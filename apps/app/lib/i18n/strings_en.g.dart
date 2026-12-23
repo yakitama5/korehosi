@@ -559,7 +559,7 @@ class _Translations$settings$settingsPage$help$en
   @override
   String get howToUse => 'HowToUse';
   @override
-  String get contactUs => 'Contact us';
+  String get contactUs => 'Feedback & contact';
   @override
   String get developerX => 'Developer';
   @override
@@ -894,7 +894,7 @@ extension on TranslationsEn {
       'settings.settingsPage.layout.colorTheme' => 'Colors',
       'settings.settingsPage.help.head' => 'Help',
       'settings.settingsPage.help.howToUse' => 'HowToUse',
-      'settings.settingsPage.help.contactUs' => 'Contact us',
+      'settings.settingsPage.help.contactUs' => 'Feedback & contact',
       'settings.settingsPage.help.developerX' => 'Developer',
       'settings.settingsPage.help.privacyPolicy' => 'PrivacyPolicy',
       'settings.settingsPage.help.license' => 'License',
