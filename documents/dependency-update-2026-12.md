@@ -48,7 +48,7 @@
 
 ### 未検証
 
-- 署名付きのリリースビルドと実機。未署名のAndroid / iOSビルド(`native_build`)とAndroidの`patrol_e2e`は、CIで成功済み(`45060eb`)。iOSの`patrol_e2e`は未実行。
+- iOSの`patrol_e2e`。未署名のAndroid / iOSビルド(`native_build`)とAndroidの`patrol_e2e`は、CIで成功済み(`45060eb`)。
 - `apps/app/ios`の`Package.resolved`はXcodeでしか更新できないため、CIのiOSビルドで解決された結果を取り込んだ。
 - 署名付きリリースビルド、実機のサインイン・通知・課金・招待・画像。
 - iOS実機の招待リンク（アプリ未起動からのcold起動と、起動中のwarm受信の両方）。
