@@ -113,6 +113,42 @@ OS link handling. Cold and warm starts for each user state and server response
 are covered by `apps/app/test/app/routes/invite_routing_test.dart`, and
 concurrent joins by `functions/test/join-group.rules.test.js`.
 
+## 外部共有の端末確認 (未実行)
+
+共有の受信から保存までの流れは、Widgetテスト
+(`apps/app/test/app/share/share_acceptance_test.dart`) で固定している。
+端末の共有シート、nativeの受け口、OSによる起動は対象外で、次の手順で確認する。
+結果は全て未実行。
+
+Android (コマンドは共有シートの代わり。共有シートからの操作も1回は確認する):
+
+```sh
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT 'https://example.com/item' \
+  -n <applicationId>/com.yakuran.family_wish_list.MainActivity
+```
+
+- cold: `adb shell am force-stop <applicationId>` の後に実行する。
+- warm: アプリを前面にした状態で、他のアプリから共有する。
+- 背面復帰: アプリを背面にした状態で共有する。
+
+iOS: Share Extension を有効にするまで実行できない
+(`documents/ios-share-extension.md`)。有効化の後、Safari の共有シートから
+共有し、アプリを開く。
+
+画像1枚の共有は、端末の写真アプリから行う (Android は JPEG・PNG・HEIC、
+10MB以上の画像、URL付きの共有。iOS は有効化の後)。
+
+期待する結果: URL・画像入りの作成フォームが1回だけ開き、保存まで完了する。
+
+| OS | 起動 | 登録済み | 未認証 | 未登録 | グループ未選択 | 2グループ |
+|---|---|---|---|---|---|---|
+| Android | cold | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| Android | warm | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| Android | 背面復帰 | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| iOS | cold | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+| iOS | 背面復帰 | 未実行 | 未実行 | 未実行 | 未実行 | 未実行 |
+
 ## GitHub Actions
 
 The `Patrol E2E` workflow has a manual trigger only; scheduled runs are

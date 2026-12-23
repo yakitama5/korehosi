@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:collection/collection.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/item/components/duplicate_item_dialog.dart';
 import 'package:flutter_app/app/pages/item/components/incoming_share_dialogs.dart';
 import 'package:flutter_app/app/pages/item/components/item_image_carousel_slider.dart';
 import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
 import 'package:flutter_app/app/pages/item/controllers/item_edit_form_controller.dart';
-import 'package:flutter_app/app/pages/item/services/url_thumbnail_fetcher.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -19,6 +20,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:reactive_date_time_picker/reactive_date_time_picker.dart';
 import 'package:reactive_flutter_rating_bar/reactive_flutter_rating_bar.dart';
@@ -63,19 +65,31 @@ class _ItemForm extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 入力中のフォームを作り直さないよう、共有されたURLは開いた時に1回だけ読む
-    final sharedUrl = useMemoized(() {
+    // 入力中のフォームを作り直さないよう、共有された内容は開いた時に1回だけ読む
+    final shared = useMemoized(() {
       final id = shareId;
-      return id == null
-          ? null
-          : ref.read(incomingSharesProvider.notifier).findUrl(id);
+      if (id == null) {
+        return null;
+      }
+      final shares = ref.read(incomingSharesProvider.notifier);
+      final share = shares.find(id);
+      if (share == null) {
+        return null;
+      }
+      final imagePath = shares.imagePathOf(share);
+      return (
+        url: share.url,
+        image: imagePath == null
+            ? null
+            : XFile(imagePath, mimeType: share.image!.mimeType),
+      );
     }, [shareId]);
-    // URLを設定できた受信だけを、このフォームの下書きとして扱う
-    final activeShareId = sharedUrl == null ? null : shareId;
+    // 内容を設定できた受信だけを、このフォームの下書きとして扱う
+    final activeShareId = shared == null ? null : shareId;
     final draft = useMemoized(
-      () => sharedUrl == null
+      () => shared == null
           ? ItemEditFormDraft.fromItem(item)
-          : ItemEditFormDraft.fromSharedUrl(sharedUrl),
+          : ItemEditFormDraft.fromShare(shared.url, image: shared.image),
       [item?.id, shareId],
     );
     final urlThumbnails = useState<Map<String, String?>>(
@@ -85,8 +99,10 @@ class _ItemForm extends HookConsumerWidget {
       () => FormControl<DateTime>(value: draft.wishDate),
       [item?.id],
     );
+    // 読み取った商品名。取得できた順に並ぶ。
+    final urlTitles = useState<Map<String, String>>({});
     _useHandOver(ref, activeShareId);
-    _useExpiredNotice(expired: shareId != null && sharedUrl == null);
+    _useExpiredNotice(expired: shareId != null && shared == null);
     useStream(wishDateControl.valueChanges);
     useEffect(() => wishDateControl.dispose, [wishDateControl]);
 
@@ -124,7 +140,10 @@ class _ItemForm extends HookConsumerWidget {
                 children: [
                   _ImageFields(urlThumbnails: urlThumbnails),
                   const Gap(16),
-                  const _NameField(),
+                  _NameField(
+                    urlTitles: urlTitles,
+                    autofillEnabled: item == null,
+                  ),
                   const Gap(16),
                   const _WanterNameField(),
                   const _WishRankField(),
@@ -133,7 +152,10 @@ class _ItemForm extends HookConsumerWidget {
                   const Gap(16),
                   _WishDateField(control: wishDateControl),
                   const Gap(16),
-                  _UrlFields(urlThumbnails: urlThumbnails),
+                  _UrlFields(
+                    urlThumbnails: urlThumbnails,
+                    urlTitles: urlTitles,
+                  ),
                   _UrlAddButton(
                     onAdd: () {
                       formModel.addUrlsItem('');
@@ -194,7 +216,10 @@ Future<bool> _confirmLeaveShare(
   IncomingShareId shareId,
 ) async {
   final shares = ref.read(incomingSharesProvider.notifier);
-  final action = await showShareLeaveDialog(context);
+  final action = await showShareLeaveDialog(
+    context,
+    imageOnly: shares.find(shareId)?.url == null,
+  );
   switch (action) {
     case ShareLeaveAction.later:
       return true;
@@ -220,8 +245,67 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
   final FormControl<DateTime> wishDateControl;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      SaveButton(onPressed: () => onSave(context, ref));
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 重複の確認を含めた保存の間は、押せないようにする
+    final saving = useState(false);
+    final guard = useRef(false);
+
+    return SaveButton(
+      onPressed: saving.value
+          ? null
+          : () async {
+              if (guard.value) {
+                return;
+              }
+              guard.value = saving.value = true;
+              try {
+                if (await _confirmDuplicate(context, ref) && context.mounted) {
+                  await onSave(context, ref);
+                }
+              } finally {
+                guard.value = false;
+                if (context.mounted) {
+                  saving.value = false;
+                }
+              }
+            },
+    );
+  }
+
+  /// 作成の場合は、同じURLのほしい物があれば確認する。保存に進むならtrue。
+  Future<bool> _confirmDuplicate(BuildContext context, WidgetRef ref) async {
+    final formModel = ReactiveItemFormModelForm.of(context)!;
+    if (ref.read(ItemDetailProviders.itemIdProvider) != null ||
+        formModel.form.invalid) {
+      // 入力の誤りは保存の処理で示す
+      return true;
+    }
+    final urls = ItemEditSubmission.fromForm(
+      form: formModel,
+      wishDate: wishDateControl.value,
+      urlThumbnails: urlThumbnails.value,
+    ).urls;
+    final duplicates = await ref.read(itemUsecaseProvider).findDuplicates(urls);
+    if (!context.mounted) {
+      return false;
+    }
+    if (duplicates.isEmpty) {
+      return true;
+    }
+
+    switch (await showDuplicateItemDialog(context, items: duplicates)) {
+      case AddDuplicateItem():
+        return true;
+      case ShowDuplicateItem(:final itemId):
+        // 入力中のフォームを残して、上に開く
+        if (context.mounted) {
+          unawaited(ItemRouteData(itemId.value).push<void>(context));
+        }
+        return false;
+      case null:
+        return false;
+    }
+  }
 
   Future<void> onSave(BuildContext context, WidgetRef ref) async {
     await execute(
@@ -256,6 +340,9 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
             urlThumbnails: value.urlThumbnails,
             memo: value.memo,
             generateItemDetailRoute: (id) => ItemRouteData(id.value).location,
+            inputSource: shareId == null
+                ? ItemInputSource.manual
+                : ItemInputSource.share,
           ),
           update: (id, value) => usecase.update(
             itemId: id,
@@ -335,15 +422,50 @@ class _DeleteButton extends HookConsumerWidget with PresentationMixin {
 
 /// 欲しい物の名称
 class _NameField extends HookConsumerWidget {
-  const _NameField();
+  const _NameField({required this.urlTitles, required this.autofillEnabled});
+
+  final ValueNotifier<Map<String, String>> urlTitles;
+
+  /// 作成の場合だけ自動で入力する
+  final bool autofillEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final control = ReactiveItemFormModelForm.of(context)!.nameControl;
+    final titles = useValueListenable(urlTitles);
+    final candidate = autofillEnabled
+        ? autofillName(titles.values.firstOrNull)
+        : null;
+    final autofilled = useRef<String?>(null);
+    useStream(control.valueChanges);
+
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final previous = autofilled.value;
+        if (!context.mounted ||
+            (candidate == null && previous == null) ||
+            control.hasFocus ||
+            !canAutofill(control, previous: previous)) {
+          return;
+        }
+        autofilled.value = candidate;
+        // 利用者の変更ではないため、dirtyにしない
+        control.value = candidate;
+      });
+      return null;
+    }, [candidate]);
+
+    final showsNotice =
+        autofilled.value != null &&
+        control.value == autofilled.value &&
+        !control.dirty;
+
     return ReactiveOutlinedTextField<String>(
       formControlName: ItemFormModelForm.nameControlName,
       labelText: i18n.item.common.itemName,
       maxLength: itemConfig.maxNameLength,
       isRequired: true,
+      helperText: showsNotice ? i18n.item.itemEditPage.metadata.filled : null,
     );
   }
 }

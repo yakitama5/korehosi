@@ -13,6 +13,7 @@ import 'package:infrastructure_shared_preferences/init.dart';
 import 'package:infrastructure_shared_preferences/review.dart';
 import 'package:infrastructure_shared_preferences/share.dart';
 import 'package:infrastructure_shared_preferences/user.dart';
+import 'package:infrastructure_url_metadata/core.dart';
 import 'package:packages_domain/analyze.dart';
 import 'package:packages_domain/common.dart';
 import 'package:packages_domain/designsystem.dart';
@@ -42,6 +43,8 @@ Future<List<Override>> initializeInfrastructureProviders() async {
       (ref) => MethodChannelIncomingShareReceiver(),
     ),
 
+    sharedImageStoreProvider.overrideWith((ref) => FileSharedImageStore()),
+
     // Firebase
     userRepositoryProvider.overrideWith(FirebaseUserRepository.new),
     groupRepositoryProvider.overrideWith(FirebaseGroupRepository.new),
@@ -62,6 +65,13 @@ Future<List<Override>> initializeInfrastructureProviders() async {
     appMaintenanceRepositoryProvider.overrideWith(
       FirebaseAppMaintenanceRepository.new,
     ),
+
+    // 商品ページの読み取り
+    urlMetadataServiceProvider.overrideWith((ref) {
+      final service = HttpUrlMetadataService();
+      ref.onDispose(service.close);
+      return service;
+    }),
 
     // Branch
     deepLinkServiceProvider.overrideWith(BranchDeepLinkService.new),

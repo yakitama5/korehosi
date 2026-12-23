@@ -12,6 +12,9 @@ const incomingShareChannelName = 'korehosi/incoming_share';
 const _version = 1;
 const _textKind = 'text';
 
+/// nativeの応答を待つ時間。後続の操作を止めないために打ち切る。
+const Duration incomingShareTimeout = Duration(seconds: 5);
+
 /// MethodChannel による受け口
 ///
 /// Web と、native の受け口がないOSでは何も受け取らない。
@@ -65,7 +68,9 @@ class MethodChannelIncomingShareReceiver implements IncomingShareReceiver {
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {
-      return await _channel?.invokeMethod<T>(method, arguments);
+      return await _channel
+          ?.invokeMethod<T>(method, arguments)
+          .timeout(incomingShareTimeout);
     } on MissingPluginException {
       return null;
     }
@@ -74,23 +79,28 @@ class MethodChannelIncomingShareReceiver implements IncomingShareReceiver {
   RawIncomingShare? _parse(Object? entry) {
     if (entry case {
       'v': _version,
-      'kind': _textKind,
+      'kind': final String kind,
       'id': final String id,
       'receivedAt': final int receivedAt,
       'source': final String sourceName,
-      'text': final String text,
-    }) {
+    } when kind == _textKind || kind == imageShareKind) {
       final source = IncomingShareSource.byWireName(sourceName);
-      if (source != null) {
-        return RawIncomingShare(
-          v: _version,
-          kind: _textKind,
-          id: IncomingShareId(id),
-          receivedAt: DateTime.fromMillisecondsSinceEpoch(receivedAt),
-          source: source,
-          text: text,
-        );
+      final text = entry['text'];
+      final imagePath = entry['imagePath'];
+      // テキストの受信は本文が必須。画像の本文は任意。
+      if (source == null || (kind == _textKind && text is! String)) {
+        return null;
       }
+      return RawIncomingShare(
+        v: _version,
+        kind: kind,
+        id: IncomingShareId(id),
+        receivedAt: DateTime.fromMillisecondsSinceEpoch(receivedAt),
+        source: source,
+        text: text is String ? text : '',
+        imagePath: imagePath is String ? imagePath : null,
+        imageError: SharedImageFailure.byWireName(entry['imageError']),
+      );
     }
     return null;
   }

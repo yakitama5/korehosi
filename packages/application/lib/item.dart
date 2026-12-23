@@ -12,6 +12,8 @@ export 'src/item/state/item_search_index_provider.dart';
 export 'src/item/state/items_search_query_notifier_provider.dart';
 export 'src/item/state/items_view_layout_notifier_provider.dart';
 export 'src/item/state/search_items_provider.dart';
+export 'src/item/state/url_metadata_fetch_provider.dart';
 export 'src/item/state/wanter_name_suggestion_provider.dart';
 export 'src/item/usecase/item_usecase.dart';
 export 'src/item/usecase/purchase_usecase.dart';
+export 'src/item/usecase/url_metadata_usecase.dart';

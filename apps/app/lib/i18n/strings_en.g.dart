@@ -122,6 +122,9 @@ class _Translations$item$en extends Translations$item$ja {
   late final _Translations$item$common$en common =
       _Translations$item$common$en._(_root);
   @override
+  late final _Translations$item$itemEditPage$en itemEditPage =
+      _Translations$item$itemEditPage$en._(_root);
+  @override
   late final _Translations$item$purchasePage$en purchasePage =
       _Translations$item$purchasePage$en._(_root);
   @override
@@ -139,6 +142,9 @@ class _Translations$item$en extends Translations$item$ja {
   @override
   late final _Translations$item$incomingShare$en incomingShare =
       _Translations$item$incomingShare$en._(_root);
+  @override
+  late final _Translations$item$duplicate$en duplicate =
+      _Translations$item$duplicate$en._(_root);
 }
 
 // Path: settings
@@ -216,6 +222,21 @@ class _Translations$item$common$en extends Translations$item$common$ja {
   String get wanterName => 'Wanted by';
   @override
   String get status => 'Status';
+}
+
+// Path: item.itemEditPage
+class _Translations$item$itemEditPage$en
+    extends Translations$item$itemEditPage$ja {
+  _Translations$item$itemEditPage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  late final _Translations$item$itemEditPage$metadata$en metadata =
+      _Translations$item$itemEditPage$metadata$en._(_root);
 }
 
 // Path: item.purchasePage
@@ -348,8 +369,36 @@ class _Translations$item$incomingShare$en
   late final _Translations$item$incomingShare$resume$en resume =
       _Translations$item$incomingShare$resume$en._(_root);
   @override
+  late final _Translations$item$incomingShare$image$en image =
+      _Translations$item$incomingShare$image$en._(_root);
+  @override
   late final _Translations$item$incomingShare$leave$en leave =
       _Translations$item$incomingShare$leave$en._(_root);
+}
+
+// Path: item.duplicate
+class _Translations$item$duplicate$en extends Translations$item$duplicate$ja {
+  _Translations$item$duplicate$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'An item with the same URL already exists';
+  @override
+  String wanter({required String name}) => 'Wanted by: ${name}';
+  @override
+  String get unset => 'Not set';
+  @override
+  String get showDetail => 'View details';
+  @override
+  String rest({required int count}) => '${count} more';
+  @override
+  String get back => 'Back';
+  @override
+  String get add => 'Add anyway';
 }
 
 // Path: settings.settingsPage
@@ -493,6 +542,34 @@ class _Translations$group$shareLinkPage$result$en
       _Translations$group$shareLinkPage$result$unknown$en._(_root);
 }
 
+// Path: item.itemEditPage.metadata
+class _Translations$item$itemEditPage$metadata$en
+    extends Translations$item$itemEditPage$metadata$ja {
+  _Translations$item$itemEditPage$metadata$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get filled => 'Filled in from the page';
+  @override
+  String get loading => 'Getting product details';
+  @override
+  String get success => 'Got product details';
+  @override
+  String get noImage => 'No image was found';
+  @override
+  String get failed => 'Couldn\'t get product details. You can still save.';
+  @override
+  String get offline => 'Couldn\'t connect. Keep the URL and retry later.';
+  @override
+  String get retry => 'Retry';
+  @override
+  String get manual => 'Enter manually';
+}
+
 // Path: item.purchasePage.purchasePlanDate
 class _Translations$item$purchasePage$purchasePlanDate$en
     extends Translations$item$purchasePage$purchasePlanDate$ja {
@@ -533,6 +610,8 @@ class _Translations$item$incomingShare$resume$en
 
   // Translations
   @override
+  String get imageTitle => 'You have an image you shared earlier';
+  @override
   String get title => 'You have a URL you shared earlier';
   @override
   String message({required String host}) => '${host}';
@@ -542,6 +621,24 @@ class _Translations$item$incomingShare$resume$en
   String get discard => 'Discard';
   @override
   String get close => 'Close';
+}
+
+// Path: item.incomingShare.image
+class _Translations$item$incomingShare$image$en
+    extends Translations$item$incomingShare$image$ja {
+  _Translations$item$incomingShare$image$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get tooLarge => 'The image is too large (it must be under 10 MB)';
+  @override
+  String get unsupported => 'This image format can\'t be added';
+  @override
+  String get unreadable => 'Couldn\'t read the image';
 }
 
 // Path: item.incomingShare.leave
@@ -554,6 +651,11 @@ class _Translations$item$incomingShare$leave$en
   final TranslationsEn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get imageTitle => 'What should we do with the shared image?';
+  @override
+  String get imageMessage =>
+      'If you continue later, only the image is kept for 24 hours. What you typed is not kept.';
   @override
   String get title => 'What should we do with the shared URL?';
   @override
@@ -910,6 +1012,16 @@ extension on TranslationsEn {
       'item.common.itemName' => 'Item name',
       'item.common.wanterName' => 'Wanted by',
       'item.common.status' => 'Status',
+      'item.itemEditPage.metadata.filled' => 'Filled in from the page',
+      'item.itemEditPage.metadata.loading' => 'Getting product details',
+      'item.itemEditPage.metadata.success' => 'Got product details',
+      'item.itemEditPage.metadata.noImage' => 'No image was found',
+      'item.itemEditPage.metadata.failed' =>
+        'Couldn\'t get product details. You can still save.',
+      'item.itemEditPage.metadata.offline' =>
+        'Couldn\'t connect. Keep the URL and retry later.',
+      'item.itemEditPage.metadata.retry' => 'Retry',
+      'item.itemEditPage.metadata.manual' => 'Enter manually',
       'item.purchasePage.purchasePlanDate.hint' =>
         'Enter a date if you have already decided when to buy',
       'item.purchasePage.sentDate.hint' =>
@@ -950,6 +1062,8 @@ extension on TranslationsEn {
         'The shared URL will open after you finish editing',
       'item.incomingShare.selectGroup' => 'Choose a group to add to',
       'item.incomingShare.expired' => 'The shared URL has expired',
+      'item.incomingShare.resume.imageTitle' =>
+        'You have an image you shared earlier',
       'item.incomingShare.resume.title' => 'You have a URL you shared earlier',
       'item.incomingShare.resume.message' => ({
         required String host,
@@ -957,12 +1071,29 @@ extension on TranslationsEn {
       'item.incomingShare.resume.resume' => 'Resume',
       'item.incomingShare.resume.discard' => 'Discard',
       'item.incomingShare.resume.close' => 'Close',
+      'item.incomingShare.image.tooLarge' =>
+        'The image is too large (it must be under 10 MB)',
+      'item.incomingShare.image.unsupported' =>
+        'This image format can\'t be added',
+      'item.incomingShare.image.unreadable' => 'Couldn\'t read the image',
+      'item.incomingShare.leave.imageTitle' =>
+        'What should we do with the shared image?',
+      'item.incomingShare.leave.imageMessage' => 'If you continue later, only the image is kept for 24 hours. What you typed is not kept.',
       'item.incomingShare.leave.title' =>
         'What should we do with the shared URL?',
       'item.incomingShare.leave.message' => 'If you continue later, only the URL is kept for 24 hours. What you typed is not kept.',
       'item.incomingShare.leave.later' => 'Continue later',
       'item.incomingShare.leave.discard' => 'Discard',
       'item.incomingShare.leave.back' => 'Back to editing',
+      'item.duplicate.title' => 'An item with the same URL already exists',
+      'item.duplicate.wanter' => ({
+        required String name,
+      }) => 'Wanted by: ${name}',
+      'item.duplicate.unset' => 'Not set',
+      'item.duplicate.showDetail' => 'View details',
+      'item.duplicate.rest' => ({required int count}) => '${count} more',
+      'item.duplicate.back' => 'Back',
+      'item.duplicate.add' => 'Add anyway',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

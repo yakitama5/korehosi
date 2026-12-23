@@ -75,8 +75,8 @@
 
 | 型 | 項目 | 用途 |
 |---|---|---|
-| `RawIncomingShare` | `v`（int、現在1）、`kind`（`text`。画像は #151 で追加）、`id`、`receivedAt`（epoch ミリ秒）、`source`（`android_send` / `ios_share_extension`）、`text` | native から Dart へ渡す生データ |
-| `IncomingShare` | `id`、`receivedAt`、`source`、`url` | Dart が抽出した後の domain の型（#142） |
+| `RawIncomingShare` | `v`（int、現在1）、`kind`（`text` / `image`）、`id`、`receivedAt`（epoch ミリ秒）、`source`（`android_send` / `ios_share_extension`）、`text`。`image` は `text` が任意で、`imagePath`（保留内のファイル）か `imageError`（`too_large` / `unreadable`）を持つ | native から Dart へ渡す生データ |
+| `IncomingShare` | `id`、`receivedAt`、`source`、`url`（任意）、`image`（任意。ファイル名と形式）。どちらかは必ず持つ | Dart が抽出・取り込みした後の domain の型（#142 / #151） |
 
 - MethodChannel 名は `korehosi/incoming_share`（flavor 共通）。
 - Dart → native: `getPending()` は `RawIncomingShare` の各項目を持つ Map の List（`receivedAt` の昇順、なければ空）。`ack({"id": ...})` はその1件を削除（存在しない id も成功）。`clear()` は全件削除。
@@ -137,6 +137,8 @@
 
 受信は認証状態に依存しない。ストアに保持し、認証・ユーザー登録・グループ選択（複数候補のとき）の完了後にフォームを開く。通常起動と通知 deep link の挙動は変えない。
 
+残余: アプリの停止中に認証が失われ、直前の利用者を観測できないまま別の利用者がログインした場合は、保持分が期限（受信から24時間以内）まで残る。
+
 ### Android（#144）
 
 - `ACTION_SEND` + `text/plain` のみ。`SEND_MULTIPLE` と image は対象外。
@@ -148,6 +150,16 @@
 - Extension は App Group に最小payload（id、受信時刻、テキスト/URL）を書くだけ。通信・保存・Firebase初期化はしない。受信ごとに別エントリで書き、上書きしない。
 - Extension から本体を開く公式手段は前提にしない。Apple の App Extension Programming Guide（<https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/ExtensionOverview.html>、2026-12-23取得、アーカイブ文書）は `NSExtensionContext` の `openURL` で本体を開けるのは Today widget だけとする。responder chain の `openURL:` には頼らず、「アプリを開いて続ける」と表示し、本体の foreground 復帰で pull する。
 - App Group ID は dev / prod で分ける。entitlements は flavor 共通のため build 設定の変数で切り替える。Extension の bundle ID、provisioning、Privacy Manifest は #145 で決めて手順に記録する。
+
+### 画像（#151）
+
+- 対象は1枚。画像とURLが両方あれば両方使い、画像があればURLがなくても受け入れる。
+- native は画像を保留領域のファイルにコピーする。10MiB以上は保存せず `imageError` を渡す。Android は `content://` だけを受け（`file://` と自アプリの provider は拒否）、コピーは別スレッドで行い、終えてから保留に登録して合図を送る(30秒で終わらなければ読めなかった扱い)。`getPending` はコピー中の画像を含めない。iOS は復号せずにコピーする。
+- Dart は Application Support の `incoming_shares/<id>` へ取り込む。保存するのはファイル名だけ。順序は「取り込み → 検証 → 状態を保存 → `ack`」で、`ack` 前に落ちても取得し直せる。
+- 検証: 10MiB未満、先頭バイトで jpeg / png / webp / gif / heic を判定（宣言されたMIMEは使わない）、復号できること。heic は JPEG へ変換する。不合格は理由を案内し、URLがあればURLだけを使う。
+- `ack`・`clear`・期限・10件の上限で native のファイルも消す。取り込んだファイルは、保存・破棄・置換・期限切れ・ログアウトと起動時（状態にない id）に消す。表示中のフォームの分は閉じるまで残す。
+- 状態の保存形式は版2。版1（URLだけ）も読む。
+- 共有を受けただけでは Storage へ送らない。
 
 ## 影響・互換性
 

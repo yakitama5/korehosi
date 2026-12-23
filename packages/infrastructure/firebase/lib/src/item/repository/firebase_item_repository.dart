@@ -172,6 +172,28 @@ class FirebaseItemRepository implements ItemRepository {
   }
 
   @override
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
+  }) async {
+    // 旧バージョンが登録した分も対象にするため、全件を読んで照合する
+    final snapshot = await ref
+        .read(itemCollectionRefProvider(groupId: groupId))
+        .get(_fromServer);
+
+    return [
+      for (final doc in snapshot.docs)
+        if (hasNormalizedUrl(doc.data().urls, urls))
+          doc.data().toDomainModel(
+            purchaseStatus: ageGroup == AgeGroup.adult
+                ? doc.data().purchaseStatus
+                : doc.data().childViewPurchaseStatus,
+          ),
+    ];
+  }
+
+  @override
   Future<Item> add({
     required GroupId groupId,
     List<XFile>? uploadImages,
@@ -313,6 +335,10 @@ class FirebaseItemRepository implements ItemRepository {
     );
   }
 }
+
+/// 保存されたURLのいずれかが、正規化した[urls]に含まれるか
+bool hasNormalizedUrl(List<String>? saved, Set<String> urls) =>
+    saved?.any((url) => urls.contains(normalizeItemUrl(url))) ?? false;
 
 /// ほしい物の検索条件
 Filter itemsSearchFilter({

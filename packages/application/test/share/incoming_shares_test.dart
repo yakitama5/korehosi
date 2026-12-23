@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packages_application/share.dart';
+import 'package:packages_domain/common.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../test_utils/recording_analytics_service.dart';
 
 void main() {
   late _Env env;
@@ -91,6 +94,121 @@ void main() {
         ..failFetch = false
         ..entries = [env.raw('a')];
       expect((await env.shares.sync()).single.cold, isTrue);
+    });
+  });
+
+  test('does not report a superseded image as having no URL', () async {
+    env.receiver.entries = [env.raw('new')];
+    await env.shares.sync();
+    env.receiver.entries = [
+      env.image('old').copyWith(
+        receivedAt: env.now.subtract(const Duration(minutes: 1)),
+      ),
+    ];
+
+    final receipts = await env.shares.sync();
+
+    expect(receipts.single.outcome, IncomingShareOutcome.accepted);
+    expect(env.state.pending?.id, IncomingShareId('new'));
+  });
+
+  group('analytics', () {
+    String received(String result, {String launch = 'cold'}) =>
+        'incoming_share_received '
+        '{input_source: android_send, result: $result, launch: $launch}';
+    String shown(String authPath) =>
+        'share_draft_shown '
+        '{input_source: android_send, auth_path: $authPath}';
+    final id = IncomingShareId('a');
+
+    test('counts each judged entry except expired ones', () async {
+      env.receiver.entries = [
+        env.raw('a'),
+        env.raw('text', text: '欲しい物'),
+        env.raw('bad', text: 'https://'),
+        env.raw('expired', ago: const Duration(hours: 25)),
+      ];
+      await env.shares.sync();
+      env.receiver.entries = [env.raw('b')];
+      await env.shares.sync();
+
+      expect(env.analytics.log, [
+        received('accepted'),
+        received('no_url'),
+        received('invalid'),
+        received('accepted', launch: 'warm'),
+      ]);
+    });
+
+    test('counts an entry once across refetch and restart', () async {
+      env.receiver
+        ..entries = [env.raw('a')]
+        ..failAck = true;
+      await env.shares.sync();
+      await env.shares.sync();
+      env.restart();
+      await env.shares.sync();
+
+      expect(env.analytics.log, [received('accepted')]);
+    });
+
+    test('counts only after saving succeeds', () async {
+      env.receiver.entries = [env.raw('a')];
+      env.store.fail = true;
+      await env.shares.sync();
+      expect(env.analytics.log, isEmpty);
+
+      env.store.fail = false;
+      await env.shares.sync();
+      expect(env.analytics.log, [received('accepted', launch: 'warm')]);
+    });
+
+    test('counts the draft once across re-shows and restart', () async {
+      env.receiver.entries = [env.raw('a')];
+      await env.shares.sync();
+      env.analytics.events.clear();
+
+      env.store.fail = true;
+      await env.shares.handOver(id);
+      expect(env.analytics.log, isEmpty);
+      env.store.fail = false;
+      await Future.wait([env.shares.handOver(id), env.shares.handOver(id)]);
+      env.restart();
+      await env.shares.handOver(id);
+
+      expect(env.analytics.log, [shown('direct')]);
+    });
+
+    for (final (waited, expected) in [
+      ([ShareAuthPath.afterGroupSelect], 'after_group_select'),
+      (
+        [ShareAuthPath.afterAuth, ShareAuthPath.afterGroupSelect],
+        'after_auth',
+      ),
+      (
+        [ShareAuthPath.afterGroupSelect, ShareAuthPath.afterAuth],
+        'after_auth',
+      ),
+    ]) {
+      test('tells the path: $waited', () async {
+        env.receiver.entries = [env.raw('a')];
+        await env.shares.sync();
+        for (final path in waited) {
+          env.shares.noteWaited(id, path);
+        }
+        await env.shares.handOver(id);
+
+        expect(env.analytics.log.last, shown(expected));
+      });
+    }
+
+    test('does not count a discarded share as shown', () async {
+      env.receiver.entries = [env.raw('a')];
+      await env.shares.sync();
+      await env.shares.discard(id);
+      await env.shares.handOver(id);
+
+      expect(env.analytics.log, [received('accepted')]);
     });
   });
 
@@ -244,6 +362,87 @@ void main() {
     expect(env.store.state, const IncomingShareState());
   });
 
+  group('image', () {
+    test('accepts an image without a URL', () async {
+      env.receiver.entries = [env.image('a')];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.outcome, IncomingShareOutcome.accepted);
+      expect(env.state.pending?.url, isNull);
+      expect(env.state.pending?.image, _sharedImage);
+      expect(env.images.folders, {IncomingShareId('a')});
+      expect(env.receiver.acked, ['a']);
+    });
+
+    test('keeps the URL when the image is rejected', () async {
+      env.images.failure = SharedImageFailure.unsupported;
+      env.receiver.entries = [env.image('a', text: 'https://example.com')];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.imageFailure, SharedImageFailure.unsupported);
+      expect(env.state.pending?.url, Uri.parse('https://example.com'));
+      expect(env.state.pending?.image, isNull);
+    });
+
+    test('reports a failure of the native side', () async {
+      env.receiver.entries = [
+        env.image('a', error: SharedImageFailure.tooLarge),
+      ];
+
+      final receipts = await env.shares.sync();
+
+      expect(receipts.single.imageFailure, SharedImageFailure.tooLarge);
+      expect(env.state.pending, isNull);
+      expect(env.receiver.acked, ['a']);
+    });
+
+    test('removes files on replacement, completion and expiry', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      env.receiver.entries = [env.image('b')];
+      await env.shares.sync();
+      expect(env.images.folders, {IncomingShareId('b')});
+
+      await env.shares.handOver(IncomingShareId('b'));
+      await env.shares.complete(IncomingShareId('b'));
+      expect(env.images.folders, isEmpty);
+
+      env.receiver.entries = [env.image('c')];
+      await env.shares.sync();
+      env.now = env.now.add(const Duration(hours: 25));
+      await env.shares.refresh();
+      expect(env.images.folders, isEmpty);
+    });
+
+    test('keeps the file of the shown form until it closes', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      await env.shares.handOver(IncomingShareId('a'));
+
+      env.now = env.now.add(const Duration(hours: 25));
+      await env.shares.refresh();
+      expect(env.images.folders, {IncomingShareId('a')});
+
+      env.release('a');
+      await env.shares.sync();
+      expect(env.images.folders, isEmpty);
+    });
+
+    test('removes files on sign out and orphans on start', () async {
+      env.receiver.entries = [env.image('a')];
+      await env.shares.sync();
+      await env.shares.clearAll();
+      expect(env.images.folders, isEmpty);
+
+      env.images.folders.add(IncomingShareId('orphan'));
+      env.restart();
+      await env.shares.sync();
+      expect(env.images.folders, isEmpty);
+    });
+  });
+
   test('drops a fetch that started before clearing', () async {
     env.receiver
       ..entries = [env.raw('a')]
@@ -266,6 +465,8 @@ class _Env {
 
   final receiver = _FakeReceiver();
   final store = _FakeStore();
+  final images = _FakeImages();
+  final analytics = RecordingAnalyticsService();
   DateTime now = DateTime(2026, 12, 23, 12);
   late ProviderContainer container;
 
@@ -274,7 +475,9 @@ class _Env {
       overrides: [
         incomingShareReceiverProvider.overrideWithValue(receiver),
         pendingIncomingShareStoreProvider.overrideWithValue(store),
+        sharedImageStoreProvider.overrideWithValue(images),
         clockProvider.overrideWithValue(() => now),
+        analyticsServiceProvider.overrideWithValue(analytics),
       ],
     );
     addTearDown(container.dispose);
@@ -287,6 +490,16 @@ class _Env {
   void release(String id) => container
       .read(shownIncomingShareProvider.notifier)
       .release(IncomingShareId(id));
+
+  RawIncomingShare image(
+    String id, {
+    String text = '',
+    SharedImageFailure? error,
+  }) => raw(id, text: text).copyWith(
+    kind: imageShareKind,
+    imagePath: error == null ? '/pending/$id' : null,
+    imageError: error,
+  );
 
   RawIncomingShare raw(
     String id, {
@@ -355,4 +568,31 @@ class _FakeStore implements PendingIncomingShareStore {
     state = value;
     await gate?.future;
   }
+}
+
+const _sharedImage = SharedImage(fileName: 'image.png', mimeType: 'image/png');
+
+class _FakeImages implements SharedImageStore {
+  Set<IncomingShareId> folders = {};
+  SharedImageFailure? failure;
+
+  @override
+  Future<SharedImageImport> import(
+    IncomingShareId id,
+    String sourcePath,
+  ) async {
+    final rejected = failure;
+    if (rejected != null) {
+      return SharedImageRejected(rejected);
+    }
+    folders.add(id);
+    return const SharedImageImported(_sharedImage);
+  }
+
+  @override
+  String? pathOf(IncomingShareId id, SharedImage image) => null;
+
+  @override
+  Future<void> retain(Set<IncomingShareId> ids) async =>
+      folders = folders.intersection(ids);
 }

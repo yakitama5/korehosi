@@ -4,7 +4,7 @@ import 'package:reactive_forms/reactive_forms.dart';
 
 void main() {
   test('starts a new item with the shared URL', () {
-    final draft = ItemEditFormDraft.fromSharedUrl(
+    final draft = ItemEditFormDraft.fromShare(
       Uri.parse('https://example.com/a'),
     );
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:infrastructure_share/core.dart';
@@ -40,7 +42,7 @@ void main() {
     pending = [
       entry('ok'),
       {...entry('future version'), 'v': 2},
-      {...entry('image'), 'kind': 'image'},
+      {...entry('video'), 'kind': 'video'},
       {...entry('source'), 'source': 'other'},
       {...entry('type'), 'receivedAt': 'now'},
       entry('missing')..remove('text'),
@@ -65,8 +67,29 @@ void main() {
         for (final call in calls.where((c) => c.method == 'ack'))
           (call.arguments as Map<Object?, Object?>)['id'],
       ],
-      ['future version', 'image', 'source', 'type', 'missing'],
+      ['future version', 'video', 'source', 'type', 'missing'],
     );
+  });
+
+  test('reads image entries with or without text', () async {
+    pending = [
+      entry('image')
+        ..['kind'] = 'image'
+        ..remove('text')
+        ..['imagePath'] = '/pending/a',
+      entry('large')
+        ..['kind'] = 'image'
+        ..['imageError'] = 'too_large',
+    ];
+
+    final shares = await MethodChannelIncomingShareReceiver().fetchPending();
+
+    expect(shares[0].kind, imageShareKind);
+    expect(shares[0].text, '');
+    expect(shares[0].imagePath, '/pending/a');
+    expect(shares[0].imageError, isNull);
+    expect(shares[1].imageError, SharedImageFailure.tooLarge);
+    expect(calls.where((c) => c.method == 'ack'), isEmpty);
   });
 
   test('clears the native entries', () async {
@@ -90,6 +113,26 @@ void main() {
 
     expect(count, 1);
     await subscription.cancel();
+  });
+
+  testWidgets('stops waiting for a native that does not answer', (
+    tester,
+  ) async {
+    final never = Completer<Object?>();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      _channel,
+      (_) => never.future,
+    );
+    Object? error;
+    unawaited(
+      MethodChannelIncomingShareReceiver()
+          .ack(IncomingShareId('a'))
+          .catchError((Object e) => error = e),
+    );
+
+    await tester.pump(incomingShareTimeout);
+
+    expect(error, isA<TimeoutException>());
   });
 
   test('receives nothing without a native implementation or on web', () async {

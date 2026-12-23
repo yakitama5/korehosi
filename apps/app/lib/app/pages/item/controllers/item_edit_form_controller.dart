@@ -1,3 +1,5 @@
+import 'package:cross_file/cross_file.dart';
+import 'package:flutter/widgets.dart';
 import 'package:packages_application/item.dart';
 import 'package:packages_domain/item.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -30,15 +32,19 @@ class ItemEditFormDraft {
     urlThumbnails: {...?item?.urlThumbnails},
   );
 
-  /// 他アプリから共有されたURLで作り始める場合の初期値
-  factory ItemEditFormDraft.fromSharedUrl(Uri url) => ItemEditFormDraft(
-    model: ItemFormModel(
-      urls: [url.toString()],
-      images: [null],
-    ),
-    wishDate: null,
-    urlThumbnails: {},
-  );
+  /// 他アプリから共有されたURLや画像で作り始める場合の初期値
+  factory ItemEditFormDraft.fromShare(Uri? url, {XFile? image}) =>
+      ItemEditFormDraft(
+        model: ItemFormModel(
+          urls: [url?.toString() ?? ''],
+          images: [
+            if (image != null) SelectedImageModel(uploadFile: image),
+            null,
+          ],
+        ),
+        wishDate: null,
+        urlThumbnails: {},
+      );
 
   final ItemFormModel model;
   final DateTime? wishDate;
@@ -47,10 +53,19 @@ class ItemEditFormDraft {
 
 /// 取得した値を自動で入力してよい項目か
 ///
-/// 利用者が入力・変更した項目は上書きしない。
-bool canAutofill(AbstractControl<Object?> control) {
+/// 利用者が入力・変更した項目は上書きしない。[previous]は前回の自動入力の値で、
+/// そのままなら置き換えてよい。
+bool canAutofill(AbstractControl<Object?> control, {String? previous}) {
   final value = control.value;
-  return !control.dirty && (value == null || value == '');
+  return !control.dirty &&
+      (value == null || value == '' || value == previous);
+}
+
+/// 読み取った商品名から、商品名の欄へ入れる値
+String? autofillName(String? title) {
+  final name = title?.characters.take(itemConfig.maxNameLength).toString();
+  final trimmed = name?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 /// 保存処理へ渡す、検証済みフォーム値。

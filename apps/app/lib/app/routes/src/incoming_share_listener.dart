@@ -18,6 +18,7 @@ import 'package:packages_application/share.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_core/util.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/group.dart';
 
 /// 他アプリから共有されたURLを取り込み、作成フォームを開く
@@ -70,6 +71,7 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
 
   /// URLがない案内を、表示できる画面になるまで持つ
   bool _noUrl = false;
+  SharedImageFailure? _imageFailure;
 
   @override
   void initState() {
@@ -137,9 +139,13 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
         _noUrl ||
         receipts.any(
           (receipt) =>
-              receipt.outcome == IncomingShareOutcome.noUrl ||
-              receipt.outcome == IncomingShareOutcome.invalid,
+              receipt.imageFailure == null &&
+              (receipt.outcome == IncomingShareOutcome.noUrl ||
+                  receipt.outcome == IncomingShareOutcome.invalid),
         );
+    _imageFailure =
+        receipts.map((receipt) => receipt.imageFailure).nonNulls.lastOrNull ??
+        _imageFailure;
     _synced = true;
     _schedule();
   }
@@ -161,6 +167,29 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
   bool get _ready =>
       ref.read(authStatusProvider).value != null &&
       ref.read(authUserProvider).value != null;
+
+  /// 未ログイン・未登録で受信を持っていたことを記録する
+  ///
+  /// 起動直後の読み込み中は数えない。
+  void _noteWaitingForAuth() {
+    final pending = ref.read(incomingSharesProvider).pending;
+    if (pending == null) {
+      return;
+    }
+    final auth = ref.read(authStatusProvider);
+    final user = ref.read(authUserProvider);
+    final signedOut = auth.hasValue && auth.value == null;
+    final unregistered =
+        auth.value != null &&
+        user.hasValue &&
+        !user.isLoading &&
+        user.value == null;
+    if (signedOut || unregistered) {
+      ref
+          .read(incomingSharesProvider.notifier)
+          .noteWaited(pending.id, ShareAuthPath.afterAuth);
+    }
+  }
 
   IncomingShareStep _decide() {
     final state = ref.read(incomingSharesProvider);
@@ -185,9 +214,22 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
   /// 起動直後は画面がまだないため、表示してから案内する
   void _showNoUrl() {
     final route = _router?.routerDelegate.currentConfiguration.fullPath;
-    if (_noUrl && route != null && route.isNotEmpty) {
+    if (route == null || route.isEmpty) {
+      return;
+    }
+    if (_noUrl) {
       _noUrl = false;
       SnackBarManager.showInfoSnackBar(i18n.item.incomingShare.noUrl);
+    }
+    final imageFailure = _imageFailure;
+    if (imageFailure != null) {
+      _imageFailure = null;
+      final messages = i18n.item.incomingShare.image;
+      SnackBarManager.showInfoSnackBar(switch (imageFailure) {
+        SharedImageFailure.tooLarge => messages.tooLarge,
+        SharedImageFailure.unsupported => messages.unsupported,
+        SharedImageFailure.unreadable => messages.unreadable,
+      });
     }
   }
 
@@ -208,6 +250,7 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       if (!mounted) {
         return;
       }
+      _noteWaitingForAuth();
       switch (_decide()) {
         case IncomingShareStep.wait:
           break;
@@ -246,10 +289,12 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
       return;
     }
     _resumeDue = false;
-    final action = await showShareResumeDialog(context, host: draft.url.host);
+    final action = await showShareResumeDialog(context, host: draft.url?.host);
     if (!mounted) {
       return;
     }
+    // 表示中に前面へ戻っても、同じ確認を続けて出さない
+    _resumeDue = false;
     switch (action) {
       case ShareResumeAction.resume:
         await _open(draft.id);
@@ -326,6 +371,11 @@ class _IncomingShareHostState extends ConsumerState<_IncomingShareHost>
     if (group == null) {
       await _leave(id);
       return false;
+    }
+    if (groups.length > 1) {
+      ref
+          .read(incomingSharesProvider.notifier)
+          .noteWaited(id, ShareAuthPath.afterGroupSelect);
     }
 
     if (groups.firstWhereOrNull((e) => e.id == current?.id) == null ||

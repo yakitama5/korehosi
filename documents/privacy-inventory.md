@@ -35,7 +35,8 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | Google Sign-In / Sign in with Apple | 認証情報 / ログイン | 関連 | 事業者の規約(未確認) | 未確認 | Google、Apple。`FB/common/initializer/initializer.dart:94-95` |
 | Branch (flutter_branch_sdk) | 招待リンクURL(shareLinkId入り)、端末情報 / ディープリンク | 端末 | 未確認 | 未確認 | Branch。初期化はreleaseでSDKログ無効、属性レベル `FULL` (`packages/infrastructure/branch/lib/src/common/initializer/initializer.dart:7-13`) |
 | RevenueCat (purchases_flutter) | 購入情報、Firebase uid / 課金 | 関連 (`Purchases.logIn(uid)`) | 未確認 | 未確認 | RevenueCat、各ストア。`packages/infrastructure/revenue_cat/lib/src/common/service/revenue_cat_app_in_purchase_service.dart:69-73`。dev・Webは初期化しない |
-| metadata_fetch | 商品URLへ端末から直接アクセス / サムネイル取得 | IP等が相手サイトに渡る | 相手サイト次第 | URL次第(httpも許可) | 任意の第三者。`APP/pages/item/services/url_thumbnail_fetcher.dart`、`APP/pages/item/components/item_edit_url_date_section.dart:74,95` |
+| 商品ページの読み取り (`http`) | 商品URLへ端末から直接アクセス / 商品名と画像URLの候補の取得。Cookie・利用者やアプリを識別する値は送らない。本文は1MiBまで | IP等が相手サイトに渡る | 相手サイト次第 | URL次第(httpも許可。端末内部やプライベートIPの指定は拒否) | 任意の第三者。`packages/infrastructure/url_metadata/lib/src/http_url_metadata_service.dart`、`APP/pages/item/components/item_edit_url_date_section.dart` |
+| 他アプリから共有された内容 | URL・画像を端末内に一時保持（24時間、ログアウトで削除）。保存操作までは送信しない | 端末内 | アプリ専用領域（iOSは App Group） | 通信なし | 端末。`documents/adr/0001-external-share-receiving.md` |
 | cached_network_image | 画像URLの取得と端末キャッシュ | 同上 | 端末内(期限はSDK既定、未確認) | 未確認 | Storage、外部サイトのサムネイル |
 
 ストア申告の参考: [RevenueCat App Privacy](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)、[Branch App Store](https://help.branch.io/developer-hub/docs/answering-the-app-store-connect-privacy-questions)、[Branch Play](https://help.branch.io/developer-hub/docs/answering-the-google-play-store-privacy-questions)、[Firebase Play](https://firebase.google.com/docs/android/play-data-disclosure)、[Firebase Apple](https://firebase.google.com/docs/ios/app-store-data-collection)(いずれも資料)。回答は設定に依存するため、そのまま転記しない。
@@ -67,7 +68,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 - パスは `group/{g}/item/{i}/{uuid}` (`FB/item/repository/firebase_item_repository.dart:301`)。閲覧・削除権限はグループメンバー(`storage.rules`)。
 - 取得は `getDownloadURL()`。このURLを知る者はRulesを経ずに読める可能性がある(未確認)。
 - content typeは常に `image/png` 固定(`FB/common/service/firebase_storage_service.dart:28-29`)。
-- 画像は切り抜き後の内容を送る。EXIF(位置情報など)が除去されるかは未確認。
+- 画像は切り抜き後の内容を送り、切り抜き時にEXIF(位置情報など)を除く。共有で受けた画像(JPEG/PNG/WebP/HEIC)は、切り抜かない場合も向きを反映して再エンコードし、EXIFを除く。GIFはそのまま送る。端末での確認は未実施。
 
 ## 端末内
 
@@ -124,7 +125,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 5. Storage画像の削除(item削除・差し替え・グループ削除)。
 6. 配信記録にTTLを設定する。
 7. debugビルドではCrashlytics収集を止める(Analyticsのアプリからの送信は対応済み。SDKの自動収集は残る)。
-8. 画像のEXIF除去を確認し、必要なら実装する。
+8. 画像のEXIF除去(実装済み)を端末で確認する。
 
 ## 3者照合表
 

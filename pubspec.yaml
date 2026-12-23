@@ -18,6 +18,7 @@ workspace:
   - packages/infrastructure/mock
   - packages/infrastructure/shared_preferences
   - packages/infrastructure/share
+  - packages/infrastructure/url_metadata
 
 dev_dependencies:
   flutter_lints: ^6.0.0

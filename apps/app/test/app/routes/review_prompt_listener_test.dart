@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/common.dart';
+import 'package:packages_application/share.dart';
 import 'package:packages_domain/common.dart';
 
 void main() {
@@ -16,7 +17,10 @@ void main() {
   late GoRouter router;
   late ProviderContainer container;
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(
+    WidgetTester tester, {
+    IncomingShareState shares = const IncomingShareState(),
+  }) async {
     usecase = _FakeReviewUsecase();
     Widget page(BuildContext _, GoRouterState _) => const Scaffold();
     router = GoRouter(
@@ -45,6 +49,7 @@ void main() {
       overrides: [
         goRouterProvider.overrideWithValue(router),
         reviewUsecaseProvider.overrideWithValue(usecase),
+        incomingSharesProvider.overrideWithBuild((_, _) => shares),
         analyticsServiceProvider.overrideWith(
           (ref) => throw UnimplementedError(),
         ),
@@ -142,6 +147,25 @@ void main() {
       await start(tester);
       interrupt(tester);
       await tester.pump(const Duration(seconds: 1));
+
+      await succeed(tester);
+
+      expect(usecase.requests, 0);
+    });
+  }
+
+  final held = IncomingShare(
+    id: IncomingShareId('held'),
+    receivedAt: DateTime(2026, 12, 23),
+    source: IncomingShareSource.androidSend,
+    url: Uri.parse('https://example.com/held'),
+  );
+  for (final (name, shares) in [
+    ('waiting', IncomingShareState(pending: held)),
+    ('unsaved', IncomingShareState(draft: held)),
+  ]) {
+    testWidgets('does not ask with a share $name', (tester) async {
+      await start(tester, shares: shares);
 
       await succeed(tester);
 

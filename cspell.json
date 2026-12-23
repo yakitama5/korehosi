@@ -151,6 +151,16 @@
     "libexec",
     "Pdart",
     "Robolectric",
-    "Hanako"
+    "Hanako",
+    "ftyp",
+    "ftypheic",
+    "heim",
+    "heis",
+    "heix",
+    "sjis",
+    "metas",
+    "titl",
+    "webp",
+    "fffd"
   ]
 }

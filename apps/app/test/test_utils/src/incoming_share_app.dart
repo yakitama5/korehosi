@@ -9,6 +9,7 @@ import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/common.dart';
 import 'package:packages_application/i18n.dart';
@@ -25,6 +26,8 @@ import 'package:packages_domain/notification.dart';
 import 'package:packages_domain/user.dart';
 import 'package:version/version.dart';
 
+import 'recording_analytics_service.dart';
+
 /// 実物の router と共有の受け口を組み合わせたアプリ
 class ShareApp {
   ShareApp._(this.tester);
@@ -35,14 +38,17 @@ class ShareApp {
   final auth = StreamController<AuthStatus?>.broadcast();
   final user = StreamController<User?>.broadcast();
   final links = StreamController<Uri>.broadcast();
+  final metadata = FakeUrlMetadataService();
   final notifications = StreamController<NotificationMessage>.broadcast();
   NotificationMessage? initialNotification;
   final receiver = FakeReceiver();
+  final images = FakeImageStore();
   final store = FakeStore();
   final items = FakeItemRepository();
   final session = FakeSessionRepository();
   final groups = <GroupId, Group>{};
   final joinedInvites = <String>[];
+  final analytics = RecordingAnalyticsService();
   DateTime now = DateTime(2026, 12, 23, 12);
   late final ProviderContainer container;
 
@@ -69,6 +75,8 @@ class ShareApp {
     List<String> groupNames = const ['家族'],
     List<String> shared = const [],
     void Function(ShareApp app)? prepare,
+    // 受信の受け口と保存に実物を使う場合に指定する
+    List<Override>? shareOverrides,
   }) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1;
@@ -99,7 +107,7 @@ class ShareApp {
         itemRepositoryProvider.overrideWithValue(app.items),
         userSessionRepositoryProvider.overrideWithValue(app.session),
         themeRepositoryProvider.overrideWithValue(_FakeThemeRepository()),
-        analyticsServiceProvider.overrideWithValue(_FakeAnalytics()),
+        analyticsServiceProvider.overrideWithValue(app.analytics),
         messagingServiceProvider.overrideWithValue(_FakeMessaging()),
         appBuildConfigProvider.overrideWithValue(_config),
         clockProvider.overrideWithValue(() => app.now),
@@ -109,8 +117,13 @@ class ShareApp {
         initialNotificationMessageProvider.overrideWith(
           (ref) => app.initialNotification,
         ),
-        incomingShareReceiverProvider.overrideWithValue(app.receiver),
-        pendingIncomingShareStoreProvider.overrideWithValue(app.store),
+        ...shareOverrides ??
+            [
+              incomingShareReceiverProvider.overrideWithValue(app.receiver),
+              pendingIncomingShareStoreProvider.overrideWithValue(app.store),
+            ],
+        urlMetadataServiceProvider.overrideWithValue(app.metadata),
+        sharedImageStoreProvider.overrideWithValue(app.images),
         // 取得結果のキャッシュはタイマーが残るため、一覧は空にする
         searchItemsProvider.overrideWith((ref, page) => PageInfo.empty()),
       ],
@@ -356,6 +369,34 @@ class FakeItemRepository implements ItemRepository {
   final added = <Map<Symbol, Object?>>[];
   bool failAdd = false;
 
+  /// 登録済みのほしい物
+  final saved = <Item>[];
+
+  /// 重複の確認を要求された回数
+  int duplicateChecks = 0;
+  Future<void> Function()? beforeDuplicateResult;
+
+  @override
+  Future<List<Item>> findByNormalizedUrls({
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required Set<String> urls,
+  }) async {
+    duplicateChecks++;
+    await beforeDuplicateResult?.call();
+    return [
+      for (final item in saved)
+        if (item.urls!.map(normalizeItemUrl).any(urls.contains)) item,
+    ];
+  }
+
+  @override
+  Future<Item?> fetchByGroupIdAndItemId({
+    required GroupId groupId,
+    required ItemId itemId,
+    required AgeGroup ageGroup,
+  }) async => saved.where((item) => item.id == itemId).firstOrNull;
+
   @override
   Future<PageInfo<Item>> searchItems({
     ItemsCursor? cursor,
@@ -460,12 +501,49 @@ class _FakeThemeRepository implements ThemeRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeAnalytics implements AnalyticsService {
+class _FakeMessaging implements MessagingService {
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }
 
-class _FakeMessaging implements MessagingService {
+class FakeUrlMetadataService implements UrlMetadataService {
+  /// 取得を要求されたURL
+  final requests = <Uri>[];
+
+  /// 中断を要求されたURL
+  final aborted = <Uri>[];
+
+  Future<UrlMetadataResult> Function(Uri url) handler = (_) async =>
+      const UrlMetadataSuccess(UrlMetadata());
+
   @override
-  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+  Future<UrlMetadataResult> fetch(Uri url, {Future<void>? abortTrigger}) {
+    requests.add(url);
+    unawaited(abortTrigger?.then((_) => aborted.add(url)));
+    return handler(url);
+  }
+}
+
+class FakeImageStore implements SharedImageStore {
+  /// 取り込みの結果
+  SharedImageImport result = const SharedImageImported(
+    SharedImage(fileName: 'image.png', mimeType: 'image/png'),
+  );
+
+  /// 取り込み後の画像の場所
+  String? path;
+
+  Set<IncomingShareId> retained = {};
+
+  @override
+  Future<SharedImageImport> import(
+    IncomingShareId id,
+    String sourcePath,
+  ) async => result;
+
+  @override
+  String? pathOf(IncomingShareId id, SharedImage image) => path;
+
+  @override
+  Future<void> retain(Set<IncomingShareId> ids) async => retained = ids;
 }

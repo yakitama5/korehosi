@@ -3,6 +3,16 @@ common:
   itemName: Item name
   wanterName: Wanted by
   status: Status
+itemEditPage:
+  metadata:
+    filled: Filled in from the page
+    loading: Getting product details
+    success: Got product details
+    noImage: No image was found
+    failed: Couldn't get product details. You can still save.
+    offline: Couldn't connect. Keep the URL and retry later.
+    retry: Retry
+    manual: Enter manually
 purchasePage:
   purchasePlanDate:
     hint: Enter a date if you have already decided when to buy
@@ -36,14 +46,29 @@ incomingShare:
   selectGroup: Choose a group to add to
   expired: The shared URL has expired
   resume:
+    imageTitle: You have an image you shared earlier
     title: You have a URL you shared earlier
     message: "${host:String}"
     resume: Resume
     discard: Discard
     close: Close
+  image:
+    tooLarge: The image is too large (it must be under 10 MB)
+    unsupported: This image format can't be added
+    unreadable: Couldn't read the image
   leave:
+    imageTitle: What should we do with the shared image?
+    imageMessage: If you continue later, only the image is kept for 24 hours. What you typed is not kept.
     title: What should we do with the shared URL?
     message: If you continue later, only the URL is kept for 24 hours. What you typed is not kept.
     later: Continue later
     discard: Discard
     back: Back to editing
+duplicate:
+  title: An item with the same URL already exists
+  wanter: "Wanted by: ${name:String}"
+  unset: Not set
+  showDetail: View details
+  rest: "${count:int} more"
+  back: Back
+  add: Add anyway

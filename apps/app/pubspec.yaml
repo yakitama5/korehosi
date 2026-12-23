@@ -14,6 +14,7 @@ dependencies:
   cached_network_image: ^3.4.1
   carousel_slider: ^5.1.2
   collection: ^1.19.1
+  cross_file: ^0.3.5+5
   cupertino_icons: ^2.0.0
   device_preview: ^3.0.0
   fl_chart: ^1.3.2
@@ -38,7 +39,6 @@ dependencies:
   intl: ^0.20.3
   introduction_screen: ^4.0.0
   lottie: ^3.8.2
-  metadata_fetch: ^0.4.2
   nested: ^1.0.0
   package_info_plus: ^10.2.2
   packages_application:
@@ -84,11 +84,17 @@ dev_dependencies:
   go_router_builder: ^4.5.5
   infrastructure_firebase:
     path: ../../packages/infrastructure/firebase
+  infrastructure_share:
+    path: ../../packages/infrastructure/share
+  infrastructure_shared_preferences:
+    path: ../../packages/infrastructure/shared_preferences
   json_serializable: ^6.15.2
+  logger: ^2.8.0
   patrol: ^4.12.0
   pedantic_mono: ^1.39.0
   # reactive_forms_generator: ^8.1.0-beta0
   riverpod_generator: ^4.0.10
+  shared_preferences: ^2.5.6
   slang_build_runner: ^4.19.0
 
 flutter:
