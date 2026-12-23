@@ -72,7 +72,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 ## 端末内
 
-- SharedPreferences: 現在のグループID、FCMトークンの取得日時、表示設定、レビュー依頼の記録(初回起動日時・操作回数・依頼日時と版。端末外へは送らない)(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
+- SharedPreferences: 現在のグループID、FCMトークンと登録日時(ログアウト・退会で削除)、トークンの無効化が済んでいないかの記録、表示設定、レビュー依頼の記録(初回起動日時・操作回数・依頼日時と版。端末外へは送らない)(`packages/infrastructure/shared_preferences/lib/src/common/enum/preferences.dart`)。
 - 画像キャッシュ(cached_network_image)、Firestoreのオフラインキャッシュ(SDK既定。アプリ側の設定・消去処理は検索で見つからない。実機は未確認)。
 - Androidは `allowBackup="false"`(`apps/app/android/app/src/main/AndroidManifest.xml:29`)。iOSのバックアップ対象は未確認。
 
@@ -108,6 +108,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | 操作 | コードで確認した動作 | 残るもの |
 |---|---|---|
 | 退会 | 所有グループがあると中止。所属から除外し、participants削除、usersを `_dusers` へ複製して削除、Auth削除(`functions/src/delete-user.js:41-91`) | `_dusers`、`fcmTokens` などサブコレクション(親の削除では消えない)、items/purchases/messages内の名前、participantSyncStates、RevenueCat/Branch/Analytics側のデータ(削除呼び出しなし) |
+| ログアウト | この端末の `fcmTokens` のドキュメントを削除し、FCMトークンを無効にする。通信できない場合は、次の起動時か前面復帰時に無効にする(`packages/application/lib/src/notification/usecase/notification_token_usecase.dart`) | 通信できなかった場合の `fcmTokens`(次の送信時にFunctionsが削除) |
 | グループ削除 | `_dgroups` へ複製(`FB/group/repository/firebase_group_repository.dart:87-102`)、`v2OnDeleteGroup` が配下を再帰削除(`functions/index.js:147-162`) | `_dgroups`、shareLinks、Storage画像 |
 | 欲しい物削除 | itemとpurchaseを削除(`functions/src/item-write.js:11-17`) | Storage画像、messages、名前の候補 |
 

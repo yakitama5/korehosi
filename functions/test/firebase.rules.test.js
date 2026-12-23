@@ -350,6 +350,19 @@ describe('Firebase security rules', () => {
     await assertFails(onboard({userId: childId}));
   });
 
+  // The app has to unregister its token before signing out.
+  it('allows only the signed-in owner to remove a push token', async () => {
+    const tokenOf = (db) => doc(db, 'users', memberId, 'fcmTokens', 'device');
+    const own = tokenOf(memberFirestore());
+
+    await assertSucceeds(setDoc(own, {token: 'device'}));
+    await assertFails(deleteDoc(tokenOf(adultFirestore())));
+    await assertFails(
+      deleteDoc(tokenOf(testEnv.unauthenticatedContext().firestore())),
+    );
+    await assertSucceeds(deleteDoc(own));
+  });
+
   it('allows only valid self-owned wish reminder settings', async () => {
     const ownSettings = doc(
       memberFirestore(),

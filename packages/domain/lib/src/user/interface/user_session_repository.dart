@@ -22,20 +22,32 @@ abstract class UserSessionRepository {
   /// キャッシュ上に現在のグループIDを削除
   Future<void> removeCurrentGroupId();
 
+  /// この端末で最後に登録したトークンを取得
+  String? fetchRegisteredToken({required UserId userId});
+
   /// 前回のトークン更新タイムスタンプを取得
-  DateTime? fetchTokenTimestamp({required UserId userId});
+  ///
+  /// 最後に登録したトークンが[token]と異なる場合はnull。
+  DateTime? fetchTokenTimestamp({
+    required UserId userId,
+    required String token,
+  });
 
   /// タイムスタンプの更新を行う
   Future<void> updateTokenTimestamp({
     required UserId userId,
+    required String token,
     required DateTime dateTime,
   });
 
   /// タイムスタンプの削除を行う
-  Future<void> removeTokenTimestamp({
-    required UserId userId,
-    required DateTime dateTime,
-  });
+  Future<void> removeTokenTimestamp({required UserId userId});
+
+  /// ログアウト後、端末のトークンの無効化が済んでいないか否か
+  bool fetchTokenReleasePending();
+
+  /// トークンの無効化が済んでいないか否かを更新
+  Future<void> updateTokenReleasePending({required bool pending});
 
   // ほしいもの一覧画面の表示形式を取得
   ViewLayout? fetchItemsPageViewLayout();

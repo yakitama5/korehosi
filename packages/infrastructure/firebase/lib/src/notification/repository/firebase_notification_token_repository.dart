@@ -32,6 +32,11 @@ class FirebaseNotificationTokenRepository
   }
 
   @override
+  Future<void> remove({required UserId userId, required String token}) => ref
+      .read(notificationTokenDocumentRefProvider(userId: userId, token: token))
+      .delete();
+
+  @override
   Stream<WishReminderSettings> watchWishReminderSettings({
     required UserId userId,
   }) => _wishReminderDocument(userId).snapshots().map((snapshot) {

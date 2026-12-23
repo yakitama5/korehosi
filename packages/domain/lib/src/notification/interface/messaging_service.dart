@@ -20,6 +20,11 @@ abstract class MessagingService {
 
   Future<String?> getToken();
 
+  /// 端末のトークンを無効にする
+  ///
+  /// 以前のトークン宛の通知は届かなくなり、次の[getToken]で新しいトークンになる。
+  Future<void> deleteToken();
+
   Future<NotificationMessage?> getInitialMessage();
 
   Stream<NotificationMessage> onMessageOpenedApp();

@@ -19,6 +19,10 @@ class FirebaseMessagingMessagingService implements MessagingService {
       ref.read(fcmConfigProvider).messaging.getToken();
 
   @override
+  Future<void> deleteToken() =>
+      ref.read(fcmConfigProvider).messaging.deleteToken();
+
+  @override
   Future<NotificationPermission> requestPermission() async {
     final settings = await ref
         .read(fcmConfigProvider)
