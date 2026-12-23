@@ -167,7 +167,7 @@ class _CurrentGroupId extends CurrentGroupId {
   GroupId build() => GroupId('family');
 }
 
-/// `FirebaseItemRepository`と同じく、子どもには購入情報を渡さない
+/// 画面側の保護も確認するため、子どもにも購入情報を渡す
 class _Store extends Fake implements ItemRepository {
   _Store(this.purchase);
 
@@ -177,7 +177,7 @@ class _Store extends Fake implements ItemRepository {
     id: ItemId('item'),
     name: 'bicycle',
     wishRank: 1,
-    purchase: ageGroup == AgeGroup.adult ? purchase : null,
+    purchase: purchase,
     purchaseStatus: purchase.status(ageGroup),
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
