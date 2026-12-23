@@ -14,8 +14,6 @@ on:
         required: true
         default: false
         type: boolean
-  schedule:
-    - cron: '0 18 * * 1-5'
 
 permissions:
   contents: read

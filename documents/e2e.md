@@ -91,8 +91,9 @@ Remove these forwards after testing with `adb -s "$ANDROID_DEVICE_ID" reverse
 
 ## GitHub Actions
 
-The `Patrol E2E` workflow has manual and scheduled triggers. It does not run on
-pull requests. Scheduled runs and manual runs with `build_local_simulator=false`
+The `Patrol E2E` workflow has a manual trigger only; scheduled runs are
+currently disabled. It does not run on pull requests. Runs with
+`build_local_simulator=false` and the default `platform=all`
 run both iOS and Android critical paths. They upload Patrol and Firebase Emulator
 logs, including `firebase-debug.log` and `firestore-debug.log`; an iOS failure
 also captures the current simulator screen and Xcode test results.
@@ -114,8 +115,8 @@ The Linux job enables KVM permissions using the emulator action's documented
 configuration and checks acceleration before boot. It requires acceleration
 instead of silently falling back to software CPU emulation: the earlier AVD
 reported a system-process ANR before the application was installed. Manual
-runs can select `platform=android` or `platform=ios`; the default and scheduled
-runs cover both. `build_local_simulator=true` selects the iOS artifact build
+runs can select `platform=android` or `platform=ios`; the default
+covers both. `build_local_simulator=true` selects the iOS artifact build
 regardless of that platform choice.
 
 After the UI test succeeds, both jobs run a read-only server-state check:
