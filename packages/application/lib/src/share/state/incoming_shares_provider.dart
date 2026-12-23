@@ -144,6 +144,17 @@ class IncomingShares extends _$IncomingShares {
     return state;
   });
 
+  /// 作成フォームに設定するURL。期限切れや削除済みならnull。
+  Uri? findUrl(IncomingShareId id) {
+    final current = _prune(state);
+    for (final share in [current.pending, current.draft]) {
+      if (share?.id == id) {
+        return share!.url;
+      }
+    }
+    return null;
+  }
+
   /// URLを設定した作成フォームを表示したので、下書きにする
   Future<void> handOver(IncomingShareId id) {
     ref.read(shownIncomingShareProvider.notifier).show(id);

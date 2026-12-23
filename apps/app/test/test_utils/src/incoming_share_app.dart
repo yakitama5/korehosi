@@ -264,6 +264,7 @@ class _Router extends ConsumerWidget {
     builder: (_, child) => Nested(
       children: const [
         ResponsiveAutoScaleBox(),
+        LoaderOverlay(),
         AppReactiveFormConfig(),
         DynamicLinkListener(),
         IncomingShareListener(),

@@ -1,8 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/item_edit_page.dart';
+import 'package:flutter_app/app/routes/importer.dart';
 import 'package:flutter_app/app/routes/src/providers/pending_route_provider.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packages_application/share.dart';
+import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/group.dart';
 
 import '../../test_utils/src/incoming_share_app.dart';
@@ -191,4 +194,137 @@ void main() {
       }
     });
   }
+
+  group('form', () {
+    Finder field(String label) => find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          (widget.decoration?.labelText?.startsWith(label) ?? false),
+    );
+
+    String? textOf(WidgetTester tester, String label) =>
+        tester.widget<TextField>(field(label)).controller?.text;
+
+    Future<void> save(ShareApp app) async {
+      await app.tester.tap(find.byType(SaveButton));
+      await app.settle();
+    }
+
+    testWidgets('sets the URL and saves the edited values', (tester) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+      expect(textOf(tester, 'URL'), _url);
+
+      await tester.enterText(field('ほしいものの名前'), '積み木');
+      await tester.enterText(field('ほしい人'), 'たろう');
+      await tester.enterText(field('メモ'), '青いもの');
+      await tester.enterText(field('URL'), '$_url/edited');
+      await save(app);
+
+      final added = app.items.added.single;
+      expect(added[#name], '積み木');
+      expect(added[#wanterName], 'たろう');
+      expect(added[#memo], '青いもの');
+      expect(added[#urls], ['$_url/edited']);
+      expect(app.location, '/items');
+      expect(app.shares.draft, isNull);
+      expect(app.shares.pending, isNull);
+    });
+
+    testWidgets('keeps the draft when saving fails', (tester) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+      app.items.failAdd = true;
+
+      await tester.enterText(field('ほしいものの名前'), '積み木');
+      await save(app);
+
+      expect(app.location, '/items/edit');
+      expect(app.shares.draft?.url, Uri.parse(_url));
+    });
+
+    testWidgets('saves after the draft has expired while shown', (
+      tester,
+    ) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+      app.now = app.now.add(const Duration(hours: 25));
+      await app.resume();
+      expect(app.shares.draft, isNull);
+      expect(textOf(tester, 'URL'), _url);
+
+      await tester.enterText(field('ほしいものの名前'), '積み木');
+      await save(app);
+
+      expect(app.items.added.single[#urls], [_url]);
+      expect(app.location, '/items');
+    });
+
+    for (final (label, location, kept) in [
+      ('あとで続ける', '/items', true),
+      ('破棄', '/items', false),
+      ('編集に戻る', '/items/edit', true),
+    ]) {
+      testWidgets('asks before closing an unedited form: $label', (
+        tester,
+      ) async {
+        final app = await ShareApp.start(tester, shared: [_url]);
+        await app.router.back();
+        expect(find.text('共有したURLをどうしますか？'), findsOneWidget);
+
+        await app.tap(label);
+
+        expect(app.location, location);
+        expect(app.shares.draft != null, kept);
+        expect(find.text('前に共有したURLが残っています'), findsNothing);
+      });
+    }
+
+    testWidgets('opens the waiting share after closing', (tester) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+      await app.share('$_url/next');
+      expect(find.text(_editing), findsOneWidget);
+      expect(textOf(tester, 'URL'), _url);
+
+      await tester.enterText(field('ほしいものの名前'), '積み木');
+      await save(app);
+
+      expect(app.location, '/items/edit');
+      expect(textOf(tester, 'URL'), '$_url/next');
+      expect(textOf(tester, 'ほしいものの名前'), isEmpty);
+    });
+
+    testWidgets('keeps the draft when leaving by another route', (
+      tester,
+    ) async {
+      final app = await ShareApp.start(tester, shared: [_url]);
+
+      await app.router.go('/items');
+
+      expect(app.shares.draft?.url, Uri.parse(_url));
+      expect(app.container.read(shownIncomingShareProvider), isNull);
+      await app.resume();
+      expect(find.text('前に共有したURLが残っています'), findsOneWidget);
+    });
+
+    testWidgets('opens an empty form for a removed share', (tester) async {
+      final app = await ShareApp.start(tester);
+
+      app.container
+          .read(goRouterProvider)
+          .go('/items/edit', extra: 'missing');
+      await app.settle();
+
+      expect(find.text('共有の期限が切れました'), findsOneWidget);
+      expect(textOf(tester, 'URL'), isEmpty);
+      await app.router.back();
+      expect(app.location, '/items');
+    });
+
+    testWidgets('closes the normal form without asking', (tester) async {
+      final app = await ShareApp.start(tester);
+      await app.router.go('/items/edit');
+
+      await app.router.back();
+
+      expect(app.location, '/items');
+    });
+  });
 }
