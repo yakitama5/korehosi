@@ -492,6 +492,21 @@ describe('Firebase security rules', () => {
     }
   });
 
+  it('allows renaming after the item count has changed', async () => {
+    const group = doc(adultFirestore(), 'groups', groupId);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(
+        doc(context.firestore(), 'groups', groupId),
+        {itemCount: 3},
+      );
+    });
+
+    await assertSucceeds(updateDoc(
+      group,
+      {name: 'Renamed', updatedAt: serverTimestamp()},
+    ));
+  });
+
   it(
     'allows group name updates while protecting privileged fields',
     async () => {
