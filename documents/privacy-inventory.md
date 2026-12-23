@@ -56,7 +56,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | `groups/{g}/items/{id}` | name、wanterName、urls、urlThumbnails、memo、imagesPath、wishDate |
 | `groups/{g}/purchases/{id}` | buyerName、price、uid、memo、planDate、sentAt、surprise(大人のみ `firestore.rules:135-137`) |
 | `groups/{g}/messages/{id}` | 通知の title(ユーザー名入り)、body(商品名)、path、uid (`packages/application/lib/src/item/usecase/item_usecase.dart:171-179`) |
-| `groups/{g}/wanterNames`, `buyerNames` | 入力された人名の候補 |
+| `groups/{g}/wanterNames`, `buyerNames` | 入力された人名の候補 (`buyerNames` の読み取りは大人のみ) |
 | `shareLinks/{id}` | groupId、有効日数 |
 | `messageNotificationDeliveries` | groupId、messageId または purchaseId、状態、時刻(IDはtoken由来の値を含む) `functions/src/push-delivery.js`, `purchase-notifications.js` |
 | `wishReminderDeliveries` | userId、groupId、itemId `functions/src/wish-reminder.js:140-163` |
@@ -115,7 +115,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 - 画像の差し替え・ほしい物の削除・グループの削除で参照がなくなった画像は、Functionsが予約し、7日後以降の日次処理で削除する。別のほしい物が参照していれば残す。失敗時は翌日以降に再試行する(`functions/src/unused-images.js`)。本番への反映は未実施。
 - アップロード後にitemの保存に失敗した画像はトリガーでは拾えない。反映前から残る画像と合わせて、`npm run request:unused-images` の再実行が必要。
 - wanterNames/buyerNamesは追加のみで、個別の削除処理はない(`functions/src/name-suggestions.js`)。
-- `_ditems` / `_dpurchases` / `_dmessages` / `_cpurchases` は参照定義(`FB/common/extension/collection_reference.dart:18-28`)とRulesの読み取り定義がある。現行コードに書き込み元は見つからない。過去版が書いた可能性と本番の残存は未確認。
+- `_ditems` / `_dpurchases` / `_dmessages` / `_cpurchases` は参照定義(`FB/common/extension/collection_reference.dart:18-28`)とRulesの読み取り定義がある。現行コードに書き込み元は見つからない。過去版が書いた可能性と本番の残存は未確認。`_ditems` は以前の購入状況が残り得るため、読み取りは大人のみ (#187)。
 - `_dusers`、`_dgroups`、配信記録の保持期限(TTL)はコードにも `firestore.indexes.json` にも定義がない。コンソール側のTTLは未確認。
 
 ## 最小化の提案(後続Issue案)

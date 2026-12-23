@@ -11,6 +11,10 @@ users who are no longer members of the group: the purchase is deleted and the
 item becomes `notPurchased`. Purchased records are kept, and groups without a
 `joinUids` array are not touched. Deploy the Functions before running it.
 
+Finally it recalculates both status fields of every item from its purchase, so
+that they hold only the status children may see. `syncedStatuses` is the number
+of items that change. If any item fails, the command fails; run it again.
+
 Use Application Default Credentials for the target Firebase project. The
 command is a dry run unless `--apply` is explicitly supplied.
 
@@ -22,8 +26,8 @@ GOOGLE_CLOUD_PROJECT=your-project-id npm run migrate:data:apply
 
 Always review the project ID, mode, and operation counts from the dry run
 before applying. Only counts are printed. Re-running the apply command is safe:
-status corrections, deterministic suggestion writes and reservation releases are
-idempotent.
+status corrections, deterministic suggestion writes, reservation releases and
+status recalculations are idempotent.
 
 ## Group item counts
 

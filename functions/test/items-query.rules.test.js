@@ -36,8 +36,10 @@ const projectId = process.env.GCLOUD_PROJECT || 'demo-korehosi';
 const rootPath = path.resolve(__dirname, '..', '..');
 
 const viewers = [
-  ['adult', 'purchaseStatus'],
+  ['adult', 'childViewPurchaseStatus'],
   ['child', 'childViewPurchaseStatus'],
+  // Previous apps search the other field as adults.
+  ['adult', 'purchaseStatus'],
 ];
 const statuses = ['notPurchased', 'purchasePlan'];
 
@@ -90,9 +92,9 @@ describe('item list query', () => {
       const db = context.firestore();
       await setDoc(doc(db, 'groups', 'family'), {
         ownerUid: 'adult',
-        joinUids: viewers.map(([uid]) => uid),
+        joinUids: ['adult', 'child'],
       });
-      for (const [uid] of viewers) {
+      for (const uid of ['adult', 'child']) {
         await setDoc(
           doc(db, 'groups', 'family', 'participants', uid),
           {id: uid, ageGroup: uid},
@@ -114,7 +116,7 @@ describe('item list query', () => {
   });
 
   for (const [uid, statusField] of viewers) {
-    describe(`by the ${uid}`, () => {
+    describe(`by the ${uid} with ${statusField}`, () => {
       const search = (filters, ...orders) =>
         filtered(uid, statusField, filters, ...orders);
 
@@ -234,7 +236,7 @@ describe('item list query', () => {
           constraints.push(startAfter(last));
         }
         const snapshot = await getDocs(
-          filtered('adult', 'purchaseStatus', filters, ...constraints),
+          filtered('adult', 'childViewPurchaseStatus', filters, ...constraints),
         );
         found.push(...snapshot.docs.map((d) => d.id));
         if (snapshot.size < pageSize) {
@@ -255,7 +257,7 @@ describe('item list query', () => {
               orders.push(orderBy('wishRank', direction));
             }
             const all = await ids(
-              filtered('adult', 'purchaseStatus', filters, ...orders),
+              filtered('adult', 'childViewPurchaseStatus', filters, ...orders),
             );
 
             assert.ok(all.length > pageSize);
@@ -268,7 +270,7 @@ describe('item list query', () => {
     it('continues after the cursor document is deleted', async () => {
       const orders = [orderBy('name', 'asc')];
       const target = (...extra) =>
-        filtered('adult', 'purchaseStatus', [named('Page')], ...orders,
+        filtered('adult', 'childViewPurchaseStatus', [named('Page')], ...orders,
           ...extra);
       const all = await ids(target());
       const first = await getDocs(target(limit(pageSize)));
@@ -300,7 +302,7 @@ describe('item list query', () => {
 
   it('rejects a user outside the group', async () => {
     for (const filter of [named('Hanako'), unset()]) {
-      const target = filtered('stranger', 'purchaseStatus', [filter]);
+      const target = filtered('stranger', 'childViewPurchaseStatus', [filter]);
 
       await assertFails(getDocs(target));
       await assertFails(getCountFromServer(target));

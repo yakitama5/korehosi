@@ -241,6 +241,7 @@ exports.v2OnPurchaseStatusChanged = onDocumentWritten(
 /**
  * 【監視処理】
  * ほしいものが変更された場合にグループ内情報のサジェストへ反映させる.
+ * 旧アプリが書き戻した購入状況の訂正と、削除時の購入情報の削除も行う.
  */
 exports.onWriteItem = onDocumentWritten(
   'groups/{groupId}/items/{itemId}',
@@ -286,7 +287,7 @@ exports.scheduledDeleteUnusedImages = onSchedule(
 );
 
 /**
- * FirestoreのitemsコレクションのpurchaseStatusフィールドを一括更新するスケジュール関数
+ * Firestoreのitemsコレクションの購入状況(子どもに見せてよい値)を一括更新するスケジュール関数
  * 毎日0時0分に実行されます。
  * * ⚠️ Cron式のタイムゾーンに注意してください。
  * FirebaseのデフォルトではUTCですが、デプロイ時にタイムゾーンを設定できます。
