@@ -84,7 +84,6 @@ function buildWishReminderMessage({token, groupId, itemId, itemName, offset}) {
     android: {
       notification: {
         sound: 'default',
-        click_action: 'wishDateReminder',
       },
     },
     apns: {payload: {aps: {badge: 0, sound: 'default'}}},
