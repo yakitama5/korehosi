@@ -65,6 +65,8 @@ GOOGLE_CLOUD_PROJECT=your-project-id npm run request:unused-images:apply
 The bucket is `<project ID>.appspot.com`. Only counts are printed: `unused` is
 the number of files to reserve, and `unknown` the files under `group/` that are
 not item images and are left alone. `nonCanonical` is the number of references
-that are not saved as a plain object path, such as URLs. Apply only if it is 0,
-because the daily check cannot find them. Re-running is safe and does not
+that are not saved as a plain object path, such as URLs. The dry run needs no
+deployed function or index. Run it before deploying `v2OnItemImagesRemoved` and
+`scheduledDeleteUnusedImages`. Unless it is 0, deploy neither of them and do not
+apply, because the daily check cannot find those references. Re-running is safe and does not
 restart the waiting period.

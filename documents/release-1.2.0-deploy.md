@@ -28,6 +28,16 @@ firebase deploy --project prod --only firestore:indexes
 
 ### 2. Functions (`v2OnPurchaseStatusChanged` と `v2OnItemCountChanged` を除く)
 
+反映の前に、画像の参照の形式を確認する (#190)。件数の確認だけで、何も書き込まない。デプロイ前でも実行できる。
+
+```sh
+cd functions
+GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-images
+cd ..
+```
+
+`nonCanonical` (URL形式など、パス以外で保存された参照の数) が0でなければ、下の一覧から `v2OnItemImagesRemoved` と `scheduledDeleteUnusedImages` を外し、どちらも反映しない。定期処理の参照確認で見つけられず、使用中の画像が消える恐れがある。
+
 ```sh
 firebase deploy --project prod --only \
 functions:v2JoinGroup,\
@@ -79,7 +89,7 @@ applyの前に、対象のプロジェクトIDと件数を確認する。移行�
 
 `syncedStatuses` は、購入状況を子ども向けの値へ置き換える商品の数 (#187)。applyの後にもう一度 `npm run migrate:data` を実行し、0になることを確認する (実行中の旧アプリの書き込みの分は残ることがある)。
 
-続けて、どのほしい物からも使われていない既存の画像を予約する (#190)。
+続けて、どのほしい物からも使われていない既存の画像を予約する (#190)。手順2で `nonCanonical` が0でなかった場合は行わない。
 
 ```sh
 cd functions
@@ -87,7 +97,7 @@ GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-imag
 GOOGLE_CLOUD_PROJECT=<本番のプロジェクトID> npm run request:unused-images:apply
 ```
 
-`Project` と `Bucket`、`unused` (予約する件数) を確認してからapplyする。`nonCanonical` (URL形式など、パス以外で保存された参照の数) が0でなければapplyしない。定期処理の参照確認で見つけられず、使用中の画像が消える恐れがある。applyは `_imageDeletionJobs` への予約だけで、画像は消さない。実際に消えるのは、7日後以降の定期処理 (毎日3時)。
+`Project` と `Bucket`、`unused` (予約する件数) を確認してからapplyする。`nonCanonical` が0でなければapplyしない (手順2)。applyは `_imageDeletionJobs` への予約だけで、画像は消さない。実際に消えるのは、7日後以降の定期処理 (毎日3時)。
 
 ### 5. 新しいアプリ
 
