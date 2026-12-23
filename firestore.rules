@@ -178,7 +178,9 @@ service cloud.firestore {
       // the group. Joining and protected fields are updated by Admin SDK code.
       allow update: if isGroupMember(groupId)
         && (isAllowedGroupNameUpdate() || isAllowedSelfLeave());
-      allow delete: if isGroupOwner(groupId);
+      // The group must be archived in the same transaction.
+      allow delete: if isGroupOwner(groupId)
+        && existsAfter(/databases/$(database)/documents/_dgroups/$(groupId));
 
       match /participants/{participantId} {
         allow read: if isGroupMember(groupId);

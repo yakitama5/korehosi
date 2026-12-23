@@ -516,6 +516,7 @@ describe('Firebase security rules', () => {
 
   it('allows the owner to delete a group as previous apps do', async () => {
     const db = memberFirestore();
+    await assertFails(deleteDoc(doc(db, 'groups', groupId)));
     await assertSucceeds(runTransaction(db, async (transaction) => {
       const groupRef = doc(db, 'groups', groupId);
       const group = await transaction.get(groupRef);

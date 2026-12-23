@@ -90,6 +90,17 @@ describe('delete group', () => {
     ]);
   });
 
+  it('skips member values that cannot be a document ID', async () => {
+    const {handler, writes} = setup({
+      group: {ownerUid: 'owner', joinUids: ['owner', 'a/b', '', 1]},
+    });
+    assert.deepEqual(await handler(request()), {});
+    assert.deepEqual(
+      writes.filter(([type]) => type === 'update').map(([, path]) => path),
+      ['users/owner'],
+    );
+  });
+
   it('succeeds without writes when the group is already deleted', async () => {
     const {handler, writes} = setup();
     await handler(request());

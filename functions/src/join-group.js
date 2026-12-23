@@ -9,6 +9,13 @@ const ERROR_CODE = Object.freeze({
 const responseError = (errorCode) => ({errorCode});
 
 /**
+ * @param {*} value possible document ID
+ * @return {boolean} whether the value can refer to a document
+ */
+const isDocumentId = (value) =>
+  typeof value === 'string' && value.length > 0 && !value.includes('/');
+
+/**
  * @param {*} value possible Date or Firestore Timestamp
  * @return {Date|null} converted date
  */
@@ -74,7 +81,7 @@ function createJoinGroupHandler({
       const createdAt = toDate(link.createdAt);
       const validDays = Number(link.validDays);
       if (!createdAt || !Number.isFinite(validDays) || validDays < 0 ||
-        typeof link.groupId !== 'string' || link.groupId.length === 0) {
+        !isDocumentId(link.groupId)) {
         return responseError(ERROR_CODE.INVALID_PARAM);
       }
       const expiresAt = new Date(createdAt.getTime());
@@ -105,8 +112,9 @@ function createJoinGroupHandler({
         userSnap.data().joinGroupIds : [];
       if (joinGroupIds.length >= maxGroupCount) {
         // IDs of deleted groups can remain in old data; they do not count.
-        const joinedGroups = await Promise.all(joinGroupIds.map((id) =>
-          transaction.get(db.collection('groups').doc(id))));
+        const joinedGroups = await Promise.all(
+          joinGroupIds.filter(isDocumentId).map((id) =>
+            transaction.get(db.collection('groups').doc(id))));
         const existingCount = joinedGroups.filter(({exists}) => exists).length;
         if (existingCount >= maxGroupCount) {
           return responseError(ERROR_CODE.OVER_COUNT);

@@ -6,11 +6,12 @@ const ERROR_CODE = Object.freeze({
 
 /**
  * @param {*} value possible array
- * @return {string[]} non-empty strings in the value
+ * @return {string[]} strings in the value that can be used as a document ID
  */
-function stringValues(value) {
+function documentIds(value) {
   return Array.isArray(value) ?
-    value.filter((item) => typeof item === 'string' && item.length > 0) : [];
+    value.filter((item) =>
+      typeof item === 'string' && item.length > 0 && !item.includes('/')) : [];
 }
 
 /**
@@ -46,7 +47,7 @@ function createDeleteGroupHandler({db, fieldValue}) {
       }
 
       const memberUids = new Set(
-        stringValues([...stringValues(data.joinUids), data.ownerUid]),
+        documentIds([...documentIds(data.joinUids), data.ownerUid]),
       );
       const users = await Promise.all([...memberUids].map((memberUid) =>
         transaction.get(db.collection('users').doc(memberUid))));

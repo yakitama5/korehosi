@@ -129,6 +129,17 @@ describe('join group', () => {
     assert.deepEqual(full.updates, []);
   });
 
+  it('does not look up IDs that cannot refer to a group', async () => {
+    const {handler, transactionReads} = setup({
+      'users/user': {joinGroupIds: ['1', '2', '3', 'a/b', '']},
+    });
+    assert.deepEqual(await handler(request()), {});
+    assert.deepEqual(
+      transactionReads.filter((path) => path.startsWith('groups/')).sort(),
+      ['groups/1', 'groups/2', 'groups/3', 'groups/group'],
+    );
+  });
+
   it('returns success only after both transaction writes are queued', async () => {
     const {handler, transactionReads, updates} = setup();
     assert.deepEqual(await handler(request()), {});
