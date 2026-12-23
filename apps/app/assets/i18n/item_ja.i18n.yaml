@@ -64,3 +64,4 @@ purchasePage:
     hint: 予定日が決まっている場合に入力して下さい
   sentDate:
     hint: わたした日を入力すると「購入済」になります
+  reservedByOther: 予約した人だけが編集・解除できます

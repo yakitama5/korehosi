@@ -7,3 +7,4 @@ purchasePage:
     hint: Enter a date if you have already decided when to buy
   sentDate:
     hint: Entering the date you gave it marks the item as purchased
+  reservedByOther: Only the person who reserved it can edit or release it

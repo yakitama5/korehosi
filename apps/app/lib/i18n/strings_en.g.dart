@@ -193,6 +193,9 @@ class _Translations$item$purchasePage$en
   @override
   late final _Translations$item$purchasePage$sentDate$en sentDate =
       _Translations$item$purchasePage$sentDate$en._(_root);
+  @override
+  String get reservedByOther =>
+      'Only the person who reserved it can edit or release it';
 }
 
 // Path: settings.settingsPage
@@ -532,6 +535,8 @@ extension on TranslationsEn {
         'Enter a date if you have already decided when to buy',
       'item.purchasePage.sentDate.hint' =>
         'Entering the date you gave it marks the item as purchased',
+      'item.purchasePage.reservedByOther' =>
+        'Only the person who reserved it can edit or release it',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

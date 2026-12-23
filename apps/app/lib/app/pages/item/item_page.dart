@@ -348,6 +348,10 @@ class _PurchaseInfo extends HookWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _PurchaseInfoTitle(),
+        if (purchase != null && purchase!.uid != user.id.value) ...[
+          const Gap(8),
+          Text(i18n.item.purchasePage.reservedByOther),
+        ],
         const Gap(16),
         TextWithLabel(
           purchase?.price?.formatCurrency(
@@ -412,8 +416,9 @@ class _PurchaseFab extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isChild = user.ageGroup == AgeGroup.child;
 
-    // 子供の場合はボタンを非表示
-    if (isChild) {
+    // 子供と、他の人が予約している場合はボタンを非表示
+    final purchase = item.purchase;
+    if (isChild || (purchase != null && purchase.uid != user.id.value)) {
       return const SizedBox.shrink();
     }
 

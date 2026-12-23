@@ -426,6 +426,9 @@ class Translations$item$purchasePage$ja {
       Translations$item$purchasePage$purchasePlanDate$ja.internal(_root);
   late final Translations$item$purchasePage$sentDate$ja sentDate =
       Translations$item$purchasePage$sentDate$ja.internal(_root);
+
+  /// ja: '予約した人だけが編集・解除できます'
+  String get reservedByOther => '予約した人だけが編集・解除できます';
 }
 
 // Path: settings.settingsPage
@@ -1149,6 +1152,7 @@ extension on Translations {
       'item.purchasePage.surprise.caption' => '状況を子供に知られたくない',
       'item.purchasePage.purchasePlanDate.hint' => '予定日が決まっている場合に入力して下さい',
       'item.purchasePage.sentDate.hint' => 'わたした日を入力すると「購入済」になります',
+      'item.purchasePage.reservedByOther' => '予約した人だけが編集・解除できます',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',

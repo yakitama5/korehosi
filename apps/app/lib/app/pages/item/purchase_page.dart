@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/common.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/item.dart';
@@ -19,14 +20,38 @@ class PurchasePage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncItem = ref.watch(ItemDetailProviders.itemProvider);
+    final user = ref.watch(authUserProvider).value;
 
     return asyncItem.when(
-      data: (item) => _PurchaseForm(item: item),
+      data: (item) {
+        // 一瞬なのでログインユーザーの取得中は何も表示しない
+        if (user == null) {
+          return const SizedBox.shrink();
+        }
+
+        final purchase = item?.purchase;
+        return purchase != null && purchase.uid != user.id.value
+            ? const _ReservedByOther()
+            : _PurchaseForm(item: item);
+      },
       error: ErrorView.new,
       // 一瞬なのでローディング中は何も表示しない
       loading: () => const SizedBox.shrink(),
     );
   }
+}
+
+/// 他の人が予約している場合の案内
+class _ReservedByOther extends StatelessWidget {
+  const _ReservedByOther();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(i18n.item.purchasePage.purchase)),
+    body: PagePadding(
+      child: Text(i18n.item.purchasePage.reservedByOther),
+    ),
+  );
 }
 
 class _PurchaseForm extends HookConsumerWidget {
@@ -46,7 +71,14 @@ class _PurchaseForm extends HookConsumerWidget {
             child: Scaffold(
               appBar: AppBar(
                 title: Text(i18n.item.purchasePage.purchase),
-                actions: const [_Submit(), Gap(8), _DeleteButton()],
+                actions: [
+                  const _Submit(),
+                  // 解除は購入情報がある場合のみ
+                  if (value.purchase != null) ...const [
+                    Gap(8),
+                    _DeleteButton(),
+                  ],
+                ],
               ),
               body: SingleChildScrollView(
                 child: PagePadding(
