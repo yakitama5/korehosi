@@ -171,6 +171,8 @@ service cloud.firestore {
         && request.resource.data.joinUids == [request.auth.uid]
         // Premium is granted by trusted code only.
         && request.resource.data.premium == false
+        // The number of items is counted by trusted code only.
+        && request.resource.data.get('itemCount', null) in [null, 0]
         // A deleted ID must not be reused while its subcollections remain.
         && !exists(/databases/$(database)/documents/_dgroups/$(groupId));
       allow read: if isGroupMember(groupId);
