@@ -27,13 +27,13 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | Cloud Firestore | 次章 / 機能提供 | 関連 | 次章 | HTTPS / あり([Firestore資料](https://firebase.google.com/docs/firestore/enterprise/server-side-encryption)) | Google |
 | Cloud Storage | 商品画像 / 表示・共有 | group/item IDで関連 | 削除処理なし(後述) | HTTPS(資料) / 未確認 | Google。`FB/common/service/firebase_storage_service.dart:20-37` |
 | Analytics | 画面のルートテンプレート(IDなし)、`documents/analytics-events.md` のイベント、login、sign_up、SDK自動収集 / 利用分析 | 端末識別子あり(詳細未確認)。`setUserId` 呼び出しなし | 保持期間はGA4管理画面次第(未確認) | 未確認 | Google。`packages/infrastructure/firebase/lib/src/user/service/firebase_analytics_service.dart` |
-| Crashlytics | 例外、スタック、端末情報 / 障害調査 | インストールUUID(資料) | 90日(資料) | HTTPS / あり(資料) | Google。`FB/common/initializer/initializer.dart:87-92` |
+| Crashlytics | 例外、スタック、端末情報(例外の文字列にドキュメントのID等が入りうる) / 障害調査 | インストールUUID(資料) | 90日(資料) | HTTPS / あり(資料) | Google。`FB/common/initializer/initializer.dart:87-92` |
 | Messaging (FCM) / fcm_config | 登録token、通知本文(ユーザー名・商品名) / 通知 | 関連 | Installation IDは削除APIまで(資料) | HTTPS(資料) / 未確認 | Google、APNs。`FB/common/initializer/initializer.dart:69` |
 | Remote Config | 設定取得 / メンテナンス・版確認 | Installation ID(詳細未確認) | 未確認 | HTTPS(資料) / 未確認 | Google。取得失敗はCrashlyticsへ `FB/common/state/remote_config_provider.dart:17-29` |
 | App Check | 端末証明(Play Integrity / DeviceCheck / Web reCAPTCHA v3) / 不正防止 | 端末 | 証明素材はApp Check側で保持しない。証明プロバイダの規約に従う(資料) | HTTPS(資料) / 未確認 | Google、Apple。`FB/common/initializer/initializer.dart:50-67` |
 | Cloud Functions | 呼び出し、uid / 参加・退会・通知 | 関連 | IPは一時的(資料)。ログ保持は未確認 | HTTPS(資料) / 未確認 | Google。`functions/index.js` |
 | Google Sign-In / Sign in with Apple | 認証情報 / ログイン | 関連 | 事業者の規約(未確認) | 未確認 | Google、Apple。`FB/common/initializer/initializer.dart:94-95` |
-| Branch (flutter_branch_sdk) | 招待リンクURL(shareLinkId入り)、端末情報 / ディープリンク | 端末 | 未確認 | 未確認 | Branch。初期化は `enableLogging: true`、属性レベル `FULL` (`packages/infrastructure/branch/lib/src/common/initializer/initializer.dart:7-13`) |
+| Branch (flutter_branch_sdk) | 招待リンクURL(shareLinkId入り)、端末情報 / ディープリンク | 端末 | 未確認 | 未確認 | Branch。初期化はreleaseでSDKログ無効、属性レベル `FULL` (`packages/infrastructure/branch/lib/src/common/initializer/initializer.dart:7-13`) |
 | RevenueCat (purchases_flutter) | 購入情報、Firebase uid / 課金 | 関連 (`Purchases.logIn(uid)`) | 未確認 | 未確認 | RevenueCat、各ストア。`packages/infrastructure/revenue_cat/lib/src/common/service/revenue_cat_app_in_purchase_service.dart:69-73`。dev・Webは初期化しない |
 | metadata_fetch | 商品URLへ端末から直接アクセス / サムネイル取得 | IP等が相手サイトに渡る | 相手サイト次第 | URL次第(httpも許可) | 任意の第三者。`APP/pages/item/services/url_thumbnail_fetcher.dart`、`APP/pages/item/components/item_edit_url_date_section.dart:74,95` |
 | cached_network_image | 画像URLの取得と端末キャッシュ | 同上 | 端末内(期限はSDK既定、未確認) | 未確認 | Storage、外部サイトのサムネイル |
@@ -119,7 +119,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 
 1. (対応済み、#164)Analyticsのscreen_viewをルートテンプレートに変える。
 2. (対応済み、#164)token・招待URL・URI・通知タイトルのログを削除する。
-3. Branchの `enableLogging` をrelease無効にし、属性レベル `FULL` の必要性を見直す。
+3. (ログは対応済み)Branchの属性レベル `FULL` の必要性を見直す。
 4. 退会時に `fcmTokens`、`notificationSettings` を削除する。`_dusers` / `_dgroups` は目的と保持期限を決める。
 5. Storage画像の削除(item削除・差し替え・グループ削除)。
 6. 配信記録にTTLを設定する。
