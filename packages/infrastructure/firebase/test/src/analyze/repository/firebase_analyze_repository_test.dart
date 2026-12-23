@@ -189,6 +189,75 @@ void main() {
       });
     }
 
+    test('ignores the width of spaces in the buyer name', () async {
+      final purchases = database.collections['groups/group/purchases']!;
+      purchases['h3']!['buyerName'] = '佐藤　次郎';
+      purchases['n1']!['buyerName'] = '佐藤 次郎';
+
+      for (final buyerName in ['佐藤 次郎', '佐藤　次郎']) {
+        for (final (wanterName, purchased, monthly) in [
+          (null, 2, [0, 6400, 400]),
+          ('Hanako', 1, [0, 0, 400]),
+        ]) {
+          final query = ItemAnalyzeQuery(
+            wanterName: wanterName,
+            buyerName: buyerName,
+          );
+          final rate = await repository.explorePurchaseRate(
+            groupId: groupId,
+            ageGroup: AgeGroup.adult,
+            query: query,
+          );
+          final totals = await repository.exploreMonthlyTotals(
+            groupId: groupId,
+            ageGroup: AgeGroup.adult,
+            range: range,
+            query: query,
+          );
+
+          expect(rate.purchasedItemCount, purchased, reason: '$query');
+          expect(totals.monthlyTotals.map((e) => e.totalPrice), monthly);
+          expect(totals.allTimeTotalPrice, monthly.reduce((a, b) => a + b));
+        }
+      }
+    });
+
+    test('totals more than 30 items of a wanter from the server', () async {
+      for (var i = 0; i < 31; i++) {
+        final id = 'j$i';
+        database.collections['groups/group/items']![id] = {
+          ...database.collections['groups/group/items']!['h1']!,
+          'id': id,
+          'wanterName': 'Ken',
+        };
+        database.collections['groups/group/purchases']![id] = {
+          ...database.collections['groups/group/purchases']!['h1']!,
+          'id': id,
+        };
+      }
+      const query = ItemAnalyzeQuery(wanterName: 'Ken');
+
+      final rate = await repository.explorePurchaseRate(
+        groupId: groupId,
+        ageGroup: AgeGroup.adult,
+        query: query,
+      );
+      final totals = await repository.exploreMonthlyTotals(
+        groupId: groupId,
+        ageGroup: AgeGroup.adult,
+        range: range,
+        query: query,
+      );
+
+      expect((rate.purchasedItemCount, rate.itemCount), (31, 31));
+      expect(totals.allTimeTotalPrice, 3100);
+      expect(
+        database.queryReads,
+        contains(('groups/group/purchases', Source.server)),
+      );
+      expect(database.queryReads.map((e) => e.$2), everyElement(Source.server));
+    });
+
     test('follows a change of the wanter on the item', () async {
       database.collections['groups/group/items']!['h1']!['wanterName'] = 'Taro';
 

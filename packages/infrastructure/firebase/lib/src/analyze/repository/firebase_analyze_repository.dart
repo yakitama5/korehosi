@@ -160,12 +160,13 @@ class FirebaseAnalyzeRepository
         );
 
     final buyerName = query.buyerName ?? '';
+    final buyerNames = nameVariants(buyerName);
     return (
       itemCount: items.docs.length,
       purchases: [
         for (final purchase in purchases.values)
           if (purchase.sentAt != null &&
-              (buyerName.isEmpty || purchase.buyerName == buyerName))
+              (buyerName.isEmpty || buyerNames.contains(purchase.buyerName)))
             purchase,
       ],
     );
@@ -183,10 +184,10 @@ class FirebaseAnalyzeRepository
     Query<FirestorePurchaseModel> firestoreQuery = collection;
 
     // かった人の絞り込み条件
-    if (query.buyerName?.isNotEmpty == true) {
+    if (query.buyerName case final buyerName? when buyerName.isNotEmpty) {
       firestoreQuery = firestoreQuery.where(
         'buyerName',
-        isEqualTo: query.buyerName,
+        whereIn: nameVariants(buyerName),
       );
     }
 

@@ -12,6 +12,9 @@ class FakeFirestore extends Fake implements FirebaseFirestore {
   /// コレクションのパスごとの、IDと内容
   final collections = <String, Map<String, Map<String, dynamic>>>{};
 
+  /// クエリで読んだコレクションのパスと、読み込み元
+  final queryReads = <(String, Source?)>[];
+
   /// `FieldValue.serverTimestamp` として保存する日時
   DateTime serverTime = DateTime(2026);
 
@@ -170,9 +173,12 @@ class _Query<T> extends Fake implements Query<T> {
       _Query(database, path, read, filters, orders, limit);
 
   @override
-  Future<QuerySnapshot<T>> get([GetOptions? options]) async => _QuerySnapshot([
-    for (final entry in _matched) _Snapshot(entry.key, entry, read),
-  ]);
+  Future<QuerySnapshot<T>> get([GetOptions? options]) async {
+    database.queryReads.add((path, options?.source));
+    return _QuerySnapshot([
+      for (final entry in _matched) _Snapshot(entry.key, entry, read),
+    ]);
+  }
 
   @override
   AggregateQuery count() => _Aggregate(_matched);
@@ -204,12 +210,17 @@ bool _matches(_Entry entry, Map<String, Object?> filter) {
   return switch (op) {
     '==' => actual == expected,
     '!=' => actual != null && actual != expected,
-    'in' => (expected! as Iterable<Object?>).contains(actual),
+    'in' => _whereIn(expected! as Iterable<Object?>, actual),
     '>=' => actual != null && _compare(actual, expected) >= 0,
     '<=' => actual != null && _compare(actual, expected) <= 0,
     _ => throw UnsupportedError('$op'),
   };
 }
+
+/// Firestoreと同じく、`in` の値は30件まで
+bool _whereIn(Iterable<Object?> values, Object? actual) => values.length > 30
+    ? throw UnsupportedError('in: ${values.length}')
+    : values.contains(actual);
 
 int _compare(Object? left, Object? right) =>
     (left! as Comparable<Object?>).compareTo(right);

@@ -380,20 +380,24 @@ Filter itemsSearchFilter({
 
 /// ほしい人の名前が一致する条件
 ///
-/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
-/// どちらで保存されていても一致させる。
 /// 状況(最大3)との組み合わせは最大9通りで、`in` の上限(30)に収まる。
 Filter wanterNameFilter(String wanterName) {
-  final variants = {
-    wanterName,
-    wanterName.replaceAll('　', ' '),
-    wanterName.replaceAll(' ', '　'),
-  }.toList();
+  final variants = nameVariants(wanterName);
 
   return variants.length == 1
       ? Filter('wanterName', isEqualTo: wanterName)
       : Filter('wanterName', whereIn: variants);
 }
+
+/// 一致とみなす名前の候補
+///
+/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
+/// どちらで保存されていても一致させる。
+List<String> nameVariants(String name) => {
+  name,
+  name.replaceAll('　', ' '),
+  name.replaceAll(' ', '　'),
+}.toList();
 
 /// クエリで並べる場合の順序
 ///
