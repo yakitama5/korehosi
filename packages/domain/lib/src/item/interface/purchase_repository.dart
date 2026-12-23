@@ -20,6 +20,13 @@ abstract class PurchaseRepository {
     required ItemId itemId,
   });
 
+  /// 複数の欲しい物の購入情報をまとめて取得する
+  /// 購入情報がない欲しい物は含まない
+  Future<Map<ItemId, Purchase>> fetchByItemIds({
+    required GroupId groupId,
+    required List<ItemId> itemIds,
+  });
+
   /// 購入情報を追加
   Future<void> add({
     required GroupId groupId,

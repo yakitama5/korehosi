@@ -15,9 +15,10 @@ ItemRepository itemRepository(Ref ref) =>
 
 /// ほしい物を管理するリポジトリ
 abstract class ItemRepository {
-  // グループ内のほしいものを検索
+  /// グループ内のほしいものを検索
+  /// [cursor] がない場合は先頭から取得する
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,
