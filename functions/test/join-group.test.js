@@ -46,7 +46,7 @@ function setup(overrides = {}) {
     fieldValue: {arrayUnion: (value) => ({arrayUnion: value})},
     now: () => new Date('2026-01-02T00:00:00Z').getTime(),
   });
-  return {handler, transactionReads, updates};
+  return {handler, records, transactionReads, updates};
 }
 
 const request = (data = {shareLinkId: 'invite'}) => ({
@@ -173,5 +173,85 @@ describe('join group', () => {
       ['groups/group', {joinUids: {arrayUnion: 'user'}}],
       ['users/user', {joinGroupIds: {arrayUnion: 'group'}}],
     ]);
+  });
+
+  const createdAt = (offsetMs) => new Date(
+    new Date('2026-01-01T00:00:00Z').getTime() + offsetMs,
+  );
+  const linkWith = (values) => ({'shareLinks/invite': {
+    groupId: 'group',
+    createdAt: createdAt(0),
+    validDays: 1,
+    ...values,
+  }});
+  const groupIds = (count) => Array.from(
+    {length: count},
+    (_, index) => `joined-${index}`,
+  );
+  const existingGroups = (count) => Object.fromEntries(
+    groupIds(count).map((id) => [`groups/${id}`, {joinUids: ['user']}]),
+  );
+
+  // The handler's clock is exactly one day after createdAt(0).
+  for (const [name, offsetMs, expected] of [
+    ['1ms after expiry', -1, {errorCode: 'invalid-date'}],
+    ['exactly at expiry', 0, {errorCode: 'invalid-date'}],
+    ['1ms before expiry', 1, {}],
+  ]) {
+    it(`handles a link ${name}`, async () => {
+      const {handler} = setup(linkWith({createdAt: createdAt(offsetMs)}));
+      assert.deepEqual(await handler(request()), expected);
+    });
+  }
+
+  it('treats a zero-day link as expired', async () => {
+    const {handler} = setup(
+      linkWith({createdAt: createdAt(24 * 60 * 60 * 1000), validDays: 0}),
+    );
+    assert.deepEqual(await handler(request()), {errorCode: 'invalid-date'});
+  });
+
+  it('allows joining until the plan limit is reached', async () => {
+    const below = setup({
+      ...existingGroups(4),
+      'users/user': {joinGroupIds: groupIds(4)},
+    });
+    assert.deepEqual(await below.handler(request()), {});
+    const reached = setup({
+      ...existingGroups(5),
+      'users/user': {joinGroupIds: groupIds(5)},
+    });
+    assert.deepEqual(await reached.handler(request()), {
+      errorCode: 'over-count',
+    });
+    assert.deepEqual(reached.updates, []);
+  });
+
+  it('reports membership before the plan limit', async () => {
+    const {handler} = setup({
+      ...existingGroups(4),
+      'groups/group': {joinUids: ['user']},
+      'users/user': {joinGroupIds: [...groupIds(4), 'group']},
+    });
+    assert.deepEqual(await handler(request()), {errorCode: 'joined-group'});
+  });
+
+  it('writes only once when the same invite is used twice', async () => {
+    const {handler, records, updates} = setup();
+    const apply = () => {
+      for (const [path, data] of updates) {
+        const current = records.get(path).data();
+        const [[key, {arrayUnion}]] = Object.entries(data);
+        records.set(path, snap({
+          ...current,
+          [key]: [...new Set([...current[key], arrayUnion])],
+        }));
+      }
+    };
+
+    assert.deepEqual(await handler(request()), {});
+    apply();
+    assert.deepEqual(await handler(request()), {errorCode: 'joined-group'});
+    assert.equal(updates.length, 2);
   });
 });

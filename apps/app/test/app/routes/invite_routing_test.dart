@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/group/share_link_page.dart';
 import 'package:flutter_app/app/routes/importer.dart';
 import 'package:flutter_app/app/routes/src/dynamic_link_listener.dart';
+import 'package:flutter_app/app/routes/src/providers/pending_route_provider.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,49 +26,94 @@ const _invite = '/share_link/invite-a';
 void main() {
   setUp(() => LocaleSettings.setLocaleRaw('ja'));
 
+  // 招待を開くときの状態と、サーバーの応答ごとの最終画面
+  const users = ['signed out', 'unregistered', 'registered'];
+  const outcomes = <(String, JoinGroupErrorCode?, String, String)>[
+    ('valid', null, '/settings/groups', '参加中のグループ'),
+    (
+      'expired',
+      JoinGroupErrorCode.invalidDate,
+      _invite,
+      '招待リンクの有効期限が切れています',
+    ),
+    ('joined', JoinGroupErrorCode.joinedGroup, _invite, 'すでに参加しています'),
+    ('limit over', JoinGroupErrorCode.overCount, _invite, '参加できるグループの上限です'),
+    (
+      'unknown id',
+      JoinGroupErrorCode.invalidRequest,
+      _invite,
+      '招待リンクが正しくありません',
+    ),
+  ];
+
   for (final cold in [true, false]) {
-    final timing = cold ? 'cold start' : 'warm';
+    for (final user in users) {
+      for (final (name, code, location, text) in outcomes) {
+        final timing = cold ? 'cold' : 'warm';
+        testWidgets('$timing start, $user, $name invite', (tester) async {
+          final app = await _App.start(
+            tester,
+            cold: cold,
+            signedIn: user != 'signed out',
+            registered: user == 'registered',
+          );
+          app.repository.results['invite-a'] = Future.value(code);
+          await app.open(_invite);
 
-    testWidgets('$timing: signed-out user joins after registering', (
-      tester,
-    ) async {
-      final app = await _App.start(tester, cold: cold);
-      await app.open(_invite);
-      expect(app.location, '/start');
-      expect(app.repository.joined, isEmpty);
+          if (user == 'signed out') {
+            expect(app.location, '/start');
+            expect(app.repository.joined, isEmpty);
+            await app.signIn();
+          }
+          if (user != 'registered') {
+            expect(app.location, '/onboard_form');
+            expect(app.repository.joined, isEmpty);
+            await app.register();
+          }
 
-      await app.signIn();
-      expect(app.location, '/onboard_form');
-      await app.register();
+          expect(app.location, location);
+          expect(find.text(text), findsOneWidget);
+          expect(app.repository.joined, ['invite-a']);
+          expect(app.pending, isNull);
+        });
+      }
+    }
+  }
 
-      expect(app.repository.joined, ['invite-a']);
-    });
-
-    testWidgets('$timing: unregistered user joins after registering', (
-      tester,
-    ) async {
-      final app = await _App.start(tester, cold: cold, signedIn: true);
-      await app.open(_invite);
-      expect(app.location, '/onboard_form');
-      expect(app.repository.joined, isEmpty);
-
-      await app.register();
-
-      expect(app.repository.joined, ['invite-a']);
-    });
-
-    testWidgets('$timing: registered user joins immediately', (tester) async {
+  for (final cold in [true, false]) {
+    final timing = cold ? 'cold' : 'warm';
+    testWidgets('$timing start ignores a malformed invite ID', (tester) async {
       final app = await _App.start(
         tester,
         cold: cold,
         signedIn: true,
         registered: true,
       );
-      await app.open(_invite);
+      await app.open('/share_link/not.valid');
+      if (cold) {
+        await app.restore();
+      }
 
-      expect(app.repository.joined, ['invite-a']);
+      expect(app.location, '/items');
+      expect(app.repository.joined, isEmpty);
+      expect(app.pending, isNull);
     });
   }
+
+  testWidgets('opens the joined group from the result', (tester) async {
+    final app = await _App.start(tester, signedIn: true, registered: true);
+    app.repository
+      ..results['invite-a'] = Future.value(JoinGroupErrorCode.joinedGroup)
+      ..linkGroupId = GroupId('group');
+    app.emitUser(registered: true, joinGroupIds: [GroupId('group')]);
+    await app.settle();
+    await app.open(_invite);
+
+    await tester.tap(find.text('このグループを開く'));
+    await app.settle();
+
+    expect(app.location, '/settings/groups/group/group');
+  });
 
   testWidgets('keeps the invite when auth and user notify together', (
     tester,
@@ -185,9 +231,13 @@ void main() {
       JoinGroupErrorCode.joinedGroup,
     );
     await app.open(_invite);
+    app.repository.results['invite-a'] = Future.value(
+      JoinGroupErrorCode.invalidDate,
+    );
     await app.open(_invite);
 
     expect(app.repository.joined, ['invite-a', 'invite-a']);
+    expect(find.text('招待リンクの有効期限が切れています'), findsOneWidget);
   });
 
   testWidgets('processes a later invite while the first is pending', (
@@ -229,6 +279,8 @@ class _App {
 
   AuthStatus? _auth;
   User? _user;
+
+  String? get pending => container.read(pendingRouteProvider);
 
   String get location => container
       .read(goRouterProvider)
@@ -334,8 +386,14 @@ class _App {
     auth.add(_auth);
   }
 
-  void emitUser({required bool registered, String? name}) {
-    _user = registered ? _registeredUser.copyWith(name: name) : null;
+  void emitUser({
+    required bool registered,
+    String? name,
+    List<GroupId> joinGroupIds = const [],
+  }) {
+    _user = registered
+        ? _registeredUser.copyWith(name: name, joinGroupIds: joinGroupIds)
+        : null;
     user.add(_user);
   }
 
@@ -358,7 +416,9 @@ class _App {
     final ok = find.text('OK');
     if (ok.evaluate().isNotEmpty) {
       await tester.tap(ok.first);
-      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
   }
 }
@@ -462,6 +522,7 @@ class _FakeThemeRepository implements ThemeRepository {
 class _FakeGroupRepository implements GroupRepository {
   final joined = <String>[];
   final results = <String, Future<JoinGroupErrorCode?>>{};
+  GroupId? linkGroupId;
 
   @override
   Future<JoinGroupErrorCode?> joinGroup({required ShareLinkId shareLinkId}) {
@@ -477,8 +538,20 @@ class _FakeGroupRepository implements GroupRepository {
   Stream<Group?> fetch({required GroupId groupId}) => Stream.value(null);
 
   @override
-  Stream<ShareLink?> fetchShareLink({required ShareLinkId shareLinkId}) =>
-      Stream.value(null);
+  Stream<ShareLink?> fetchShareLink({required ShareLinkId shareLinkId}) {
+    final groupId = linkGroupId;
+    return Stream.value(
+      groupId == null
+          ? null
+          : ShareLink(
+              id: shareLinkId,
+              groupId: groupId,
+              validDays: 3,
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ),
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
