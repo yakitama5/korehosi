@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/group/components/pending_invite_banner.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/gen/assets.gen.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
@@ -19,6 +20,7 @@ class WelcomePage extends HookWidget {
           child: SingleChildScrollView(
             child: Column(
               children: [
+                PendingInviteBanner(),
                 _WelcomeImage(),
                 Gap(16),
                 _StartButton(),

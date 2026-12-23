@@ -3,20 +3,54 @@ import 'package:packages_core/util.dart';
 import 'package:packages_domain/common.dart';
 import 'package:riverpod/riverpod.dart';
 
+/// Branchのセッション情報から、開かれたリンクのURLを取り出す。
+/// リンク経由でない場合やURLがない場合はnull。
+Uri? parseBranchSessionLink(Map<dynamic, dynamic> data) {
+  final url = data['\$canonical_url'];
+  if (data['+clicked_branch_link'] != true || url is! String) {
+    return null;
+  }
+  return Uri.tryParse(url);
+}
+
+/// 共有リンクのコンテンツ情報を組み立てる
+///
+/// 招待は検索対象にしないため、indexは無効にする。
+BranchUniversalObject buildBranchUniversalObject({
+  required String canonicalIdentifier,
+  required Uri uri,
+  required String title,
+  required String description,
+  String? imageUrl,
+}) => BranchUniversalObject(
+  canonicalIdentifier: canonicalIdentifier,
+  canonicalUrl: uri.toString(),
+  title: title,
+  contentDescription: description,
+  imageUrl: imageUrl ?? '',
+  contentMetadata: BranchContentMetaData(),
+  publiclyIndex: false,
+  locallyIndex: false,
+);
+
 class BranchDeepLinkService implements DeepLinkService {
   const BranchDeepLinkService(this.ref);
 
   final Ref ref;
 
   @override
-  Future<String> buildLink({required Uri uri}) async {
-    final canonicalIdentifier = uuid.v4();
-
-    final buo = BranchUniversalObject(
-      canonicalIdentifier: canonicalIdentifier,
-      canonicalUrl: uri.toString(),
-      title: 'Flutter Branch Plugin',
-      contentMetadata: BranchContentMetaData(),
+  Future<String> buildLink({
+    required Uri uri,
+    required String title,
+    required String description,
+    String? imageUrl,
+  }) async {
+    final buo = buildBranchUniversalObject(
+      canonicalIdentifier: uuid.v4(),
+      uri: uri,
+      title: title,
+      description: description,
+      imageUrl: imageUrl,
     );
     final lp = BranchLinkProperties(feature: 'sharing');
 
@@ -44,13 +78,7 @@ class BranchDeepLinkService implements DeepLinkService {
   @override
   Stream<Uri> fetchDynamicLink() {
     return FlutterBranchSdk.listSession()
-        .map((data) {
-          if (data.containsKey('+clicked_branch_link') &&
-              data['+clicked_branch_link'] == true) {
-            return Uri.tryParse(data['\$canonical_url'] as String);
-          }
-          return null;
-        })
+        .map(parseBranchSessionLink)
         .where((uri) => uri != null)
         .map((uri) => uri!);
   }

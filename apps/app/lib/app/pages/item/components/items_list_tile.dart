@@ -1,5 +1,6 @@
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/item/components/item_summary_labels.dart';
 import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -46,7 +47,7 @@ class ItemsListTile extends StatelessWidget with PresentationMixin {
       ),
       child: ListTile(
         onTap: onTap,
-        title: Text(item.name),
+        title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: (imageUrl == null)
@@ -57,10 +58,20 @@ class ItemsListTile extends StatelessWidget with PresentationMixin {
                   fit: BoxFit.cover,
                 ),
         ),
-        subtitle: switch (item.purchase?.price) {
-          null => null,
-          final price => Text(i18n.item.common.currencyFormat(price: price)),
-        },
+        subtitle: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ItemWanterLabel(wanterName: item.wanterName),
+            ItemPurchaseStatusLabel(purchaseStatus: item.purchaseStatus),
+            if (item.purchase?.price case final price?)
+              Text(
+                i18n.item.common.currencyFormat(price: price),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
         trailing: onReserve == null
             ? null
             : IconButton(

@@ -206,6 +206,11 @@ class Translations$group$shareLinkPage$ja {
   late final Translations$group$shareLinkPage$joinedGroupDialog$ja
   joinedGroupDialog =
       Translations$group$shareLinkPage$joinedGroupDialog$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$ja result =
+      Translations$group$shareLinkPage$result$ja.internal(_root);
+
+  /// ja: '招待リンクを開いています。登録が終わるとグループに参加します'
+  String get pendingInvite => '招待リンクを開いています。登録が終わるとグループに参加します';
 }
 
 // Path: group.groupsPage
@@ -364,6 +369,24 @@ class Translations$item$itemsPage$ja {
 
   /// ja: '並び替え'
   String get sortOrder => '並び替え';
+
+  /// ja: 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。'
+  String get loadError => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  /// ja: 'ほしい人: ${name:String}'
+  String wanterFilterFormat({required String name}) => 'ほしい人: ${name}';
+
+  /// ja: '未設定'
+  String get wanterUnset => '未設定';
+
+  /// ja: 'すべて解除 (${count:int})'
+  String clearFilters({required int count}) => 'すべて解除 (${count})';
+
+  /// ja: '適用中の条件${count:int}件をすべて解除'
+  String clearFiltersTooltip({required int count}) => '適用中の条件${count}件をすべて解除';
 }
 
 // Path: item.itemPage
@@ -692,6 +715,37 @@ class Translations$group$shareLinkPage$joinedGroupDialog$ja {
 
   /// ja: 'グループに参加しました。'
   String get message => 'グループに参加しました。';
+}
+
+// Path: group.shareLinkPage.result
+class Translations$group$shareLinkPage$result$ja {
+  Translations$group$shareLinkPage$result$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'このグループを開く'
+  String get openGroup => 'このグループを開く';
+
+  /// ja: 'グループ一覧へ'
+  String get showGroups => 'グループ一覧へ';
+
+  /// ja: '再試行'
+  String get retry => '再試行';
+
+  late final Translations$group$shareLinkPage$result$invalid$ja invalid =
+      Translations$group$shareLinkPage$result$invalid$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$expired$ja expired =
+      Translations$group$shareLinkPage$result$expired$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$joined$ja joined =
+      Translations$group$shareLinkPage$result$joined$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$limitOver$ja limitOver =
+      Translations$group$shareLinkPage$result$limitOver$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$notAuth$ja notAuth =
+      Translations$group$shareLinkPage$result$notAuth$ja.internal(_root);
+  late final Translations$group$shareLinkPage$result$unknown$ja unknown =
+      Translations$group$shareLinkPage$result$unknown$ja.internal(_root);
 }
 
 // Path: group.groupsPage.shareGroupHelpDialog
@@ -1073,6 +1127,96 @@ class Translations$user$onboardPage$introduction$ja {
   String get message => 'まずはプロフィールを登録しましょう';
 }
 
+// Path: group.shareLinkPage.result.invalid
+class Translations$group$shareLinkPage$result$invalid$ja {
+  Translations$group$shareLinkPage$result$invalid$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '招待リンクが正しくありません'
+  String get title => '招待リンクが正しくありません';
+
+  /// ja: 'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。'
+  String get message => 'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。';
+}
+
+// Path: group.shareLinkPage.result.expired
+class Translations$group$shareLinkPage$result$expired$ja {
+  Translations$group$shareLinkPage$result$expired$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '招待リンクの有効期限が切れています'
+  String get title => '招待リンクの有効期限が切れています';
+
+  /// ja: '招待した人に、招待リンクをもう一度発行してもらってください。'
+  String get message => '招待した人に、招待リンクをもう一度発行してもらってください。';
+}
+
+// Path: group.shareLinkPage.result.joined
+class Translations$group$shareLinkPage$result$joined$ja {
+  Translations$group$shareLinkPage$result$joined$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'すでに参加しています'
+  String get title => 'すでに参加しています';
+
+  /// ja: 'このグループにはすでに参加しています。'
+  String get message => 'このグループにはすでに参加しています。';
+}
+
+// Path: group.shareLinkPage.result.limitOver
+class Translations$group$shareLinkPage$result$limitOver$ja {
+  Translations$group$shareLinkPage$result$limitOver$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '参加できるグループの上限です'
+  String get title => '参加できるグループの上限です';
+
+  /// ja: '使っていないグループから脱退して、もう一度お試しください。'
+  String get message => '使っていないグループから脱退して、もう一度お試しください。';
+}
+
+// Path: group.shareLinkPage.result.notAuth
+class Translations$group$shareLinkPage$result$notAuth$ja {
+  Translations$group$shareLinkPage$result$notAuth$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: 'ログイン情報を確認できません'
+  String get title => 'ログイン情報を確認できません';
+
+  /// ja: 'もう一度お試しください。'
+  String get message => 'もう一度お試しください。';
+}
+
+// Path: group.shareLinkPage.result.unknown
+class Translations$group$shareLinkPage$result$unknown$ja {
+  Translations$group$shareLinkPage$result$unknown$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '参加できたか確認できませんでした'
+  String get title => '参加できたか確認できませんでした';
+
+  /// ja: '通信環境を確認して、もう一度お試しください。'
+  String get message => '通信環境を確認して、もう一度お試しください。';
+}
+
 // Path: settings.settingsPage.account.pushNotification
 class Translations$settings$settingsPage$account$pushNotification$ja {
   Translations$settings$settingsPage$account$pushNotification$ja.internal(
@@ -1134,6 +1278,25 @@ extension on Translations {
       }) => '「${groupName}」から離脱しますか？',
       'group.shareLinkPage.joinedGroupDialog.title' => 'グループへ参加',
       'group.shareLinkPage.joinedGroupDialog.message' => 'グループに参加しました。',
+      'group.shareLinkPage.result.openGroup' => 'このグループを開く',
+      'group.shareLinkPage.result.showGroups' => 'グループ一覧へ',
+      'group.shareLinkPage.result.retry' => '再試行',
+      'group.shareLinkPage.result.invalid.title' => '招待リンクが正しくありません',
+      'group.shareLinkPage.result.invalid.message' =>
+        'リンクが途中で切れていないか確認し、招待した人に新しいリンクを送ってもらってください。',
+      'group.shareLinkPage.result.expired.title' => '招待リンクの有効期限が切れています',
+      'group.shareLinkPage.result.expired.message' =>
+        '招待した人に、招待リンクをもう一度発行してもらってください。',
+      'group.shareLinkPage.result.joined.title' => 'すでに参加しています',
+      'group.shareLinkPage.result.joined.message' => 'このグループにはすでに参加しています。',
+      'group.shareLinkPage.result.limitOver.title' => '参加できるグループの上限です',
+      'group.shareLinkPage.result.limitOver.message' =>
+        '使っていないグループから脱退して、もう一度お試しください。',
+      'group.shareLinkPage.result.notAuth.title' => 'ログイン情報を確認できません',
+      'group.shareLinkPage.result.notAuth.message' => 'もう一度お試しください。',
+      'group.shareLinkPage.result.unknown.title' => '参加できたか確認できませんでした',
+      'group.shareLinkPage.result.unknown.message' => '通信環境を確認して、もう一度お試しください。',
+      'group.shareLinkPage.pendingInvite' => '招待リンクを開いています。登録が終わるとグループに参加します',
       'group.groupsPage.title' => '参加中のグループ',
       'group.groupsPage.help' => 'ヘルプ',
       'group.groupsPage.shareGroupHelpDialog.title' => 'グループの共有/参加',
@@ -1187,6 +1350,18 @@ extension on Translations {
         required String value,
       }) => '星${value}',
       'item.itemsPage.sortOrder' => '並び替え',
+      'item.itemsPage.loadError' => 'ほしいものを読み込めませんでした。時間をおいて再度お試しください。',
+      'item.itemsPage.retry' => '再試行',
+      'item.itemsPage.wanterFilterFormat' => ({
+        required String name,
+      }) => 'ほしい人: ${name}',
+      'item.itemsPage.wanterUnset' => '未設定',
+      'item.itemsPage.clearFilters' => ({
+        required int count,
+      }) => 'すべて解除 (${count})',
+      'item.itemsPage.clearFiltersTooltip' => ({
+        required int count,
+      }) => '適用中の条件${count}件をすべて解除',
       'item.itemPage.deletedItem' =>
         'ほしいものが見つかりませんでした。 削除された可能性があります。\n再度操作して下さい。',
       'item.itemPage.wishSeason.hint' => '例：クリスマス、誕生日',

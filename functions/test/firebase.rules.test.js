@@ -9,13 +9,17 @@ const {
 } = require('@firebase/rules-unit-testing');
 const {
   arrayUnion,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } = require('firebase/firestore');
 const {
   ref,
@@ -574,24 +578,130 @@ describe('Firebase security rules', () => {
     );
   });
 
+  const shareLinkData = (id, overrides = {}) => ({
+    id,
+    groupId,
+    validDays: 3,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  });
+
+  const createShareLink = (firestore, id, overrides = {}) =>
+    setDoc(doc(firestore, 'shareLinks', id), shareLinkData(id, overrides));
+
+  const seedShareLink = () => testEnv.withSecurityRulesDisabled(
+    (context) => createShareLink(context.firestore(), 'invite'),
+  );
+
   it(
     'allows signed-in users to resolve links but only members create them',
     async () => {
-      const memberLink = doc(memberFirestore(), 'shareLinks', 'invite');
-      const outsiderLink = doc(outsiderFirestore(), 'shareLinks', 'invite');
-
+      await assertSucceeds(createShareLink(memberFirestore(), 'invite'));
       await assertSucceeds(
-        setDoc(memberLink, {id: 'invite', groupId, validDays: 1}),
+        getDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
       );
-      await assertSucceeds(getDoc(outsiderLink));
-      await assertFails(
-        setDoc(
-          doc(outsiderFirestore(), 'shareLinks', 'invalid'),
-          {id: 'invalid', groupId, validDays: 1},
-        ),
-      );
+      await assertFails(createShareLink(outsiderFirestore(), 'invalid'));
+      await assertFails(createShareLink(
+        testEnv.unauthenticatedContext().firestore(),
+        'anonymous',
+      ));
     },
   );
+
+  it('rejects links for groups the creator does not belong to', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'groups', 'other'), {
+        id: 'other',
+        name: 'Other',
+        ownerUid: outsiderId,
+        joinUids: [outsiderId],
+      });
+    });
+
+    await assertFails(createShareLink(memberFirestore(), 'other-link', {
+      groupId: 'other',
+    }));
+    await assertFails(createShareLink(memberFirestore(), 'missing-link', {
+      groupId: 'missing',
+    }));
+  });
+
+  it('accepts only a short validity period on creation', async () => {
+    await assertSucceeds(
+      createShareLink(memberFirestore(), 'one-day', {validDays: 1}),
+    );
+    for (const [index, validDays] of [0, 4, 30, 1.5, '3'].entries()) {
+      await assertFails(createShareLink(
+        memberFirestore(),
+        `days-${index}`,
+        {validDays},
+      ));
+    }
+  });
+
+  it('requires server timestamps and the expected fields', async () => {
+    const db = memberFirestore();
+    const past = new Date('2020-01-01T00:00:00Z');
+    for (const key of ['id', 'groupId', 'validDays', 'createdAt',
+      'updatedAt']) {
+      const data = shareLinkData(`no-${key}`);
+      delete data[key];
+      await assertFails(setDoc(doc(db, 'shareLinks', `no-${key}`), data));
+    }
+    await assertFails(
+      createShareLink(db, 'old-created', {createdAt: past}),
+    );
+    await assertFails(
+      createShareLink(db, 'old-updated', {updatedAt: past}),
+    );
+    await assertFails(createShareLink(db, 'extra', {extra: true}));
+    await assertFails(createShareLink(db, 'mismatch', {id: 'another'}));
+  });
+
+  it('does not allow links to be changed after creation', async () => {
+    await seedShareLink();
+    const link = doc(memberFirestore(), 'shareLinks', 'invite');
+
+    for (const change of [
+      {groupId: 'other'},
+      {validDays: 1},
+      {createdAt: serverTimestamp()},
+      {updatedAt: serverTimestamp()},
+      {extra: true},
+    ]) {
+      await assertFails(updateDoc(link, change));
+    }
+    await assertFails(createShareLink(memberFirestore(), 'invite'));
+  });
+
+  it('allows lookup by ID only', async () => {
+    await seedShareLink();
+    const anonymous = testEnv.unauthenticatedContext().firestore();
+
+    for (const db of [memberFirestore(), outsiderFirestore()]) {
+      await assertFails(getDocs(collection(db, 'shareLinks')));
+      await assertFails(getDocs(query(
+        collection(db, 'shareLinks'),
+        where('groupId', '==', groupId),
+      )));
+    }
+    await assertSucceeds(
+      getDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
+    );
+    await assertFails(getDoc(doc(anonymous, 'shareLinks', 'invite')));
+  });
+
+  it('allows only group members to delete links', async () => {
+    await seedShareLink();
+
+    await assertFails(
+      deleteDoc(doc(outsiderFirestore(), 'shareLinks', 'invite')),
+    );
+    await assertSucceeds(
+      deleteDoc(doc(memberFirestore(), 'shareLinks', 'invite')),
+    );
+  });
 
   it('allows only group members to upload image files', async () => {
     const imagePath = `group/${groupId}/item/item/image`;
