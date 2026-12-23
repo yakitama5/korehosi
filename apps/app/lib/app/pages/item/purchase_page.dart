@@ -1,6 +1,7 @@
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_app/app/pages/item/components/item_images.dart';
+import 'package:flutter_app/app/pages/item/components/purchase_conflict_dialog.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:packages_application/item.dart';
 import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
+import 'package:packages_domain/common.dart';
 import 'package:packages_domain/item.dart';
 import 'package:pattern_formatter/pattern_formatter.dart';
 import 'package:reactive_date_time_picker/reactive_date_time_picker.dart';
@@ -159,30 +161,50 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
       ),
     );
     final usecase = ref.read(purchaseUsecaseProvider);
-    if (isAdd) {
-      await usecase.add(
-        itemId: itemId!,
-        price: price?.parseCurrency().toInt(),
-        buyerName: buyerName,
-        planDate: planDate,
-        surprise: surprise,
-        sentAt: sentAt,
-        memo: memo,
-      );
-    } else {
-      await usecase.update(
-        itemId: itemId!,
-        price: price?.parseCurrency().toInt(),
-        buyerName: buyerName,
-        planDate: planDate,
-        surprise: surprise,
-        sentAt: sentAt,
-        memo: memo,
-      );
-    }
+    await execute(
+      action: () async {
+        try {
+          if (isAdd) {
+            await usecase.add(
+              itemId: itemId!,
+              price: price?.parseCurrency().toInt(),
+              buyerName: buyerName,
+              planDate: planDate,
+              surprise: surprise,
+              sentAt: sentAt,
+              memo: memo,
+            );
+          } else {
+            await usecase.update(
+              itemId: itemId!,
+              price: price?.parseCurrency().toInt(),
+              buyerName: buyerName,
+              planDate: planDate,
+              surprise: surprise,
+              sentAt: sentAt,
+              memo: memo,
+            );
+          }
+        } on BusinessException catch (e) {
+          final conflicted =
+              e.exceptionType ==
+              BusinessExceptionType.purchaseAlreadyReserved;
+          if (!conflicted || !context.mounted) {
+            rethrow;
+          }
+          // 入力内容で他の人の購入情報を更新しないように、画面を離れる
+          await showPurchaseConflictDialog(
+            context: context,
+            ref: ref,
+            itemId: itemId!,
+          );
+          return;
+        }
 
-    // 遷移元にポップ
-    navigator.pop();
+        // 遷移元にポップ
+        navigator.pop();
+      },
+    );
   }
 }
 

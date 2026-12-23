@@ -65,3 +65,12 @@ purchasePage:
   sentDate:
     hint: わたした日を入力すると「購入済」になります
   reservedByOther: 予約した人だけが編集・解除できます
+purchaseConflict:
+  title: 登録できませんでした
+  reservedBy: "${name:String}さんが先に購入情報を登録しました。"
+  reserved: 他のメンバーが先に購入情報を登録しました。
+  unknown: すでに予約されています。最新の状況を確認してください。
+  changed: 購入の状況が変わりました。最新の状況を確認してください。
+  deleted: このほしいものは削除されました。
+  showDetail: 詳細を見る
+  backToList: 一覧へ戻る

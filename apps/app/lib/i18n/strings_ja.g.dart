@@ -111,6 +111,8 @@ class Translations$item$ja {
       Translations$item$itemEditPage$ja.internal(_root);
   late final Translations$item$purchasePage$ja purchasePage =
       Translations$item$purchasePage$ja.internal(_root);
+  late final Translations$item$purchaseConflict$ja purchaseConflict =
+      Translations$item$purchaseConflict$ja.internal(_root);
 }
 
 // Path: settings
@@ -429,6 +431,39 @@ class Translations$item$purchasePage$ja {
 
   /// ja: '予約した人だけが編集・解除できます'
   String get reservedByOther => '予約した人だけが編集・解除できます';
+}
+
+// Path: item.purchaseConflict
+class Translations$item$purchaseConflict$ja {
+  Translations$item$purchaseConflict$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '登録できませんでした'
+  String get title => '登録できませんでした';
+
+  /// ja: '${name:String}さんが先に購入情報を登録しました。'
+  String reservedBy({required String name}) => '${name}さんが先に購入情報を登録しました。';
+
+  /// ja: '他のメンバーが先に購入情報を登録しました。'
+  String get reserved => '他のメンバーが先に購入情報を登録しました。';
+
+  /// ja: 'すでに予約されています。最新の状況を確認してください。'
+  String get unknown => 'すでに予約されています。最新の状況を確認してください。';
+
+  /// ja: '購入の状況が変わりました。最新の状況を確認してください。'
+  String get changed => '購入の状況が変わりました。最新の状況を確認してください。';
+
+  /// ja: 'このほしいものは削除されました。'
+  String get deleted => 'このほしいものは削除されました。';
+
+  /// ja: '詳細を見る'
+  String get showDetail => '詳細を見る';
+
+  /// ja: '一覧へ戻る'
+  String get backToList => '一覧へ戻る';
 }
 
 // Path: settings.settingsPage
@@ -1153,6 +1188,16 @@ extension on Translations {
       'item.purchasePage.purchasePlanDate.hint' => '予定日が決まっている場合に入力して下さい',
       'item.purchasePage.sentDate.hint' => 'わたした日を入力すると「購入済」になります',
       'item.purchasePage.reservedByOther' => '予約した人だけが編集・解除できます',
+      'item.purchaseConflict.title' => '登録できませんでした',
+      'item.purchaseConflict.reservedBy' => ({
+        required String name,
+      }) => '${name}さんが先に購入情報を登録しました。',
+      'item.purchaseConflict.reserved' => '他のメンバーが先に購入情報を登録しました。',
+      'item.purchaseConflict.unknown' => 'すでに予約されています。最新の状況を確認してください。',
+      'item.purchaseConflict.changed' => '購入の状況が変わりました。最新の状況を確認してください。',
+      'item.purchaseConflict.deleted' => 'このほしいものは削除されました。',
+      'item.purchaseConflict.showDetail' => '詳細を見る',
+      'item.purchaseConflict.backToList' => '一覧へ戻る',
       'settings.settingsPage.title' => '設定',
       'settings.settingsPage.account.head' => 'アカウント',
       'settings.settingsPage.account.profile' => 'プロフィール',

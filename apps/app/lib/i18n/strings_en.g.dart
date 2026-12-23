@@ -121,6 +121,9 @@ class _Translations$item$en extends Translations$item$ja {
   @override
   late final _Translations$item$purchasePage$en purchasePage =
       _Translations$item$purchasePage$en._(_root);
+  @override
+  late final _Translations$item$purchaseConflict$en purchaseConflict =
+      _Translations$item$purchaseConflict$en._(_root);
 }
 
 // Path: settings
@@ -196,6 +199,37 @@ class _Translations$item$purchasePage$en
   @override
   String get reservedByOther =>
       'Only the person who reserved it can edit or release it';
+}
+
+// Path: item.purchaseConflict
+class _Translations$item$purchaseConflict$en
+    extends Translations$item$purchaseConflict$ja {
+  _Translations$item$purchaseConflict$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'Couldn\'t register';
+  @override
+  String reservedBy({required String name}) =>
+      '${name} registered the purchase first.';
+  @override
+  String get reserved => 'Another member registered the purchase first.';
+  @override
+  String get unknown =>
+      'This item is already reserved. Check the latest status.';
+  @override
+  String get changed =>
+      'The purchase status has changed. Check the latest status.';
+  @override
+  String get deleted => 'This item has been deleted.';
+  @override
+  String get showDetail => 'View details';
+  @override
+  String get backToList => 'Back to list';
 }
 
 // Path: settings.settingsPage
@@ -537,6 +571,19 @@ extension on TranslationsEn {
         'Entering the date you gave it marks the item as purchased',
       'item.purchasePage.reservedByOther' =>
         'Only the person who reserved it can edit or release it',
+      'item.purchaseConflict.title' => 'Couldn\'t register',
+      'item.purchaseConflict.reservedBy' => ({
+        required String name,
+      }) => '${name} registered the purchase first.',
+      'item.purchaseConflict.reserved' =>
+        'Another member registered the purchase first.',
+      'item.purchaseConflict.unknown' =>
+        'This item is already reserved. Check the latest status.',
+      'item.purchaseConflict.changed' =>
+        'The purchase status has changed. Check the latest status.',
+      'item.purchaseConflict.deleted' => 'This item has been deleted.',
+      'item.purchaseConflict.showDetail' => 'View details',
+      'item.purchaseConflict.backToList' => 'Back to list',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

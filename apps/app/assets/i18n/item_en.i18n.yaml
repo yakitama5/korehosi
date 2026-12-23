@@ -8,3 +8,12 @@ purchasePage:
   sentDate:
     hint: Entering the date you gave it marks the item as purchased
   reservedByOther: Only the person who reserved it can edit or release it
+purchaseConflict:
+  title: Couldn't register
+  reservedBy: "${name:String} registered the purchase first."
+  reserved: Another member registered the purchase first.
+  unknown: This item is already reserved. Check the latest status.
+  changed: The purchase status has changed. Check the latest status.
+  deleted: This item has been deleted.
+  showDetail: View details
+  backToList: Back to list
