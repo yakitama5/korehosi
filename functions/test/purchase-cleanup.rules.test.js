@@ -14,6 +14,11 @@ const planned = {
   childViewPurchaseStatus: 'purchasePlan',
 };
 
+const sent = {
+  purchaseStatus: 'purchased',
+  childViewPurchaseStatus: 'purchased',
+};
+
 let adminApp;
 let db;
 let testEnv;
@@ -30,7 +35,7 @@ const seed = () => Promise.all([
   }),
   db.doc('groups/family/items/planned').set(planned),
   db.doc('groups/family/purchases/planned').set({uid: 'leaver'}),
-  db.doc('groups/family/items/sent').set({purchaseStatus: 'purchased'}),
+  db.doc('groups/family/items/sent').set(sent),
   db.doc('groups/family/purchases/sent').set({
     uid: 'leaver',
     sentAt: new Date(),
@@ -59,10 +64,7 @@ const assertReleased = async () => {
     childViewPurchaseStatus: 'notPurchased',
   });
   assert.ok(await data('groups/family/purchases/sent'));
-  assert.deepEqual(
-    await data('groups/family/items/sent'),
-    {purchaseStatus: 'purchased'},
-  );
+  assert.deepEqual(await data('groups/family/items/sent'), sent);
   assert.ok(await data('groups/family/purchases/other'));
   assert.deepEqual(await data('groups/family/items/other'), planned);
 };

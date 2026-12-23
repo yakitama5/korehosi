@@ -67,7 +67,10 @@ describe('Firestore data migration', () => {
       yield* values;
     };
     const db = {
-      collectionGroup: () => ({stream: stream([item])}),
+      collectionGroup: () => ({
+        stream: stream([item]),
+        get: async () => ({docs: []}),
+      }),
       collection: () => ({stream: stream([group])}),
     };
 
@@ -75,9 +78,43 @@ describe('Firestore data migration', () => {
       logger: {log: () => {}},
     });
 
-    assert.deepEqual(
-      summary,
-      {set: 2, update: 1, delete: 2, releasedReservations: 0},
+    assert.deepEqual(summary, {
+      set: 2,
+      update: 1,
+      delete: 2,
+      releasedReservations: 0,
+      syncedStatuses: 0,
+    });
+  });
+
+  it('fails when a status cannot be synchronized', async () => {
+    const stream = async function* () {};
+    const logs = [];
+    const db = {
+      collectionGroup: () => ({
+        stream,
+        get: async () => ({docs: [{
+          ref: {
+            id: 'item',
+            path: 'groups/group/items/item',
+            parent: {parent: {id: 'group'}},
+          },
+        }]}),
+      }),
+      collection: () => ({stream}),
+      doc: (path) => path,
+      runTransaction: async () => {
+        throw new Error('unavailable');
+      },
+    };
+
+    await assert.rejects(
+      migrateFirestoreData(db, {
+        dryRun: true,
+        logger: {log: (line) => logs.push(line), error: () => {}},
+      }),
+      /1 purchase status updates failed/,
     );
+    assert.equal(logs.length, 1);
   });
 });
