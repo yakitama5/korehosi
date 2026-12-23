@@ -115,6 +115,9 @@ class _Translations$item$en extends Translations$item$ja {
   // Translations
   @override
   String get hoge => 'hoge';
+  @override
+  late final _Translations$item$common$en common =
+      _Translations$item$common$en._(_root);
 }
 
 // Path: settings
@@ -152,6 +155,21 @@ class _Translations$user$en extends Translations$user$ja {
       _Translations$user$profilePage$en._(_root);
   @override
   String get hoge => 'hoge';
+}
+
+// Path: item.common
+class _Translations$item$common$en extends Translations$item$common$ja {
+  _Translations$item$common$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get itemName => 'Item name';
+  @override
+  String get wanterName => 'Wanted by';
 }
 
 // Path: settings.settingsPage
@@ -456,6 +474,8 @@ extension on TranslationsEn {
       'analyze.hoge' => 'hoge',
       'group.hoge' => 'hoge',
       'item.hoge' => 'hoge',
+      'item.common.itemName' => 'Item name',
+      'item.common.wanterName' => 'Wanted by',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

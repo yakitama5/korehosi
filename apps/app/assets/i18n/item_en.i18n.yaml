@@ -1,1 +1,4 @@
 hoge: hoge
+common:
+  itemName: Item name
+  wanterName: Wanted by
