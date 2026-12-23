@@ -179,6 +179,7 @@ class _Fab extends HookConsumerWidget with PresentationMixin {
     }
 
     return FloatingActionButton.extended(
+      heroTag: null,
       onPressed: () => onShare(context, ref),
       icon: const Icon(Icons.share),
       label: Text(i18n.group.groupPage.shareGroup),

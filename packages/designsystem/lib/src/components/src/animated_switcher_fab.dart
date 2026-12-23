@@ -43,6 +43,7 @@ class AnimatedSwitcherFab extends HookWidget {
             width: expandWidth,
             child: FloatingActionButton.extended(
               key: const ValueKey('extFavKey'),
+              heroTag: null,
               onPressed: onPressed,
               icon: icon,
               label: label,
@@ -53,6 +54,7 @@ class AnimatedSwitcherFab extends HookWidget {
             width: 56,
             child: FloatingActionButton(
               key: const ValueKey('favKey'),
+              heroTag: null,
               onPressed: onPressed,
               child: icon,
             ),
