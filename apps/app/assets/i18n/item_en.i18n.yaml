@@ -17,6 +17,7 @@ purchaseConflict:
   title: Couldn't register
   reservedBy: "${name:String} registered the purchase first."
   reserved: Another member registered the purchase first.
+  reservedByYou: You have already reserved this item.
   unknown: This item is already reserved. Check the latest status.
   changed: The purchase status has changed. Check the latest status.
   deleted: This item has been deleted.

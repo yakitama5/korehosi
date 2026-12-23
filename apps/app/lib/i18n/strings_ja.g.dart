@@ -470,6 +470,9 @@ class Translations$item$purchaseConflict$ja {
   /// ja: '他のメンバーが先に購入情報を登録しました。'
   String get reserved => '他のメンバーが先に購入情報を登録しました。';
 
+  /// ja: 'すでに予約済みです。'
+  String get reservedByYou => 'すでに予約済みです。';
+
   /// ja: 'すでに予約されています。最新の状況を確認してください。'
   String get unknown => 'すでに予約されています。最新の状況を確認してください。';
 
@@ -1216,6 +1219,7 @@ extension on Translations {
         required String name,
       }) => '${name}さんが先に購入情報を登録しました。',
       'item.purchaseConflict.reserved' => '他のメンバーが先に購入情報を登録しました。',
+      'item.purchaseConflict.reservedByYou' => 'すでに予約済みです。',
       'item.purchaseConflict.unknown' => 'すでに予約されています。最新の状況を確認してください。',
       'item.purchaseConflict.changed' => '購入の状況が変わりました。最新の状況を確認してください。',
       'item.purchaseConflict.deleted' => 'このほしいものは削除されました。',

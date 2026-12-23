@@ -9,6 +9,7 @@ import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:packages_application/common.dart';
@@ -33,23 +34,6 @@ class ItemPage extends HookConsumerWidget {
 
     // 欲しい物と購入情報に応じて判定を行う
     return switch ((item, user)) {
-      // 欲しい物が見つからない場合は削除された扱い
-      (AsyncData(value: null), AsyncData(value: final _)) => ErrorView(
-        i18n.item.itemPage.deletedItem,
-        null,
-      ),
-
-      // 欲しい物が存在する場合は明細を表示
-      (
-        AsyncData(value: final Item itemData),
-        AsyncData(value: final User userData),
-      ) =>
-        _SwipeableItemDetailView(
-          initialItem: itemData,
-          user: userData,
-          searchItems: searchItems.value,
-        ),
-
       // どちらかがエラーの場合はエラー
       (AsyncError(error: final error, stackTrace: final stackTrace), _) ||
       (
@@ -57,7 +41,28 @@ class ItemPage extends HookConsumerWidget {
         AsyncError(error: final error, stackTrace: final stackTrace),
       ) => ErrorView(error, stackTrace),
 
-      // 一瞬なのでローディング中は何も表示しない
+      // 再読み込み中も直前の値を表示し続ける。
+      // 画面を作り直すと、スワイプした位置やシートの呼び出し元が失われる
+
+      // 欲しい物が見つからない場合は削除された扱い
+      (
+        AsyncValue(hasValue: true, value: null),
+        AsyncValue(hasValue: true),
+      ) =>
+        ErrorView(i18n.item.itemPage.deletedItem, null),
+
+      // 欲しい物が存在する場合は明細を表示
+      (
+        AsyncValue(value: final Item itemData),
+        AsyncValue(value: final User userData),
+      ) =>
+        _SwipeableItemDetailView(
+          initialItem: itemData,
+          user: userData,
+          searchItems: searchItems.value,
+        ),
+
+      // 一瞬なので初回のローディング中は何も表示しない
       _ => const SizedBox.shrink(),
     };
   }
@@ -426,11 +431,18 @@ class _PurchaseFab extends HookConsumerWidget {
     // 未予約の場合は最小限の確認で購入予定にする
     if (purchase == null) {
       return FloatingActionButton.extended(
-        onPressed: () => ReservePurchaseBottomSheet.show(
-          context: context,
-          ref: ref,
-          item: item,
-        ),
+        onPressed: () {
+          // スワイプした先の場合はルートが別の欲しい物を指しているため、
+          // 再読み込みで表示が戻らないようにルートを合わせる
+          final router = GoRouter.of(context);
+          final location = ItemRouteData(item.id.value).location;
+          ReservePurchaseBottomSheet.show(
+            context: context,
+            ref: ref,
+            item: item,
+            onReserved: () => router.go(location),
+          );
+        },
         icon: const Icon(Icons.add_shopping_cart),
         label: Text(i18n.item.itemPage.reserve),
       );

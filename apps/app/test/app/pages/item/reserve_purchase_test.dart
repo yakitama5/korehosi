@@ -224,6 +224,24 @@ void main() {
     expect(submit, findsNothing);
   });
 
+  testWidgets('can be closed after an unexpected error', (tester) async {
+    await pump(tester, results: [() async => throw StateError('broken')]);
+    await tester.tap(entry(null));
+    await tester.pumpAndSettle();
+    // 捕捉しない`Error`はZoneへ通知される
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+    }, (error, _) => errors.add(error));
+
+    expect(errors.single, isStateError);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(submit, findsNothing);
+  });
+
   testWidgets('keeps the way to enter the details', (tester) async {
     final purchases = await pump(tester);
     await tester.tap(entry(null));
