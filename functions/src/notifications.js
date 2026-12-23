@@ -1,18 +1,6 @@
 const {createHash} = require('node:crypto');
+const {deliverOnce, isInvalidTokenError} = require('./push-delivery');
 
-const INVALID_TOKEN_CODES = new Set([
-  'messaging/invalid-registration-token',
-  'messaging/registration-token-not-registered',
-]);
-const CLAIM_TTL_MILLISECONDS = 10 * 60 * 1000;
-
-/**
- * @param {Error} reason messaging error
- * @return {boolean} whether the token should be removed
- */
-function isInvalidTokenError(reason) {
-  return reason && INVALID_TOKEN_CODES.has(reason.code);
-}
 
 /**
  * @param {string} groupId group ID
@@ -114,59 +102,17 @@ function createMessageHandler({
       }
     }
 
-    const results = await Promise.allSettled(sends.map(async (send) => {
-      const deliveryRef = db.collection('messageNotificationDeliveries').doc(
-        messageDeliveryId(groupId, messageId, send.token),
-      );
-      const claimedAt = clock();
-      const claimed = await db.runTransaction(async (transaction) => {
-        const delivery = await transaction.get(deliveryRef);
-        if (delivery.exists) {
-          const data = delivery.data();
-          const activeUntil = data.claimExpiresAt &&
-            typeof data.claimExpiresAt.toDate === 'function' ?
-            data.claimExpiresAt.toDate() : data.claimExpiresAt;
-          if (data.status === 'sent' ||
-              (data.status === 'pending' && activeUntil instanceof Date &&
-                activeUntil > claimedAt)) {
-            return false;
-          }
-        }
-        transaction.set(deliveryRef, {
-          status: 'pending',
-          groupId,
-          messageId,
-          claimedAt,
-          claimExpiresAt: new Date(
-            claimedAt.getTime() + CLAIM_TTL_MILLISECONDS,
-          ),
-        });
-        return true;
-      });
-      if (!claimed) return;
-
-      try {
-        await messaging.send(notificationPayload(
-          messageData,
-          groupId,
-          send.token,
-        ));
-        await deliveryRef.set({status: 'sent', sentAt: clock()}, {merge: true});
-      } catch (sendError) {
-        if (isInvalidTokenError(sendError)) {
-          await Promise.all([
-            send.tokenRef.delete(),
-            deliveryRef.set(
-              {status: 'invalid-token', failedAt: clock()},
-              {merge: true},
-            ),
-          ]);
-          return;
-        }
-        await deliveryRef.delete();
-        throw sendError;
-      }
-    }));
+    const results = await Promise.allSettled(sends.map((send) => deliverOnce({
+      db,
+      messaging,
+      clock,
+      logger,
+      deliveryId: messageDeliveryId(groupId, messageId, send.token),
+      metadata: {groupId, messageId},
+      token: send.token,
+      tokenRefs: [send.tokenRef],
+      message: notificationPayload(messageData, groupId, send.token),
+    })));
     const failures = results
       .filter(({status}) => status === 'rejected')
       .map(({reason}) => reason);

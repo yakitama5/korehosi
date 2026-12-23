@@ -262,5 +262,9 @@ service cloud.firestore {
     match /wishReminderDeliveries/{deliveryId} {
       allow read, write: if false;
     }
+
+    match /messageNotificationDeliveries/{deliveryId} {
+      allow read, write: if false;
+    }
   }
 }

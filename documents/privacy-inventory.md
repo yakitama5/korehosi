@@ -57,7 +57,7 @@ Firebaseの依存は `packages/infrastructure/firebase/pubspec.yaml:10-21`。
 | `groups/{g}/messages/{id}` | 通知の title(ユーザー名入り)、body(商品名)、path、uid (`packages/application/lib/src/item/usecase/item_usecase.dart:171-179`) |
 | `groups/{g}/wanterNames`, `buyerNames` | 入力された人名の候補 |
 | `shareLinks/{id}` | groupId、有効日数 |
-| `messageNotificationDeliveries` | groupId、messageId(IDはtoken由来の値を含む) `functions/src/notifications.js:118-139` |
+| `messageNotificationDeliveries` | groupId、messageId または purchaseId、状態、時刻(IDはtoken由来の値を含む) `functions/src/push-delivery.js`, `purchase-notifications.js` |
 | `wishReminderDeliveries` | userId、groupId、itemId `functions/src/wish-reminder.js:140-163` |
 | `_userDeletionJobs/{uid}` | uid、状態。成功で削除、失敗は残る `functions/src/delete-user.js:11-21,133` |
 | `_dusers/{uid}`, `_dgroups/{g}` | 削除したユーザー/グループの複製 |
