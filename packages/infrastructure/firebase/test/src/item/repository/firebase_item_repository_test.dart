@@ -20,16 +20,44 @@ void main() {
     void expectFilter(Filter actual, Filter expected) =>
         expect(actual.toJson(), expected.toJson());
 
-    test('uses the status field of the age group', () {
-      expectFilter(
-        itemsSearchFilter(ageGroup: AgeGroup.adult, query: base),
-        status('purchaseStatus'),
-      );
-      expectFilter(
-        itemsSearchFilter(ageGroup: AgeGroup.child, query: base),
-        status('childViewPurchaseStatus'),
-      );
-    });
+    const none = PurchaseStatus.notPurchased;
+    const plan = PurchaseStatus.purchasePlan;
+    const done = PurchaseStatus.purchased;
+    // 選んだ状況, 大人が購入情報で絞るか, 大人のクエリの状況
+    final statusCases = <(List<PurchaseStatus>, bool, List<PurchaseStatus>)>[
+      ([none], true, [none]),
+      ([plan], true, [plan, none]),
+      ([done], false, [done]),
+      ([none, plan], false, [none, plan]),
+      ([none, done], true, [none, done]),
+      ([plan, done], true, [plan, done, none]),
+      ([none, plan, done], false, [none, plan, done]),
+    ];
+    for (final (statuses, needsPurchase, adultStatuses) in statusCases) {
+      final names = [for (final value in statuses) value.name];
+
+      test('filters $names by the status shown to children', () {
+        final query = base.copyWith(purchaseStatuses: statuses);
+
+        expect(
+          needsPurchaseToFilter(AgeGroup.adult, statuses),
+          needsPurchase,
+        );
+        expect(needsPurchaseToFilter(AgeGroup.child, statuses), isFalse);
+        for (final (ageGroup, expected) in [
+          (AgeGroup.adult, adultStatuses),
+          (AgeGroup.child, statuses),
+        ]) {
+          expectFilter(
+            itemsSearchFilter(ageGroup: ageGroup, query: query),
+            Filter(
+              'childViewPurchaseStatus',
+              whereIn: [for (final value in expected) value.name],
+            ),
+          );
+        }
+      });
+    }
 
     final cases = <(String, ItemsSearchQuery, List<Filter>)>[
       ('wish rank', base.copyWith(minimumWishRank: 2.5), [wishRank]),
@@ -47,10 +75,9 @@ void main() {
       ),
     ];
     for (final (name, query, filters) in cases) {
-      for (final (ageGroup, field) in [
-        (AgeGroup.adult, 'purchaseStatus'),
-        (AgeGroup.child, 'childViewPurchaseStatus'),
-      ]) {
+      for (final ageGroup in AgeGroup.values) {
+        const field = 'childViewPurchaseStatus';
+
         test('combines the status and $name for $ageGroup', () {
           expectFilter(
             itemsSearchFilter(ageGroup: ageGroup, query: query),
@@ -70,7 +97,7 @@ void main() {
             query: base.copyWith(wanterName: name),
           ),
           Filter.and(
-            status('purchaseStatus'),
+            status('childViewPurchaseStatus'),
             Filter(
               'wanterName',
               whereIn: {name, '山田 太郎', '山田　太郎'}.toList(),

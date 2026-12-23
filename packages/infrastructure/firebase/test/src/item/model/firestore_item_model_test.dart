@@ -12,7 +12,6 @@ void main() {
         'https://example.com': 'https://example.com/thumbnail.png',
         'https://ignored.example.com': null,
       },
-      purchaseStatus: PurchaseStatus.notPurchased,
       childViewPurchaseStatus: PurchaseStatus.notPurchased,
     );
 
@@ -26,7 +25,6 @@ void main() {
       name: 'item',
       wishRank: 3,
       wishDate: wishDate,
-      purchaseStatus: PurchaseStatus.notPurchased,
       childViewPurchaseStatus: PurchaseStatus.notPurchased,
     );
 

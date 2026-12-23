@@ -19,7 +19,6 @@ abstract class FirestoreItemModel with _$FirestoreItemModel {
     List<String>? urls,
     Map<String, String?>? urlThumbnails,
     String? memo,
-    required PurchaseStatus purchaseStatus,
     required PurchaseStatus childViewPurchaseStatus,
     @timestampKey DateTime? createdAt,
     @timestampKey DateTime? updatedAt,

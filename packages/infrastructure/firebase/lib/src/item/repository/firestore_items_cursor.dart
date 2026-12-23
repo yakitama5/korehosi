@@ -20,7 +20,7 @@ class FirestoreQueryCursor extends FirestoreItemsCursor {
   final DocumentSnapshot<FirestoreItemModel> last;
 }
 
-/// アプリで並べる場合は、最初に読んだ残りを引き継ぐ
+/// アプリで並べる・絞り込む場合は、最初に読んだ残りを引き継ぐ
 class FirestoreSortedCursor extends FirestoreItemsCursor {
   const FirestoreSortedCursor({
     required this.rest,

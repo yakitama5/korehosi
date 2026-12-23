@@ -48,6 +48,7 @@ void main() {
     ProviderContainer container, {
     required ItemOrderKey key,
     ItemsCursor? cursor,
+    List<PurchaseStatus>? statuses,
   }) => container
       .read(itemRepositoryProvider)
       .searchItems(
@@ -56,6 +57,8 @@ void main() {
         groupId: GroupId('group'),
         ageGroup: AgeGroup.adult,
         query: ItemsSearchQuery.initial.copyWith(
+          purchaseStatuses:
+              statuses ?? ItemsSearchQuery.initial.purchaseStatuses,
           itemsOrder: ItemsOrder(key: key, sortOrder: SortOrder.asc),
         ),
       );
@@ -89,6 +92,28 @@ void main() {
       search(container, key: ItemOrderKey.wishDate),
       unavailable,
     );
+    await expectLater(
+      search(
+        container,
+        key: ItemOrderKey.name,
+        statuses: [PurchaseStatus.purchasePlan],
+      ),
+      unavailable,
+    );
+  });
+
+  test('fails when the purchases to filter by are unavailable', () async {
+    final container = containerWith(itemsOnline: true, purchasesOnline: false);
+
+    for (final status in [
+      PurchaseStatus.notPurchased,
+      PurchaseStatus.purchasePlan,
+    ]) {
+      await expectLater(
+        search(container, key: ItemOrderKey.name, statuses: [status]),
+        unavailable,
+      );
+    }
   });
 }
 
@@ -96,7 +121,6 @@ const _model = FirestoreItemModel(
   id: 'item',
   name: 'item',
   wishRank: 1,
-  purchaseStatus: PurchaseStatus.purchasePlan,
   childViewPurchaseStatus: PurchaseStatus.notPurchased,
 );
 

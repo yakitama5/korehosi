@@ -45,24 +45,27 @@ class FirebaseItemRepository implements ItemRepository {
     late final List<QueryDocumentSnapshot<FirestoreItemModel>> docs;
     late final int totalCount;
     FirestoreItemsCursor? nextCursor;
-    if (query.itemsOrder.key == ItemOrderKey.wishDate) {
-      // アプリで並べるため全件を読む。続きのページは読み直さない
-      final sortedDocs = switch (previous) {
+    var orderedQuery = itemsQuery;
+    for (final (:field, :descending) in itemsOrderBy(query)) {
+      orderedQuery = orderedQuery.orderBy(field, descending: descending);
+    }
+    if (query.itemsOrder.key == ItemOrderKey.wishDate ||
+        needsPurchaseToFilter(ageGroup, query.purchaseStatuses)) {
+      // アプリで並べる・絞り込むため全件を読む。続きのページは読み直さない
+      final allDocs = switch (previous) {
         FirestoreSortedCursor(:final rest) => rest,
-        _ =>
-          (await itemsQuery.get(_fromServer)).docs.toList()..sort(
-            (left, right) => compareWishDates(
-              left.data().wishDate,
-              right.data().wishDate,
-              descending: query.itemsOrder.sortOrder == SortOrder.desc,
-            ),
-          ),
+        _ => await _fetchAllItems(
+          orderedQuery,
+          groupId: groupId,
+          ageGroup: ageGroup,
+          query: query,
+        ),
       };
-      docs = sortedDocs.take(pageSize).toList();
-      totalCount = previous?.totalCount ?? sortedDocs.length;
-      if (sortedDocs.length > pageSize) {
+      docs = allDocs.take(pageSize).toList();
+      totalCount = previous?.totalCount ?? allDocs.length;
+      if (allDocs.length > pageSize) {
         nextCursor = FirestoreSortedCursor(
-          rest: sortedDocs.sublist(pageSize),
+          rest: allDocs.sublist(pageSize),
           totalCount: totalCount,
         );
       }
@@ -70,10 +73,7 @@ class FirebaseItemRepository implements ItemRepository {
       // 全件数の取得は最初のページだけにする
       totalCount =
           previous?.totalCount ?? (await itemsQuery.count().get()).count ?? 0;
-      var pageQuery = itemsQuery;
-      for (final (:field, :descending) in itemsOrderBy(query)) {
-        pageQuery = pageQuery.orderBy(field, descending: descending);
-      }
+      var pageQuery = orderedQuery;
       if (previous case FirestoreQueryCursor(:final last)) {
         pageQuery = pageQuery.startAfterDocument(last);
       }
@@ -127,6 +127,41 @@ class FirebaseItemRepository implements ItemRepository {
       totalCount: totalCount,
       nextCursor: nextCursor,
     );
+  }
+
+  /// 全件を読み、クエリではできない並び替えと絞り込みをする
+  Future<List<QueryDocumentSnapshot<FirestoreItemModel>>> _fetchAllItems(
+    Query<FirestoreItemModel> itemsQuery, {
+    required GroupId groupId,
+    required AgeGroup ageGroup,
+    required ItemsSearchQuery query,
+  }) async {
+    final docs = (await itemsQuery.get(_fromServer)).docs.toList();
+    if (query.itemsOrder.key == ItemOrderKey.wishDate) {
+      docs.sort(
+        (left, right) => compareWishDates(
+          left.data().wishDate,
+          right.data().wishDate,
+          descending: query.itemsOrder.sortOrder == SortOrder.desc,
+        ),
+      );
+    }
+    if (needsPurchaseToFilter(ageGroup, query.purchaseStatuses)) {
+      final purchases = await fetchPurchasesForViewer(
+        ageGroup: ageGroup,
+        itemIds: [for (final doc in docs) ItemId(doc.id)],
+        fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+          groupId: groupId,
+          itemIds: itemIds,
+        ),
+      );
+      docs.retainWhere(
+        (doc) => query.purchaseStatuses.contains(
+          purchases[ItemId(doc.id)].status(AgeGroup.adult),
+        ),
+      );
+    }
+    return docs;
   }
 
   @override
@@ -183,14 +218,26 @@ class FirebaseItemRepository implements ItemRepository {
         .read(itemCollectionRefProvider(groupId: groupId))
         .get(_fromServer);
 
-    return [
+    final matched = [
       for (final doc in snapshot.docs)
-        if (hasNormalizedUrl(doc.data().urls, urls))
-          doc.data().toDomainModel(
-            purchaseStatus: ageGroup == AgeGroup.adult
-                ? doc.data().purchaseStatus
-                : doc.data().childViewPurchaseStatus,
-          ),
+        if (hasNormalizedUrl(doc.data().urls, urls)) doc,
+    ];
+    final purchases = await fetchPurchasesForViewer(
+      ageGroup: ageGroup,
+      itemIds: [for (final doc in matched) ItemId(doc.id)],
+      fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+        groupId: groupId,
+        itemIds: itemIds,
+      ),
+    );
+
+    return [
+      for (final doc in matched)
+        doc.data().toDomainModel(
+          purchaseStatus: ageGroup == AgeGroup.adult
+              ? purchases[ItemId(doc.id)].status(ageGroup)
+              : doc.data().childViewPurchaseStatus,
+        ),
     ];
   }
 
@@ -226,7 +273,6 @@ class FirebaseItemRepository implements ItemRepository {
       wanterName: normalizeWanterName(wanterName),
       wishSeason: wishSeason,
       wishDate: wishDate,
-      purchaseStatus: PurchaseStatus.notPurchased,
       childViewPurchaseStatus: PurchaseStatus.notPurchased,
     );
 
@@ -349,14 +395,13 @@ Filter itemsSearchFilter({
   required AgeGroup ageGroup,
   required ItemsSearchQuery query,
 }) {
-  final purchaseStatusField = switch (ageGroup) {
-    AgeGroup.child => 'childViewPurchaseStatus',
-    AgeGroup.adult => 'purchaseStatus',
-  };
   final filters = [
     Filter(
-      purchaseStatusField,
-      whereIn: query.purchaseStatuses.map((e) => e.name),
+      'childViewPurchaseStatus',
+      whereIn: childViewStatuses(
+        ageGroup,
+        query.purchaseStatuses,
+      ).map((e) => e.name),
     ),
     if (query.minimumWishRank case final wishRank?)
       Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
@@ -380,6 +425,25 @@ Filter itemsSearchFilter({
     _ => throw StateError('Unexpected number of filters: ${filters.length}'),
   };
 }
+
+/// クエリの結果を、購入情報でさらに絞り込む必要があるか
+///
+/// 大人と子どもの状況が違うのはサプライズの予定 (大人は「購入予定」、子どもは
+/// 「未購入」) だけ。大人がその片方だけを選んだ場合は、クエリでは区別できない。
+bool needsPurchaseToFilter(AgeGroup ageGroup, List<PurchaseStatus> statuses) =>
+    ageGroup == AgeGroup.adult &&
+    statuses.contains(PurchaseStatus.notPurchased) !=
+        statuses.contains(PurchaseStatus.purchasePlan);
+
+/// クエリで指定する、子どもに見せる状況
+///
+/// 購入情報で絞り込む場合は、サプライズの予定を含むように「未購入」も読む
+List<PurchaseStatus> childViewStatuses(
+  AgeGroup ageGroup,
+  List<PurchaseStatus> statuses,
+) => needsPurchaseToFilter(ageGroup, statuses)
+    ? {...statuses, PurchaseStatus.notPurchased}.toList()
+    : statuses;
 
 /// ほしい人の名前が一致する条件
 ///
