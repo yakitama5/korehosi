@@ -169,6 +169,40 @@ void main() {
     expect(session.currentGroupId, leavingGroupId);
   });
 
+  test('buildShareLink sends a preview without identifying details', () async {
+    final service = _FakeDeepLinkService();
+    final container = ProviderContainer(
+      overrides: [
+        groupRepositoryProvider.overrideWithValue(
+          _FakeGroupRepository(groups: {}, addedShareLinkId: 'secret-id'),
+        ),
+        deepLinkServiceProvider.overrideWithValue(service),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final link = await container
+        .read(groupUsecaseProvider)
+        .buildShareLink(
+          groupId: leavingGroupId,
+          locationBuilder: (id) => '/share_link/$id',
+        );
+
+    expect(link, 'short-url');
+    expect(service.uri, Uri.parse('/share_link/secret-id'));
+    expect(service.title, 'これほしい！への招待');
+    expect(service.description, 'リンクを開くと、ほしいものリストのグループに参加できます');
+    expect(service.imageUrl, '/icons/Icon-512.png');
+    for (final text in [
+      service.title!,
+      service.description!,
+      service.imageUrl!,
+    ]) {
+      expect(text, isNot(contains('secret-id')));
+      expect(text, isNot(contains(leavingGroupId.value)));
+    }
+  });
+
   group('findJoinedGroupId', () {
     final shareLinkId = ShareLinkId('invite');
 
@@ -239,10 +273,15 @@ Group _group(GroupId id, {required UserId ownerId}) => Group(
 );
 
 class _FakeGroupRepository implements GroupRepository {
-  _FakeGroupRepository({required this.groups, this.shareLink});
+  _FakeGroupRepository({
+    required this.groups,
+    this.shareLink,
+    this.addedShareLinkId,
+  });
 
   final Map<GroupId, Group> groups;
   final Stream<ShareLink?>? shareLink;
+  final String? addedShareLinkId;
   GroupId? leftGroupId;
   UserId? leftUserId;
   GroupId? deletedGroupId;
@@ -270,7 +309,7 @@ class _FakeGroupRepository implements GroupRepository {
   Future<String> addShareLink({
     required GroupId groupId,
     required int validDays,
-  }) => throw UnimplementedError();
+  }) async => addedShareLinkId!;
 
   @override
   Future<void> delete({required GroupId groupId}) async {
@@ -330,4 +369,28 @@ class _FakeUserSessionRepository implements UserSessionRepository {
     required UserId userId,
     required DateTime dateTime,
   }) => throw UnimplementedError();
+}
+
+class _FakeDeepLinkService implements DeepLinkService {
+  Uri? uri;
+  String? title;
+  String? description;
+  String? imageUrl;
+
+  @override
+  Future<String> buildLink({
+    required Uri uri,
+    required String title,
+    required String description,
+    String? imageUrl,
+  }) async {
+    this.uri = uri;
+    this.title = title;
+    this.description = description;
+    this.imageUrl = imageUrl;
+    return 'short-url';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

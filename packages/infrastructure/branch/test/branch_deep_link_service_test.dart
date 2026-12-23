@@ -24,4 +24,21 @@ void main() {
       }
     });
   });
+
+  test('buildBranchUniversalObject sets a non-indexed preview', () {
+    final map = buildBranchUniversalObject(
+      canonicalIdentifier: 'id',
+      uri: Uri.parse('https://example.com/share_link/abc'),
+      title: 'title',
+      description: 'description',
+      imageUrl: 'https://example.com/icons/Icon-512.png',
+    ).toMap();
+
+    expect(map['canonicalUrl'], 'https://example.com/share_link/abc');
+    expect(map['title'], 'title');
+    expect(map['contentDescription'], 'description');
+    expect(map['imageUrl'], 'https://example.com/icons/Icon-512.png');
+    expect(map['publiclyIndex'], isFalse);
+    expect(map['locallyIndex'], isFalse);
+  });
 }

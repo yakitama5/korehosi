@@ -418,7 +418,7 @@ class _FakeDeepLinkService implements DeepLinkService {
   Future<Uri?> fetchInitialLink() => throw UnimplementedError();
 
   @override
-  Future<String> buildLink({required Uri uri}) => throw UnimplementedError();
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeUserRepository implements UserRepository {

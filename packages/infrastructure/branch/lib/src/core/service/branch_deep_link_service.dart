@@ -13,20 +13,44 @@ Uri? parseBranchSessionLink(Map<dynamic, dynamic> data) {
   return Uri.tryParse(url);
 }
 
+/// 共有リンクのコンテンツ情報を組み立てる
+///
+/// 招待は検索対象にしないため、indexは無効にする。
+BranchUniversalObject buildBranchUniversalObject({
+  required String canonicalIdentifier,
+  required Uri uri,
+  required String title,
+  required String description,
+  String? imageUrl,
+}) => BranchUniversalObject(
+  canonicalIdentifier: canonicalIdentifier,
+  canonicalUrl: uri.toString(),
+  title: title,
+  contentDescription: description,
+  imageUrl: imageUrl ?? '',
+  contentMetadata: BranchContentMetaData(),
+  publiclyIndex: false,
+  locallyIndex: false,
+);
+
 class BranchDeepLinkService implements DeepLinkService {
   const BranchDeepLinkService(this.ref);
 
   final Ref ref;
 
   @override
-  Future<String> buildLink({required Uri uri}) async {
-    final canonicalIdentifier = uuid.v4();
-
-    final buo = BranchUniversalObject(
-      canonicalIdentifier: canonicalIdentifier,
-      canonicalUrl: uri.toString(),
-      title: 'Flutter Branch Plugin',
-      contentMetadata: BranchContentMetaData(),
+  Future<String> buildLink({
+    required Uri uri,
+    required String title,
+    required String description,
+    String? imageUrl,
+  }) async {
+    final buo = buildBranchUniversalObject(
+      canonicalIdentifier: uuid.v4(),
+      uri: uri,
+      title: title,
+      description: description,
+      imageUrl: imageUrl,
     );
     final lp = BranchLinkProperties(feature: 'sharing');
 

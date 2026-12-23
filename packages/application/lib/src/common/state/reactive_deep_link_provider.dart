@@ -14,7 +14,5 @@ class DeepLinkEvent {
 
 /// ディープリンク(購読)
 @riverpod
-Stream<DeepLinkEvent> reactiveDeepLink(Ref ref) => ref
-    .read(deepLinkServiceProvider)
-    .fetchDynamicLink()
-    .map(DeepLinkEvent.new);
+Stream<DeepLinkEvent> reactiveDeepLink(Ref ref) =>
+    ref.read(deepLinkServiceProvider).fetchDynamicLink().map(DeepLinkEvent.new);

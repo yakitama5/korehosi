@@ -77,6 +77,9 @@ class _Translations$group$en extends Translations$group$ja {
   // Translations
   @override
   String get hoge => 'hoge';
+  @override
+  late final _Translations$group$inviteLink$en inviteLink =
+      _Translations$group$inviteLink$en._(_root);
 }
 
 // Path: item
@@ -105,6 +108,22 @@ class _Translations$user$en extends Translations$user$ja {
   String get hoge => 'hoge';
 }
 
+// Path: group.inviteLink
+class _Translations$group$inviteLink$en
+    extends Translations$group$inviteLink$ja {
+  _Translations$group$inviteLink$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'Invitation to これほしい！';
+  @override
+  String get description => 'Open the link to join a wish list group.';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -114,6 +133,9 @@ extension on TranslationsEn {
   dynamic _flatMapFunction(String path) {
     return switch (path) {
       'group.hoge' => 'hoge',
+      'group.inviteLink.title' => 'Invitation to これほしい！',
+      'group.inviteLink.description' =>
+        'Open the link to join a wish list group.',
       'item.hoge' => 'hoge',
       'user.hoge' => 'hoge',
       _ => null,

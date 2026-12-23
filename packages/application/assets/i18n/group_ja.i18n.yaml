@@ -5,3 +5,6 @@ groupShareText: >-
 
   ${url:String}
 initialGroupName: "${userName: String}のグループ"
+inviteLink:
+  title: これほしい！への招待
+  description: リンクを開くと、ほしいものリストのグループに参加できます

@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:packages_application/i18n/strings.g.dart';
 import 'package:packages_application/src/common/config/web_app_config.dart';
 import 'package:packages_application/src/common/mixin/run_usecase_mixin.dart';
 import 'package:packages_application/src/group/config/group_config.dart';
@@ -242,7 +243,15 @@ class GroupUsecase with RunUsecaseMixin {
       // DynamicLinkの作成
       final path = locationBuilder(shareLinkId);
       final uri = Uri.parse(webAppConfig.appWebUrL + path);
-      return ref.read(deepLinkServiceProvider).buildLink(uri: uri);
+      // プレビューは第三者にも見えるため、グループ名や招待者名は含めない
+      return ref
+          .read(deepLinkServiceProvider)
+          .buildLink(
+            uri: uri,
+            title: i18n.group.inviteLink.title,
+            description: i18n.group.inviteLink.description,
+            imageUrl: '${webAppConfig.appWebUrL}/icons/Icon-512.png',
+          );
     },
   );
 
