@@ -41,4 +41,49 @@ void main() {
 
     expect(deleted, isTrue);
   });
+
+  final priceCases = <(String, Purchase?, String?)>[
+    ('no purchase', null, null),
+    ('purchase without price', _purchase(), null),
+    ('zero price', _purchase(price: 0), '¥0'),
+    ('price', _purchase(price: 1000), '¥1000'),
+  ];
+  for (final (name, purchase, expected) in priceCases) {
+    testWidgets('shows the price only when entered: $name', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ItemsListTile(item: _item(purchase: purchase)),
+          ),
+        ),
+      );
+
+      expect(
+        find.textContaining('¥'),
+        expected == null ? findsNothing : findsOne,
+      );
+      if (expected != null) {
+        expect(find.text(expected), findsOne);
+      }
+    });
+  }
 }
+
+Item _item({Purchase? purchase}) => Item(
+  id: ItemId('item'),
+  name: 'item name',
+  wishRank: 1,
+  purchase: purchase,
+  purchaseStatus: PurchaseStatus.notPurchased,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+Purchase _purchase({int? price}) => Purchase(
+  id: PurchaseId('item'),
+  price: price,
+  surprise: false,
+  uid: 'uid',
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);

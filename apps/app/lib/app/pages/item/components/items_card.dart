@@ -59,10 +59,11 @@ class ItemsCard extends StatelessWidget {
               ignoreGestures: true,
               onRatingUpdate: (value) {},
             ),
-            Text(
-              i18n.item.common.currencyFormat(price: item.purchase?.price ?? 0),
-              style: tt.bodyMedium,
-            ),
+            if (item.purchase?.price case final price?)
+              Text(
+                i18n.item.common.currencyFormat(price: price),
+                style: tt.bodyMedium,
+              ),
           ],
         ),
       ),

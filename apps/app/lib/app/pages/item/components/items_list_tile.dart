@@ -53,9 +53,10 @@ class ItemsListTile extends StatelessWidget with PresentationMixin {
                   fit: BoxFit.cover,
                 ),
         ),
-        subtitle: Text(
-          i18n.item.common.currencyFormat(price: item.purchase?.price ?? 0),
-        ),
+        subtitle: switch (item.purchase?.price) {
+          null => null,
+          final price => Text(i18n.item.common.currencyFormat(price: price)),
+        },
       ),
     );
   }
