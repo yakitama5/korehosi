@@ -129,6 +129,15 @@
     "simctl",
     "startswith",
     "udid",
-    "xcrun"
+    "xcrun",
+    "applinks",
+    "dbdesign",
+    "pbxproj",
+    "Referer",
+    "userinfo",
+    "admob",
+    "Hoshii",
+    "Kore",
+    "xcprivacy"
   ]
 }
