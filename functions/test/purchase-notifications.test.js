@@ -285,6 +285,7 @@ describe('purchase notifications', () => {
     ['the item was deleted', {item: null}],
     ['the group was deleted', {group: null}],
     ['the status was changed again', {purchase: null}],
+    ['someone else reserved it since', {purchase: {...planned, uid: 'parent'}}],
     ['the event is older than an hour', {},
       {time: new Date(now.getTime() - 61 * 60 * 1000)}],
   ]) {

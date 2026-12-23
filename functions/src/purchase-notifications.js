@@ -140,6 +140,8 @@ function createPurchaseNotificationHandler({
     if (getPurchaseStatus(current) !== status) return;
 
     const actorUid = (after.exists ? after : before).data().uid;
+    // Reserved again by someone else: their own event notifies it.
+    if (current.exists && current.data().uid !== actorUid) return;
     const joinUids = Array.isArray(group.data().joinUids) ?
       group.data().joinUids : [];
     const recipients = await adultRecipients(
