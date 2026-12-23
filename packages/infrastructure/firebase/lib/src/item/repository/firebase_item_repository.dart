@@ -100,16 +100,7 @@ class FirebaseItemRepository implements ItemRepository {
         final purchase = purchases[ItemId(e.id)];
 
         // 画像をURL化
-        final storage = ref.read(firebaseStorageProvider);
-        final images = await Future.wait<ItemImage>(
-          e.data().imagesPath?.map((path) async {
-                final id = ImageId(path);
-                final url = await storage.ref(path).getDownloadURL();
-
-                return ItemImage(id: id, url: url);
-              }).toList() ??
-              List.empty(),
-        );
+        final images = await fetchItemImages(e.data().imagesPath, _downloadUrl);
 
         return e.data().toDomainModel(
           purchase: purchase,
@@ -152,16 +143,7 @@ class FirebaseItemRepository implements ItemRepository {
         : null;
 
     // 画像をURL化
-    final storage = ref.read(firebaseStorageProvider);
-    final images = await Future.wait<ItemImage>(
-      item.imagesPath?.map((path) async {
-            final id = ImageId(path);
-            final url = await storage.ref(path).getDownloadURL();
-
-            return ItemImage(id: id, url: url);
-          }).toList() ??
-          List.empty(),
-    );
+    final images = await fetchItemImages(item.imagesPath, _downloadUrl);
     return item.toDomainModel(
       purchaseStatus: ageGroup == AgeGroup.adult
           ? purchase.status(ageGroup)
@@ -278,12 +260,19 @@ class FirebaseItemRepository implements ItemRepository {
     final imageIds = images?.map((e) => e.id).toList() ?? List<ImageId>.empty();
     final joinImageIds = imageIds + uploadImageIds;
 
+    // Storageに無い画像は画面に出ず、利用者は消していないため残す
+    final missingPaths = await findMissingImagePaths([
+      ...?prevItem.data()!.imagesPath?.where(
+        (path) => !joinImageIds.contains(ImageId(path)),
+      ),
+    ], _downloadUrl);
+
     // Firestore用のモデルに変換
     final docModel = FirestoreItemModel(
       id: itemId.value,
       name: name,
       wishRank: wishRank,
-      imagesPath: joinImageIds.map((e) => e.value).toList(),
+      imagesPath: [...joinImageIds.map((e) => e.value), ...missingPaths],
       memo: memo,
       urls: urls,
       urlThumbnails: urlThumbnails,
@@ -319,6 +308,9 @@ class FirebaseItemRepository implements ItemRepository {
           .get()
           .then((snap) => snap.docs.map((doc) => doc.data().name).toList());
 
+  Future<String> _downloadUrl(String path) =>
+      ref.read(firebaseStorageProvider).ref(path).getDownloadURL();
+
   Future<List<ImageId>> _uploadItemImage(
     List<XFile>? uploadImages,
     GroupId groupId,
@@ -333,6 +325,54 @@ class FirebaseItemRepository implements ItemRepository {
           }).toList() ??
           [],
     );
+  }
+}
+
+/// 画像をURL化する。Storageに無い画像は、一覧全体を失敗させずに飛ばす。
+Future<List<ItemImage>> fetchItemImages(
+  List<String>? paths,
+  Future<String> Function(String path) downloadUrl,
+) async {
+  final images = await Future.wait(
+    (paths ?? const <String>[]).map((path) async {
+      final url = await _downloadUrlIfExists(path, downloadUrl);
+      return url == null ? null : ItemImage(id: ImageId(path), url: url);
+    }),
+  );
+  return images.nonNulls.toList();
+}
+
+/// [paths]のうち、Storageに無いと確認できた画像
+///
+/// 編集で外した画像の確認に使う。確認できない場合は、利用者の操作どおり外す。
+Future<List<String>> findMissingImagePaths(
+  List<String> paths,
+  Future<String> Function(String path) downloadUrl,
+) async {
+  final missing = await Future.wait(
+    paths.map((path) async {
+      try {
+        final url = await _downloadUrlIfExists(path, downloadUrl);
+        return url == null ? path : null;
+      } on FirebaseException {
+        return null;
+      }
+    }),
+  );
+  return missing.nonNulls.toList();
+}
+
+Future<String?> _downloadUrlIfExists(
+  String path,
+  Future<String> Function(String path) downloadUrl,
+) async {
+  try {
+    return await downloadUrl(path);
+  } on FirebaseException catch (e) {
+    if (e.code != 'object-not-found') {
+      rethrow;
+    }
+    return null;
   }
 }
 
