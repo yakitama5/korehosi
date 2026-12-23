@@ -111,6 +111,8 @@ class Translations$item$ja {
       Translations$item$itemEditPage$ja.internal(_root);
   late final Translations$item$purchasePage$ja purchasePage =
       Translations$item$purchasePage$ja.internal(_root);
+  late final Translations$item$reserveSheet$ja reserveSheet =
+      Translations$item$reserveSheet$ja.internal(_root);
   late final Translations$item$purchaseConflict$ja purchaseConflict =
       Translations$item$purchaseConflict$ja.internal(_root);
 }
@@ -383,6 +385,9 @@ class Translations$item$itemPage$ja {
   /// ja: '購入/購入予定'
   String get purchase => '購入/購入予定';
 
+  /// ja: '購入予定にする'
+  String get reserve => '購入予定にする';
+
   late final Translations$item$itemPage$transfer$ja transfer =
       Translations$item$itemPage$transfer$ja.internal(_root);
 }
@@ -431,6 +436,21 @@ class Translations$item$purchasePage$ja {
 
   /// ja: '予約した人だけが編集・解除できます'
   String get reservedByOther => '予約した人だけが編集・解除できます';
+}
+
+// Path: item.reserveSheet
+class Translations$item$reserveSheet$ja {
+  Translations$item$reserveSheet$ja.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// ja: '詳しく入力'
+  String get detail => '詳しく入力';
+
+  /// ja: '購入予定にしました'
+  String get success => '購入予定にしました';
 }
 
 // Path: item.purchaseConflict
@@ -1170,6 +1190,7 @@ extension on Translations {
       'item.itemPage.purchaseSection.title' => '購入/購入予定情報',
       'item.itemPage.purchaseSection.message' => '以降の内容はグループ内の大人にだけ表示されます',
       'item.itemPage.purchase' => '購入/購入予定',
+      'item.itemPage.reserve' => '購入予定にする',
       'item.itemPage.transfer.menu' => '別のグループへ',
       'item.itemPage.transfer.copy' => '別のグループにコピー',
       'item.itemPage.transfer.move' => '別のグループに移動',
@@ -1188,6 +1209,8 @@ extension on Translations {
       'item.purchasePage.purchasePlanDate.hint' => '予定日が決まっている場合に入力して下さい',
       'item.purchasePage.sentDate.hint' => 'わたした日を入力すると「購入済」になります',
       'item.purchasePage.reservedByOther' => '予約した人だけが編集・解除できます',
+      'item.reserveSheet.detail' => '詳しく入力',
+      'item.reserveSheet.success' => '購入予定にしました',
       'item.purchaseConflict.title' => '登録できませんでした',
       'item.purchaseConflict.reservedBy' => ({
         required String name,

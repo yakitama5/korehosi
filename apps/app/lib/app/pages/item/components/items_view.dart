@@ -4,13 +4,16 @@ import 'package:flutter_app/app/pages/item/components/items_empty_view.dart';
 import 'package:flutter_app/app/pages/item/components/items_error_list_tile.dart';
 import 'package:flutter_app/app/pages/item/components/items_group_selection_warning_listener.dart';
 import 'package:flutter_app/app/pages/item/components/items_list_tile.dart';
+import 'package:flutter_app/app/pages/item/components/reserve_purchase_bottom_sheet.dart';
 import 'package:flutter_app/app/routes/importer.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/user.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/designsystem.dart';
 import 'package:packages_domain/item.dart';
+import 'package:packages_domain/user.dart';
 
 class ItemsView extends HookConsumerWidget {
   const ItemsView({super.key, required this.viewLayout});
@@ -19,9 +22,14 @@ class ItemsView extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // タイルは一覧の更新で作り直されるため、シートの呼び出し元には一覧を使う
+    final listContext = context;
+
     // 先頭ページを固定で取得
     // エラーハンドリングはコンテンツ取得部分で行うため`valueOrNull`で無視する
     final result = ref.watch(searchItemsProvider(page: 1)).value;
+    final isAdult =
+        ref.watch(authUserProvider).value?.ageGroup == AgeGroup.adult;
 
     return Nested(
       children: const [
@@ -44,11 +52,20 @@ class ItemsView extends HookConsumerWidget {
               }
 
               final item = data.items[indexInPage];
+              // 購入情報を扱えるのは大人で、未予約のものだけ
+              final onReserve = isAdult && item.purchase == null
+                  ? () => ReservePurchaseBottomSheet.show(
+                      context: listContext,
+                      ref: ref,
+                      item: item,
+                    )
+                  : null;
               return switch (viewLayout) {
                 ViewLayout.grid => ItemsCard(
                   key: ValueKey(item),
                   item: item,
                   onTap: () => onSelect(context, ref, item.id),
+                  onReserve: onReserve,
                 ),
                 ViewLayout.list => ItemsListTile(
                   key: ValueKey(item),
@@ -56,6 +73,7 @@ class ItemsView extends HookConsumerWidget {
                   onTap: () => onSelect(context, ref, item.id),
                   onDelete: () =>
                       ref.read(itemUsecaseProvider).delete(itemId: item.id),
+                  onReserve: onReserve,
                 ),
               };
             },

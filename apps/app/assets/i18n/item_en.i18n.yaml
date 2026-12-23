@@ -8,6 +8,11 @@ purchasePage:
   sentDate:
     hint: Entering the date you gave it marks the item as purchased
   reservedByOther: Only the person who reserved it can edit or release it
+itemPage:
+  reserve: Plan to buy
+reserveSheet:
+  detail: Enter details
+  success: Added to your purchase plans
 purchaseConflict:
   title: Couldn't register
   reservedBy: "${name:String} registered the purchase first."

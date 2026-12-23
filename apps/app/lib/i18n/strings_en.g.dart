@@ -122,6 +122,12 @@ class _Translations$item$en extends Translations$item$ja {
   late final _Translations$item$purchasePage$en purchasePage =
       _Translations$item$purchasePage$en._(_root);
   @override
+  late final _Translations$item$itemPage$en itemPage =
+      _Translations$item$itemPage$en._(_root);
+  @override
+  late final _Translations$item$reserveSheet$en reserveSheet =
+      _Translations$item$reserveSheet$en._(_root);
+  @override
   late final _Translations$item$purchaseConflict$en purchaseConflict =
       _Translations$item$purchaseConflict$en._(_root);
 }
@@ -199,6 +205,35 @@ class _Translations$item$purchasePage$en
   @override
   String get reservedByOther =>
       'Only the person who reserved it can edit or release it';
+}
+
+// Path: item.itemPage
+class _Translations$item$itemPage$en extends Translations$item$itemPage$ja {
+  _Translations$item$itemPage$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get reserve => 'Plan to buy';
+}
+
+// Path: item.reserveSheet
+class _Translations$item$reserveSheet$en
+    extends Translations$item$reserveSheet$ja {
+  _Translations$item$reserveSheet$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get detail => 'Enter details';
+  @override
+  String get success => 'Added to your purchase plans';
 }
 
 // Path: item.purchaseConflict
@@ -571,6 +606,9 @@ extension on TranslationsEn {
         'Entering the date you gave it marks the item as purchased',
       'item.purchasePage.reservedByOther' =>
         'Only the person who reserved it can edit or release it',
+      'item.itemPage.reserve' => 'Plan to buy',
+      'item.reserveSheet.detail' => 'Enter details',
+      'item.reserveSheet.success' => 'Added to your purchase plans',
       'item.purchaseConflict.title' => 'Couldn\'t register',
       'item.purchaseConflict.reservedBy' => ({
         required String name,

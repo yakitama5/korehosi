@@ -187,8 +187,7 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
           }
         } on BusinessException catch (e) {
           final conflicted =
-              e.exceptionType ==
-              BusinessExceptionType.purchaseAlreadyReserved;
+              e.exceptionType == BusinessExceptionType.purchaseAlreadyReserved;
           if (!conflicted || !context.mounted) {
             rethrow;
           }

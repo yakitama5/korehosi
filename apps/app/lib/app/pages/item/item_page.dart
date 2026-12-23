@@ -3,6 +3,7 @@ import 'package:flutter_app/app/pages/item/components/item_detail_pager.dart';
 import 'package:flutter_app/app/pages/item/components/item_images.dart';
 import 'package:flutter_app/app/pages/item/components/item_transfer_group_bottom_sheet.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
+import 'package:flutter_app/app/pages/item/components/reserve_purchase_bottom_sheet.dart';
 import 'package:flutter_app/app/pages/item/extension/purchase_status_icon_extension.dart';
 import 'package:flutter_app/app/routes/src/routes_data.dart';
 import 'package:flutter_app/i18n/strings.g.dart';
@@ -420,6 +421,19 @@ class _PurchaseFab extends HookConsumerWidget {
     final purchase = item.purchase;
     if (isChild || (purchase != null && purchase.uid != user.id.value)) {
       return const SizedBox.shrink();
+    }
+
+    // 未予約の場合は最小限の確認で購入予定にする
+    if (purchase == null) {
+      return FloatingActionButton.extended(
+        onPressed: () => ReservePurchaseBottomSheet.show(
+          context: context,
+          ref: ref,
+          item: item,
+        ),
+        icon: const Icon(Icons.add_shopping_cart),
+        label: Text(i18n.item.itemPage.reserve),
+      );
     }
 
     return FloatingActionButton.extended(

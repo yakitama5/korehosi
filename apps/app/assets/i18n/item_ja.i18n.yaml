@@ -39,6 +39,7 @@ itemPage:
     title: 購入/購入予定情報
     message: 以降の内容はグループ内の大人にだけ表示されます
   purchase: 購入/購入予定
+  reserve: 購入予定にする
   transfer:
     menu: 別のグループへ
     copy: 別のグループにコピー
@@ -65,6 +66,9 @@ purchasePage:
   sentDate:
     hint: わたした日を入力すると「購入済」になります
   reservedByOther: 予約した人だけが編集・解除できます
+reserveSheet:
+  detail: 詳しく入力
+  success: 購入予定にしました
 purchaseConflict:
   title: 登録できませんでした
   reservedBy: "${name:String}さんが先に購入情報を登録しました。"

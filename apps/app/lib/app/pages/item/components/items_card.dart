@@ -9,10 +9,13 @@ import 'package:packages_domain/item.dart';
 import 'package:reactive_flutter_rating_bar/reactive_flutter_rating_bar.dart';
 
 class ItemsCard extends StatelessWidget {
-  const ItemsCard({super.key, required this.item, this.onTap});
+  const ItemsCard({super.key, required this.item, this.onTap, this.onReserve});
 
   final Item item;
   final VoidCallback? onTap;
+
+  /// 指定した場合のみ「購入予定にする」ボタンを表示する
+  final VoidCallback? onReserve;
 
   @override
   Widget build(BuildContext context) {
@@ -21,20 +24,34 @@ class ItemsCard extends StatelessWidget {
     // 画像は先頭1件を利用する
     final imageUrl = item.primaryImageUrl;
 
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: (imageUrl == null)
+          ? const ItemsEmptyImage(
+              width: double.infinity,
+              height: double.infinity,
+            )
+          : NetworkImageWithPlaceholder(imageUrl: imageUrl, fit: BoxFit.cover),
+    );
+
     return _ItemsCommonStyleCard(
       onTap: onTap,
-      head: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: (imageUrl == null)
-            ? const ItemsEmptyImage(
-                width: double.infinity,
-                height: double.infinity,
-              )
-            : NetworkImageWithPlaceholder(
-                imageUrl: imageUrl,
-                fit: BoxFit.cover,
-              ),
-      ),
+      head: onReserve == null
+          ? image
+          : Stack(
+              children: [
+                image,
+                PositionedDirectional(
+                  top: 4,
+                  end: 4,
+                  child: IconButton.filledTonal(
+                    onPressed: onReserve,
+                    tooltip: i18n.item.itemPage.reserve,
+                    icon: const Icon(Icons.add_shopping_cart),
+                  ),
+                ),
+              ],
+            ),
       bottom: Padding(
         padding: const EdgeInsetsDirectional.only(
           start: 8,

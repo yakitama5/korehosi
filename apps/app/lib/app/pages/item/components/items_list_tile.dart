@@ -13,11 +13,15 @@ class ItemsListTile extends StatelessWidget with PresentationMixin {
     required this.item,
     this.onTap,
     this.onDelete,
+    this.onReserve,
   });
 
   final Item item;
   final VoidCallback? onTap;
   final Future<void> Function()? onDelete;
+
+  /// 指定した場合のみ「購入予定にする」ボタンを表示する
+  final VoidCallback? onReserve;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,13 @@ class ItemsListTile extends StatelessWidget with PresentationMixin {
           null => null,
           final price => Text(i18n.item.common.currencyFormat(price: price)),
         },
+        trailing: onReserve == null
+            ? null
+            : IconButton(
+                onPressed: onReserve,
+                tooltip: i18n.item.itemPage.reserve,
+                icon: const Icon(Icons.add_shopping_cart),
+              ),
       ),
     );
   }
