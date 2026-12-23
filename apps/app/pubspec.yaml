@@ -83,11 +83,17 @@ dev_dependencies:
   go_router_builder: ^4.5.3
   infrastructure_firebase:
     path: ../../packages/infrastructure/firebase
+  infrastructure_share:
+    path: ../../packages/infrastructure/share
+  infrastructure_shared_preferences:
+    path: ../../packages/infrastructure/shared_preferences
   json_serializable: ^6.15.2
+  logger: ^2.8.0
   patrol: ^4.11.0
   pedantic_mono: ^1.38.1
   # reactive_forms_generator: ^8.1.0-beta0
   riverpod_generator: ^4.0.9
+  shared_preferences: ^2.5.6
   slang_build_runner: ^4.19.0
 
 flutter:

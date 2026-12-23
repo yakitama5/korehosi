@@ -9,6 +9,7 @@ import 'package:flutter_app/i18n/strings.g.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/common.dart';
 import 'package:packages_application/i18n.dart';
@@ -44,6 +45,7 @@ class ShareApp {
   final session = FakeSessionRepository();
   final groups = <GroupId, Group>{};
   final joinedInvites = <String>[];
+  final analytics = <Invocation>[];
   DateTime now = DateTime(2026, 12, 23, 12);
   late final ProviderContainer container;
 
@@ -70,6 +72,8 @@ class ShareApp {
     List<String> groupNames = const ['家族'],
     List<String> shared = const [],
     void Function(ShareApp app)? prepare,
+    // 受信の受け口と保存に実物を使う場合に指定する
+    List<Override>? shareOverrides,
   }) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1;
@@ -100,7 +104,7 @@ class ShareApp {
         itemRepositoryProvider.overrideWithValue(app.items),
         userSessionRepositoryProvider.overrideWithValue(app.session),
         themeRepositoryProvider.overrideWithValue(_FakeThemeRepository()),
-        analyticsServiceProvider.overrideWithValue(_FakeAnalytics()),
+        analyticsServiceProvider.overrideWithValue(_FakeAnalytics(app)),
         messagingServiceProvider.overrideWithValue(_FakeMessaging()),
         appBuildConfigProvider.overrideWithValue(_config),
         clockProvider.overrideWithValue(() => app.now),
@@ -110,9 +114,12 @@ class ShareApp {
         initialNotificationMessageProvider.overrideWith(
           (ref) => app.initialNotification,
         ),
-        incomingShareReceiverProvider.overrideWithValue(app.receiver),
+        ...shareOverrides ??
+            [
+              incomingShareReceiverProvider.overrideWithValue(app.receiver),
+              pendingIncomingShareStoreProvider.overrideWithValue(app.store),
+            ],
         urlMetadataServiceProvider.overrideWithValue(app.metadata),
-        pendingIncomingShareStoreProvider.overrideWithValue(app.store),
         // 取得結果のキャッシュはタイマーが残るため、一覧は空にする
         searchItemsProvider.overrideWith((ref, page) => PageInfo.empty()),
       ],
@@ -491,8 +498,15 @@ class _FakeThemeRepository implements ThemeRepository {
 }
 
 class _FakeAnalytics implements AnalyticsService {
+  _FakeAnalytics(this.app);
+
+  final ShareApp app;
+
   @override
-  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+  dynamic noSuchMethod(Invocation invocation) {
+    app.analytics.add(invocation);
+    return Future<void>.value();
+  }
 }
 
 class _FakeMessaging implements MessagingService {
