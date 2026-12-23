@@ -87,6 +87,7 @@ class _Fab extends HookConsumerWidget with PresentationMixin {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return FloatingActionButton.extended(
+      heroTag: null,
       label: Text(i18n.group.groupsPage.createGroup),
       icon: const Icon(Icons.add),
       onPressed: () => onAdd(context, ref),
