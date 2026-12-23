@@ -17,13 +17,18 @@ const {
   Timestamp,
   and,
   collection,
+  deleteDoc,
   doc,
+  documentId,
   getCountFromServer,
+  getDoc,
   getDocs,
+  limit,
   or,
   orderBy,
   query,
   setDoc,
+  startAfter,
   where,
 } = require('firebase/firestore');
 
@@ -43,6 +48,8 @@ const items = {
   nullName: {wanterName: null, wishRank: 4, name: 'd', day: 4},
   emptyName: {wanterName: '', wishRank: 2, name: 'e', day: 5},
   noField: {wishRank: 3, name: 'f', day: 6},
+  wideSpace: {wanterName: '山田　太郎', wishRank: 4, name: 'h', day: 8},
+  narrowSpace: {wanterName: '山田 太郎', wishRank: 2, name: 'i', day: 9},
   bought: {
     wanterName: 'Hanako',
     wishRank: 3,
@@ -137,6 +144,33 @@ describe('item list query', () => {
         assert.deepEqual(await ids(search([rank, unset()])), ['nullName']);
       });
 
+      it('matches either space between names with every status', async () => {
+        const names = ['山田 太郎', '山田　太郎'];
+        // 3 statuses x 2 names is within the limit of disjunctions.
+        const target = query(
+          itemsOf(uid),
+          and(
+            where(statusField, 'in', [...statuses, 'purchased']),
+            where('wanterName', 'in', names),
+          ),
+          orderBy('createdAt', 'asc'),
+        );
+
+        assert.deepEqual(await ids(target), ['wideSpace', 'narrowSpace']);
+        assert.equal((await getCountFromServer(target)).data().count, 2);
+      });
+
+      it('combines the wanter, the wish rank and an order', async () => {
+        const rank = where('wishRank', '>=', 1);
+        const target = search(
+          [rank, named('Hanako')],
+          orderBy('name', 'asc'),
+          orderBy('wishRank', 'asc'),
+        );
+
+        assert.deepEqual(await ids(target), ['hanako5', 'hanako1']);
+      });
+
       it('supports every order', async () => {
         const cases = [
           ['createdAt', ['hanako1', 'hanako5']],
@@ -166,6 +200,103 @@ describe('item list query', () => {
       });
     });
   }
+
+  describe('paging', () => {
+    // Many items share a value, so only the document ID separates them.
+    const ids47 = Array.from({length: 47}, (_, i) => `p${100 + i}`);
+    const pageSize = 10;
+
+    before(async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        for (const [i, id] of ids47.entries()) {
+          await setDoc(doc(db, 'groups', 'family', 'items', id), {
+            wanterName: ['Page', 'Page', null, ''][i % 4],
+            wishRank: (i % 3) + 1,
+            name: `n${i % 5}`,
+            createdAt: Timestamp.fromDate(new Date(2026, 1, (i % 4) + 1)),
+            purchaseStatus: 'purchasePlan',
+            childViewPurchaseStatus: 'purchasePlan',
+          });
+          await setDoc(doc(db, 'groups', 'family', 'purchases', id), {
+            price: i,
+          });
+        }
+      });
+    });
+
+    const paged = async (filters, orders) => {
+      const found = [];
+      let last;
+      for (;;) {
+        const constraints = [...orders, limit(pageSize)];
+        if (last) {
+          constraints.push(startAfter(last));
+        }
+        const snapshot = await getDocs(
+          filtered('adult', 'purchaseStatus', filters, ...constraints),
+        );
+        found.push(...snapshot.docs.map((d) => d.id));
+        if (snapshot.size < pageSize) {
+          return found;
+        }
+        last = snapshot.docs[snapshot.size - 1];
+      }
+    };
+
+    it('reads the same items as a single query in every order', async () => {
+      const rank = where('wishRank', '>=', 2);
+      const filterCases = [[], [rank], [named('Page')], [rank, unset()]];
+      for (const field of ['createdAt', 'name', 'wishRank']) {
+        for (const direction of ['asc', 'desc']) {
+          for (const filters of filterCases) {
+            const orders = [orderBy(field, direction)];
+            if (filters.includes(rank) && field !== 'wishRank') {
+              orders.push(orderBy('wishRank', direction));
+            }
+            const all = await ids(
+              filtered('adult', 'purchaseStatus', filters, ...orders),
+            );
+
+            assert.ok(all.length > pageSize);
+            assert.deepEqual(await paged(filters, orders), all);
+          }
+        }
+      }
+    });
+
+    it('continues after the cursor document is deleted', async () => {
+      const orders = [orderBy('name', 'asc')];
+      const target = (...extra) =>
+        filtered('adult', 'purchaseStatus', [named('Page')], ...orders,
+          ...extra);
+      const all = await ids(target());
+      const first = await getDocs(target(limit(pageSize)));
+      const last = first.docs[pageSize - 1];
+      const deleted = (await getDoc(last.ref)).data();
+      const added = doc(itemsOf('adult'), 'p000');
+
+      await deleteDoc(last.ref);
+      await setDoc(added, {...deleted, name: 'n0'});
+      const rest = await ids(target(startAfter(last)));
+
+      assert.deepEqual(rest, all.slice(pageSize));
+      await deleteDoc(added);
+      await setDoc(last.ref, deleted);
+    });
+
+    it('lets only an adult member read purchases together', async () => {
+      const purchasesOf = (uid) => query(
+        collection(testEnv.authenticatedContext(uid).firestore(),
+          'groups', 'family', 'purchases'),
+        where(documentId(), 'in', [...ids47.slice(0, 29), 'missing']),
+      );
+
+      assert.equal((await getDocs(purchasesOf('adult'))).size, 29);
+      await assertFails(getDocs(purchasesOf('child')));
+      await assertFails(getDocs(purchasesOf('stranger')));
+    });
+  });
 
   it('rejects a user outside the group', async () => {
     for (const filter of [named('Hanako'), unset()]) {

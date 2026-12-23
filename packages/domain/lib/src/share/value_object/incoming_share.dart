@@ -1,0 +1,62 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'incoming_share.freezed.dart';
+
+/// native が受信1回ごとに採番するID
+extension type IncomingShareId(String value) {}
+
+/// 共有の受け口
+enum IncomingShareSource {
+  androidSend('android_send'),
+  iosShareExtension('ios_share_extension');
+
+  const IncomingShareSource(this.wireName);
+
+  /// native との受け渡しと永続化で使う名前
+  final String wireName;
+
+  static IncomingShareSource? byWireName(Object? wireName) {
+    for (final source in values) {
+      if (source.wireName == wireName) {
+        return source;
+      }
+    }
+    return null;
+  }
+}
+
+/// native から受け取る生データ
+@freezed
+abstract class RawIncomingShare with _$RawIncomingShare {
+  const factory RawIncomingShare({
+    required int v,
+    required String kind,
+    required IncomingShareId id,
+    required DateTime receivedAt,
+    required IncomingShareSource source,
+    required String text,
+  }) = _RawIncomingShare;
+
+  const RawIncomingShare._();
+
+  // 共有されたテキストはログや例外に出さない
+  @override
+  String toString() => 'RawIncomingShare(source: ${source.wireName})';
+}
+
+/// URLを取り出した後の受信
+@freezed
+abstract class IncomingShare with _$IncomingShare {
+  const factory IncomingShare({
+    required IncomingShareId id,
+    required DateTime receivedAt,
+    required IncomingShareSource source,
+    required Uri url,
+  }) = _IncomingShare;
+
+  const IncomingShare._();
+
+  // 共有されたURLはログや例外に出さない
+  @override
+  String toString() => 'IncomingShare(source: ${source.wireName})';
+}

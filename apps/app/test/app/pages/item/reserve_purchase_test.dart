@@ -72,7 +72,7 @@ void main() {
           searchItemsProvider.overrideWith(
             (ref, arg) => PageInfo(items: [item], totalCount: 1),
           ),
-          searchAllItemsProvider.overrideWith((ref) => <Item>[]),
+          itemSearchIndexProvider.overrideWith((ref, arg) => null),
           authUserProvider.overrideWith((ref) => _user(ageGroup)),
           currentGroupProvider.overrideWith((ref) => _group),
           joinGroupsProvider.overrideWith((ref) => null),

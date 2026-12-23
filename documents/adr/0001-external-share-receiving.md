@@ -104,7 +104,7 @@
 
 #### URL抽出の規則
 
-入力の先頭8,192 UTF-16コードユニットを走査する。候補は `http://` / `https://`（大文字小文字を区別しない）で始まり、空白（全角を含む）・改行・`<` `>` `"` の手前まで。最初の有効な候補を採る。有効とは、host があり、userinfo がなく、2,048文字以下のもの。
+入力の先頭8,192 UTF-16コードユニットを走査する。候補は `http://` / `https://`（大文字小文字を区別しない）で始まり、空白（全角を含む）・改行・`<` `>` `"` の手前まで。最初の有効な候補を採る。候補の末尾にある句読点（`。` `、` `．` `，` `.` `,` `!` `?` `！` `？` `;` `:` `；` `：`）と、候補内に対応する開き括弧がない閉じ括弧（`)` `）` `」` `』` `]` `】` `>`）は、文章の一部として除いてから判定する。対応の取れた括弧（`…/Foo_(bar)` など）は残す。有効とは、host があり、userinfo がなく、2,048文字以下のもの。
 
 | 入力 | 判定 | ユーザーへの表示 |
 |---|---|---|
@@ -141,7 +141,7 @@
 
 - `ACTION_SEND` + `text/plain` のみ。`SEND_MULTIPLE` と image は対象外。
 - `onCreate` と `onNewIntent` の両方で受ける。`onNewIntent` は `super` を呼び、Branch などの処理を残す。
-- 同じ Intent の再処理（Activity 再生成、最近使ったアプリからの再起動）を防ぐため、処理済み id を Intent extra と `savedInstanceState` に残し、`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` が付いた Intent は共有として処理しない。
+- 同じ Intent の再処理（Activity 再生成、最近使ったアプリからの再起動）を防ぐため、処理した Intent に extra を付け、保存状態がある `onCreate` では Intent を処理せず、`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` が付いた Intent は共有として処理しない。
 
 ### iOS（#145）
 

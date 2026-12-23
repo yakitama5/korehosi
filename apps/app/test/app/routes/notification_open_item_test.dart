@@ -183,7 +183,7 @@ class _Store extends Fake implements ItemRepository {
 
   @override
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,

@@ -1,5 +1,6 @@
 import 'package:packages_application/item.dart';
 import 'package:packages_domain/item.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
 /// 編集画面の初期値。Widgetのライフサイクルからフォーム生成を分離する。
 class ItemEditFormDraft {
@@ -29,9 +30,27 @@ class ItemEditFormDraft {
     urlThumbnails: {...?item?.urlThumbnails},
   );
 
+  /// 他アプリから共有されたURLで作り始める場合の初期値
+  factory ItemEditFormDraft.fromSharedUrl(Uri url) => ItemEditFormDraft(
+    model: ItemFormModel(
+      urls: [url.toString()],
+      images: [null],
+    ),
+    wishDate: null,
+    urlThumbnails: {},
+  );
+
   final ItemFormModel model;
   final DateTime? wishDate;
   final Map<String, String?> urlThumbnails;
+}
+
+/// 取得した値を自動で入力してよい項目か
+///
+/// 利用者が入力・変更した項目は上書きしない。
+bool canAutofill(AbstractControl<Object?> control) {
+  final value = control.value;
+  return !control.dirty && (value == null || value == '');
 }
 
 /// 保存処理へ渡す、検証済みフォーム値。

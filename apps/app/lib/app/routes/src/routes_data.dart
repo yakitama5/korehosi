@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:packages_application/group.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';

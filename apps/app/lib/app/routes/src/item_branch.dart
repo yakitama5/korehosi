@@ -71,23 +71,31 @@ class PurchaseRouteData extends GoRouteData with $PurchaseRouteData {
 }
 
 class ItemCreateRouteData extends GoRouteData with $ItemCreateRouteData {
-  const ItemCreateRouteData();
+  const ItemCreateRouteData({this.$extra});
 
   static const path = 'edit';
 
+  /// 他アプリからの共有で開く場合の受信ID。
+  /// URLは端末の状態保存に残さないよう、ここでは渡さない。
+  final String? $extra;
+
   @override
-  Page<void> buildPage(BuildContext context, GoRouterState state) =>
-      MaterialPage(
-        child: ProviderScope(
-          overrides: [
-            // 欲しい物のIDだけを指定
-            // 明細は依存Providerが勝手に処理してくれる
-            ItemDetailProviders.itemIdProvider.overrideWithValue(null),
-          ],
-          child: const ItemEditPage(),
-        ),
-        fullscreenDialog: true,
-      );
+  Page<void> buildPage(BuildContext context, GoRouterState state) {
+    final shareId = $extra == null ? null : IncomingShareId($extra!);
+    return MaterialPage(
+      child: ProviderScope(
+        // 同じ画面を別の受信で開き直した場合に作り直す
+        key: ValueKey(shareId),
+        overrides: [
+          // 欲しい物のIDだけを指定
+          // 明細は依存Providerが勝手に処理してくれる
+          ItemDetailProviders.itemIdProvider.overrideWithValue(null),
+        ],
+        child: ItemEditPage(shareId: shareId),
+      ),
+      fullscreenDialog: true,
+    );
+  }
 }
 
 class ItemEditRouteData extends GoRouteData with $ItemEditRouteData {

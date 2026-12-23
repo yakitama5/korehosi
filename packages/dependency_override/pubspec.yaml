@@ -17,6 +17,8 @@ dependencies:
     path: ../infrastructure/revenue_cat
   infrastructure_review:
     path: ../infrastructure/review
+  infrastructure_share:
+    path: ../infrastructure/share
   infrastructure_shared_preferences:
     path: ../infrastructure/shared_preferences
   packages_domain:

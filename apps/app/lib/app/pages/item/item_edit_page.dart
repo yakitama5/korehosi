@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_app/app/pages/item/components/incoming_share_dialogs.dart';
 import 'package:flutter_app/app/pages/item/components/item_image_carousel_slider.dart';
 import 'package:flutter_app/app/pages/item/components/items_empty_image.dart';
 import 'package:flutter_app/app/pages/item/components/rating_icon.dart';
@@ -15,6 +16,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nested/nested.dart';
 import 'package:packages_application/item.dart';
+import 'package:packages_application/share.dart';
 import 'package:packages_designsystem/i18n.dart';
 import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/item.dart';
@@ -26,7 +28,10 @@ part 'components/item_edit_image_section.dart';
 part 'components/item_edit_url_date_section.dart';
 
 class ItemEditPage extends HookConsumerWidget with RouteAware {
-  const ItemEditPage({super.key});
+  const ItemEditPage({super.key, this.shareId});
+
+  /// 他アプリからの共有で開いた場合の受信ID
+  final IncomingShareId? shareId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +42,7 @@ class ItemEditPage extends HookConsumerWidget with RouteAware {
 
     return item.when(
       data: (itemData) => _ItemForm(
+        shareId: shareId,
         item: itemData,
         titleData: itemId == null ? messages.createTitle : messages.editTitle,
       ),
@@ -49,16 +55,28 @@ class ItemEditPage extends HookConsumerWidget with RouteAware {
 
 /// 入力フォーム
 class _ItemForm extends HookConsumerWidget {
-  const _ItemForm({this.titleData, this.item});
+  const _ItemForm({this.titleData, this.item, this.shareId});
 
+  final IncomingShareId? shareId;
   final String? titleData;
   final Item? item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 入力中のフォームを作り直さないよう、共有されたURLは開いた時に1回だけ読む
+    final sharedUrl = useMemoized(() {
+      final id = shareId;
+      return id == null
+          ? null
+          : ref.read(incomingSharesProvider.notifier).findUrl(id);
+    }, [shareId]);
+    // URLを設定できた受信だけを、このフォームの下書きとして扱う
+    final activeShareId = sharedUrl == null ? null : shareId;
     final draft = useMemoized(
-      () => ItemEditFormDraft.fromItem(item),
-      [item?.id],
+      () => sharedUrl == null
+          ? ItemEditFormDraft.fromItem(item)
+          : ItemEditFormDraft.fromSharedUrl(sharedUrl),
+      [item?.id, shareId],
     );
     final urlThumbnails = useState<Map<String, String?>>(
       draft.urlThumbnails,
@@ -67,6 +85,8 @@ class _ItemForm extends HookConsumerWidget {
       () => FormControl<DateTime>(value: draft.wishDate),
       [item?.id],
     );
+    _useHandOver(ref, activeShareId);
+    _useExpiredNotice(expired: shareId != null && sharedUrl == null);
     useStream(wishDateControl.valueChanges);
     useEffect(() => wishDateControl.dispose, [wishDateControl]);
 
@@ -78,6 +98,9 @@ class _ItemForm extends HookConsumerWidget {
             dirty:
                 (ReactiveItemFormModelForm.of(context)?.form.dirty ?? false) ||
                 wishDateControl.dirty,
+            onConfirmLeave: activeShareId == null
+                ? null
+                : () => _confirmLeaveShare(context, ref, activeShareId),
           ),
           const UnfocusOnTap(),
         ],
@@ -86,6 +109,7 @@ class _ItemForm extends HookConsumerWidget {
             title: Text(titleData ?? ''),
             actions: [
               _Submit(
+                shareId: activeShareId,
                 urlThumbnails: urlThumbnails,
                 wishDateControl: wishDateControl,
               ),
@@ -127,12 +151,70 @@ class _ItemForm extends HookConsumerWidget {
   }
 }
 
+/// 共有の受信を、表示している間はこのフォームの下書きにする
+void _useHandOver(WidgetRef ref, IncomingShareId? shareId) {
+  final shares = ref.read(incomingSharesProvider.notifier);
+  final shown = ref.read(shownIncomingShareProvider.notifier);
+  useEffect(() {
+    if (shareId == null) {
+      return null;
+    }
+    var active = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (active) {
+        unawaited(shares.handOver(shareId));
+      }
+    });
+    // タブの切り替えなど、戻る確認を通らずに閉じる場合がある
+    return () {
+      active = false;
+      scheduleMicrotask(() => shown.release(shareId));
+    };
+  }, [shareId]);
+}
+
+/// 開くまでに期限が切れた場合は、空のフォームになる理由を伝える
+void _useExpiredNotice({required bool expired}) {
+  useEffect(() {
+    if (expired) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => SnackBarManager.showInfoSnackBar(
+          i18n.item.incomingShare.expired,
+        ),
+      );
+    }
+    return null;
+  }, [expired]);
+}
+
+/// 共有から始めた作成を閉じる前に、URLを残すかを尋ねる
+Future<bool> _confirmLeaveShare(
+  BuildContext context,
+  WidgetRef ref,
+  IncomingShareId shareId,
+) async {
+  final shares = ref.read(incomingSharesProvider.notifier);
+  final action = await showShareLeaveDialog(context);
+  switch (action) {
+    case ShareLeaveAction.later:
+      return true;
+    case ShareLeaveAction.discard:
+      await shares.discard(shareId);
+      return true;
+    case ShareLeaveAction.back || null:
+      return false;
+  }
+}
+
 /// 保存ボタン
 class _Submit extends HookConsumerWidget with PresentationMixin {
   const _Submit({
     required this.urlThumbnails,
     required this.wishDateControl,
+    this.shareId,
   });
+
+  final IncomingShareId? shareId;
 
   final ValueNotifier<Map<String, String?>> urlThumbnails;
   final FormControl<DateTime> wishDateControl;
@@ -192,6 +274,12 @@ class _Submit extends HookConsumerWidget with PresentationMixin {
           itemId: itemId,
           submission: submission,
         );
+
+        // 保存できた共有は残さない
+        final completed = shareId;
+        if (completed != null) {
+          await ref.read(incomingSharesProvider.notifier).complete(completed);
+        }
 
         // 遷移元にポップ
         navigator.pop();

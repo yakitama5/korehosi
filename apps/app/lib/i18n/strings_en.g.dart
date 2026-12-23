@@ -136,6 +136,9 @@ class _Translations$item$en extends Translations$item$ja {
   @override
   late final _Translations$item$purchaseConflict$en purchaseConflict =
       _Translations$item$purchaseConflict$en._(_root);
+  @override
+  late final _Translations$item$incomingShare$en incomingShare =
+      _Translations$item$incomingShare$en._(_root);
 }
 
 // Path: settings
@@ -248,14 +251,11 @@ class _Translations$item$itemsPage$en extends Translations$item$itemsPage$ja {
 
   // Translations
   @override
-  String get loadError =>
-      'Couldn\'t load your wish list. Please try again later.';
+  String get loadError => 'Couldn\'t load. Please try again.';
   @override
   String get retry => 'Retry';
   @override
   String wanterFilterFormat({required String name}) => 'Wanted by: ${name}';
-  @override
-  String get wanterUnset => 'Unset';
   @override
   String clearFilters({required int count}) => 'Clear all (${count})';
   @override
@@ -323,6 +323,33 @@ class _Translations$item$purchaseConflict$en
   String get showDetail => 'View details';
   @override
   String get backToList => 'Back to list';
+}
+
+// Path: item.incomingShare
+class _Translations$item$incomingShare$en
+    extends Translations$item$incomingShare$ja {
+  _Translations$item$incomingShare$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get noUrl => 'The shared content has no URL';
+  @override
+  String get openAfterEditing =>
+      'The shared URL will open after you finish editing';
+  @override
+  String get selectGroup => 'Choose a group to add to';
+  @override
+  String get expired => 'The shared URL has expired';
+  @override
+  late final _Translations$item$incomingShare$resume$en resume =
+      _Translations$item$incomingShare$resume$en._(_root);
+  @override
+  late final _Translations$item$incomingShare$leave$en leave =
+      _Translations$item$incomingShare$leave$en._(_root);
 }
 
 // Path: settings.settingsPage
@@ -493,6 +520,51 @@ class _Translations$item$purchasePage$sentDate$en
   @override
   String get hint =>
       'Entering the date you gave it marks the item as purchased';
+}
+
+// Path: item.incomingShare.resume
+class _Translations$item$incomingShare$resume$en
+    extends Translations$item$incomingShare$resume$ja {
+  _Translations$item$incomingShare$resume$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'You have a URL you shared earlier';
+  @override
+  String message({required String host}) => '${host}';
+  @override
+  String get resume => 'Resume';
+  @override
+  String get discard => 'Discard';
+  @override
+  String get close => 'Close';
+}
+
+// Path: item.incomingShare.leave
+class _Translations$item$incomingShare$leave$en
+    extends Translations$item$incomingShare$leave$ja {
+  _Translations$item$incomingShare$leave$en._(TranslationsEn root)
+    : this._root = root,
+      super.internal(root);
+
+  final TranslationsEn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => 'What should we do with the shared URL?';
+  @override
+  String get message =>
+      'If you continue later, only the URL is kept for 24 hours. What you typed is not kept.';
+  @override
+  String get later => 'Continue later';
+  @override
+  String get discard => 'Discard';
+  @override
+  String get back => 'Back to editing';
 }
 
 // Path: settings.settingsPage.account
@@ -844,13 +916,11 @@ extension on TranslationsEn {
         'Entering the date you gave it marks the item as purchased',
       'item.purchasePage.reservedByOther' =>
         'Only the person who reserved it can edit or release it',
-      'item.itemsPage.loadError' =>
-        'Couldn\'t load your wish list. Please try again later.',
+      'item.itemsPage.loadError' => 'Couldn\'t load. Please try again.',
       'item.itemsPage.retry' => 'Retry',
       'item.itemsPage.wanterFilterFormat' => ({
         required String name,
       }) => 'Wanted by: ${name}',
-      'item.itemsPage.wanterUnset' => 'Unset',
       'item.itemsPage.clearFilters' => ({
         required int count,
       }) => 'Clear all (${count})',
@@ -875,6 +945,24 @@ extension on TranslationsEn {
       'item.purchaseConflict.deleted' => 'This item has been deleted.',
       'item.purchaseConflict.showDetail' => 'View details',
       'item.purchaseConflict.backToList' => 'Back to list',
+      'item.incomingShare.noUrl' => 'The shared content has no URL',
+      'item.incomingShare.openAfterEditing' =>
+        'The shared URL will open after you finish editing',
+      'item.incomingShare.selectGroup' => 'Choose a group to add to',
+      'item.incomingShare.expired' => 'The shared URL has expired',
+      'item.incomingShare.resume.title' => 'You have a URL you shared earlier',
+      'item.incomingShare.resume.message' => ({
+        required String host,
+      }) => '${host}',
+      'item.incomingShare.resume.resume' => 'Resume',
+      'item.incomingShare.resume.discard' => 'Discard',
+      'item.incomingShare.resume.close' => 'Close',
+      'item.incomingShare.leave.title' =>
+        'What should we do with the shared URL?',
+      'item.incomingShare.leave.message' => 'If you continue later, only the URL is kept for 24 hours. What you typed is not kept.',
+      'item.incomingShare.leave.later' => 'Continue later',
+      'item.incomingShare.leave.discard' => 'Discard',
+      'item.incomingShare.leave.back' => 'Back to editing',
       'settings.settingsPage.title' => 'Settings',
       'settings.settingsPage.account.head' => 'Account',
       'settings.settingsPage.account.profile' => 'Profile',

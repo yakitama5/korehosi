@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets('distinguishes names from the fixed choices', (tester) async {
-    final unset = i18n.item.itemsPage.wanterUnset;
+    final unset = commonI18n.common.unset;
     final container = await pumpChip(tester, names: ['all', unset]);
 
     await choose(tester, 'all', name: true);
@@ -106,8 +106,17 @@ void main() {
 
     await choose(tester, unset);
     expect(wanter(container), (null, true));
-    expect(find.text('ほしい人: 未設定'), findsOne);
+    expect(find.text('ほしい人: <未設定>'), findsOne);
     expect(selected(tester), isTrue);
+  });
+
+  testWidgets('merges names that differ only in the space', (tester) async {
+    await pumpChip(tester, names: ['山田　太郎', '山田 太郎']);
+
+    await tester.tap(find.byType(InputChip));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('山田'), findsOne);
   });
 
   testWidgets('keeps the condition when cancelled', (tester) async {

@@ -142,7 +142,7 @@ void main() {
     store.purchases['a'] = _purchase('a', 'other');
     ProviderScope.containerOf(tester.element(submit))
       ..invalidate(itemProvider)
-      ..invalidate(searchAllItemsProvider);
+      ..invalidate(searchItemsProvider);
     await _settle(tester);
     await tester.tap(submit);
     await _settle(tester);
@@ -220,7 +220,7 @@ class _Store extends Fake implements ItemRepository {
 
   @override
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,

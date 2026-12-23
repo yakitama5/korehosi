@@ -3,6 +3,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:infrastructure_firebase/src/common/enum/firestore_columns.dart';
 import 'package:infrastructure_firebase/src/common/state/firebase_storage_provider.dart';
 import 'package:infrastructure_firebase/src/item/model/firestore_item_model.dart';
+import 'package:infrastructure_firebase/src/item/repository/firestore_items_cursor.dart';
 import 'package:infrastructure_firebase/src/item/state/firestore_item_provider.dart';
 import 'package:infrastructure_firebase/src/item/state/firestore_wanter_names_provider.dart';
 import 'package:packages_core/util.dart';
@@ -11,6 +12,10 @@ import 'package:packages_domain/group.dart';
 import 'package:packages_domain/item.dart';
 import 'package:packages_domain/user.dart';
 import 'package:riverpod/riverpod.dart';
+
+/// クエリは通信できないとキャッシュにある分だけを返すため、サーバーから読む。
+/// 欠けた結果を、全件や「未購入」として表示しないようにする。
+const _fromServer = GetOptions(source: Source.server);
 
 /// Firebaseを利用したリポジトリの実装
 class FirebaseItemRepository implements ItemRepository {
@@ -23,64 +28,76 @@ class FirebaseItemRepository implements ItemRepository {
 
   @override
   Future<PageInfo<Item>> searchItems({
-    required int page,
+    ItemsCursor? cursor,
     required int pageSize,
     required GroupId groupId,
     required AgeGroup ageGroup,
     required ItemsSearchQuery query,
   }) async {
-    final sortFieldName = switch (query.itemsOrder.key) {
-      ItemOrderKey.name => 'name',
-      ItemOrderKey.wishRank => 'wishRank',
-      ItemOrderKey.wishDate => null,
-      ItemOrderKey.createdAt => FirestoreColumns.createdAt.fieldName,
-    };
-    final descending = query.itemsOrder.sortOrder == SortOrder.desc;
-
-    final limit = page * pageSize;
-    final offset = (page - 1) * pageSize;
-
     // 明細の取得と絞り込み
     final itemsQuery = ref
         .read(itemCollectionRefProvider(groupId: groupId))
         .where(itemsSearchFilter(ageGroup: ageGroup, query: query));
-
-    // 全件数の取得
-    final totalCount = await itemsQuery.count().get();
+    final previous = cursor as FirestoreItemsCursor?;
 
     // データの取得
-    late final Iterable<QueryDocumentSnapshot<FirestoreItemModel>> docs;
+    late final List<QueryDocumentSnapshot<FirestoreItemModel>> docs;
+    late final int totalCount;
+    FirestoreItemsCursor? nextCursor;
     if (query.itemsOrder.key == ItemOrderKey.wishDate) {
-      final sortedDocs = (await itemsQuery.get()).docs
-        ..sort(
-          (left, right) => compareWishDates(
-            left.data().wishDate,
-            right.data().wishDate,
-            descending: descending,
+      // アプリで並べるため全件を読む。続きのページは読み直さない
+      final sortedDocs = switch (previous) {
+        FirestoreSortedCursor(:final rest) => rest,
+        _ =>
+          (await itemsQuery.get(_fromServer)).docs.toList()..sort(
+            (left, right) => compareWishDates(
+              left.data().wishDate,
+              right.data().wishDate,
+              descending: query.itemsOrder.sortOrder == SortOrder.desc,
+            ),
           ),
+      };
+      docs = sortedDocs.take(pageSize).toList();
+      totalCount = previous?.totalCount ?? sortedDocs.length;
+      if (sortedDocs.length > pageSize) {
+        nextCursor = FirestoreSortedCursor(
+          rest: sortedDocs.sublist(pageSize),
+          totalCount: totalCount,
         );
-      docs = sortedDocs.skip(offset).take(pageSize);
+      }
     } else {
-      docs =
-          (await itemsQuery
-                  .orderBy(sortFieldName!, descending: descending)
-                  // ページング (読み取りコストはかかるが、オフセット方を採用する)
-                  .limit(limit)
-                  .get())
-              .docs
-              .skip(offset);
+      // 全件数の取得は最初のページだけにする
+      totalCount =
+          previous?.totalCount ?? (await itemsQuery.count().get()).count ?? 0;
+      var pageQuery = itemsQuery;
+      for (final (:field, :descending) in itemsOrderBy(query)) {
+        pageQuery = pageQuery.orderBy(field, descending: descending);
+      }
+      if (previous case FirestoreQueryCursor(:final last)) {
+        pageQuery = pageQuery.startAfterDocument(last);
+      }
+      docs = (await pageQuery.limit(pageSize).get(_fromServer)).docs;
+      if (docs.length == pageSize) {
+        nextCursor = FirestoreQueryCursor(
+          last: docs.last,
+          totalCount: totalCount,
+        );
+      }
     }
+
+    final purchases = await fetchPurchasesForViewer(
+      ageGroup: ageGroup,
+      itemIds: [for (final doc in docs) ItemId(doc.id)],
+      fetch: (itemIds) => _purchaseRepository.fetchByItemIds(
+        groupId: groupId,
+        itemIds: itemIds,
+      ),
+    );
 
     final items = await Future.wait(
       docs.map((e) async {
         // 購入詳細は大人だけが取得する。子どもは安全な投影値だけを使う。
-        final itemId = ItemId(e.id);
-        final purchase = ageGroup == AgeGroup.adult
-            ? await _purchaseRepository.fetchByItemId(
-                groupId: groupId,
-                itemId: itemId,
-              )
-            : null;
+        final purchase = purchases[ItemId(e.id)];
 
         // 画像をURL化
         final storage = ref.read(firebaseStorageProvider);
@@ -104,7 +121,11 @@ class FirebaseItemRepository implements ItemRepository {
       }).toList(),
     );
 
-    return PageInfo(items: items, totalCount: totalCount.count ?? 0);
+    return PageInfo(
+      items: items,
+      totalCount: totalCount,
+      nextCursor: nextCursor,
+    );
   }
 
   @override
@@ -309,8 +330,7 @@ Filter itemsSearchFilter({
     ),
     if (query.minimumWishRank case final wishRank?)
       Filter('wishRank', isGreaterThanOrEqualTo: wishRank),
-    if (query.wanterName case final wanterName?)
-      Filter('wanterName', isEqualTo: wanterName),
+    if (query.wanterName case final wanterName?) _wanterNameFilter(wanterName),
     // 入力後に消された名前は空文字で保存されている場合がある
     if (query.onlyUnsetWanter)
       Filter.or(
@@ -330,6 +350,56 @@ Filter itemsSearchFilter({
     _ => throw StateError('Unexpected number of filters: ${filters.length}'),
   };
 }
+
+/// ほしい人の名前が一致する条件
+///
+/// 候補の履歴は全角空白を半角にして保存されるため、姓名の間の空白は
+/// どちらで保存されていても一致させる。
+/// 状況(最大3)との組み合わせは最大9通りで、`in` の上限(30)に収まる。
+Filter _wanterNameFilter(String wanterName) {
+  final variants = {
+    wanterName,
+    wanterName.replaceAll('　', ' '),
+    wanterName.replaceAll(' ', '　'),
+  }.toList();
+
+  return variants.length == 1
+      ? Filter('wanterName', isEqualTo: wanterName)
+      : Filter('wanterName', whereIn: variants);
+}
+
+/// クエリで並べる場合の順序
+///
+/// ほしい度の絞り込みがある場合は、同じ向きのほしい度を続ける (indexと揃える)。
+/// 最後のドキュメントIDは `startAfterDocument` が補う。
+List<({String field, bool descending})> itemsOrderBy(ItemsSearchQuery query) {
+  final field = switch (query.itemsOrder.key) {
+    ItemOrderKey.name => 'name',
+    ItemOrderKey.wishRank => 'wishRank',
+    ItemOrderKey.createdAt => FirestoreColumns.createdAt.fieldName,
+    // アプリで並べる
+    ItemOrderKey.wishDate => null,
+  };
+  if (field == null) {
+    return const [];
+  }
+  final descending = query.itemsOrder.sortOrder == SortOrder.desc;
+
+  return [
+    (field: field, descending: descending),
+    if (query.minimumWishRank != null && field != 'wishRank')
+      (field: 'wishRank', descending: descending),
+  ];
+}
+
+/// 購入詳細は大人だけが取得する
+Future<Map<ItemId, Purchase>> fetchPurchasesForViewer({
+  required AgeGroup ageGroup,
+  required List<ItemId> itemIds,
+  required Future<Map<ItemId, Purchase>> Function(List<ItemId> itemIds) fetch,
+}) async => ageGroup == AgeGroup.adult && itemIds.isNotEmpty
+    ? await fetch(itemIds)
+    : const {};
 
 /// 名前の完全一致で検索できるように、保存する「ほしい人」を整える
 String? normalizeWanterName(String? wanterName) {

@@ -136,24 +136,20 @@ class ItemsErrorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
+    // 文字を拡大しても文言が切れないように、画像の領域は設けない
     return indexInPage == 0
-        ? _ItemsCommonStyleCard(
+        ? ElevatedCard(
             onTap: onRetry,
-            head: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: ColoredBox(
-                color: cs.errorContainer,
-                child: const Center(child: Icon(Icons.error)),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.all(8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error, color: cs.error),
+                  const Gap(8),
+                  Flexible(child: Text(error, textAlign: TextAlign.center)),
+                ],
               ),
-            ),
-            bottom: Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: 8,
-                end: 8,
-                top: 8,
-                bottom: 8,
-              ),
-              child: Text(error),
             ),
           )
         : const SizedBox.shrink();

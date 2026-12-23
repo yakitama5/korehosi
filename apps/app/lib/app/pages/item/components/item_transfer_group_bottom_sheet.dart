@@ -4,17 +4,34 @@ import 'package:packages_designsystem/widgets.dart';
 import 'package:packages_domain/group.dart';
 
 class ItemTransferGroupBottomSheet extends StatelessWidget {
-  const ItemTransferGroupBottomSheet({super.key, required this.groups});
+  const ItemTransferGroupBottomSheet({
+    super.key,
+    required this.groups,
+    this.title,
+    this.selectedGroupId,
+  });
 
   final List<Group> groups;
+
+  /// 指定がなければ、送り先の選択を表示する
+  final String? title;
+
+  /// 選択中として印を付けるグループ
+  final GroupId? selectedGroupId;
 
   static Future<Group?> show({
     required BuildContext context,
     required List<Group> groups,
+    String? title,
+    GroupId? selectedGroupId,
   }) => showModalBottomSheet<Group>(
     context: context,
     useSafeArea: true,
-    builder: (context) => ItemTransferGroupBottomSheet(groups: groups),
+    builder: (context) => ItemTransferGroupBottomSheet(
+      groups: groups,
+      title: title,
+      selectedGroupId: selectedGroupId,
+    ),
   );
 
   @override
@@ -23,7 +40,7 @@ class ItemTransferGroupBottomSheet extends StatelessWidget {
     final messages = i18n.item.itemPage.transfer;
 
     return BottomSheetColumn(
-      title: BottomSheetTitleText(messages.selectGroup),
+      title: BottomSheetTitleText(title ?? messages.selectGroup),
       children: [
         if (groups.isEmpty)
           Padding(
@@ -41,7 +58,12 @@ class ItemTransferGroupBottomSheet extends StatelessWidget {
                 return ListTile(
                   leading: const Icon(Icons.group),
                   title: Text(group.name),
-                  trailing: const Icon(Icons.chevron_right),
+                  selected: group.id == selectedGroupId,
+                  trailing: Icon(
+                    group.id == selectedGroupId
+                        ? Icons.check
+                        : Icons.chevron_right,
+                  ),
                   onTap: () => navigator.pop(group),
                 );
               },

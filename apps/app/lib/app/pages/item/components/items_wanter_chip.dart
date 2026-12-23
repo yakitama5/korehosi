@@ -35,7 +35,7 @@ class ItemsWanterChip extends HookConsumerWidget with PresentationMixin {
     final label = switch (wanterName) {
       final name? => messages.wanterFilterFormat(name: name),
       null when onlyUnsetWanter => messages.wanterFilterFormat(
-        name: messages.wanterUnset,
+        name: commonI18n.common.unset,
       ),
       null => i18n.item.common.wanterName,
     };
@@ -90,22 +90,15 @@ class ItemsWanterChip extends HookConsumerWidget with PresentationMixin {
       return;
     }
 
-    final messages = i18n.item.itemsPage;
     final selected = await showConfirmationDialog<_WanterKey>(
       context: context,
       title: i18n.item.common.wanterName,
       initialSelectedActionKey: current,
       actions: [
         AlertDialogAction(key: _all, label: commonI18n.common.all),
-        AlertDialogAction(key: _unset, label: messages.wanterUnset),
-        for (final name in {
-          // 保存時と同じく前後の空白を除く
-          for (final name in names) name.trim(),
-          // 候補から消えた名前を選択中の場合も選べるようにする
-          ?current.name,
-        })
-          if (name.isNotEmpty)
-            AlertDialogAction(key: (name: name, unset: false), label: name),
+        AlertDialogAction(key: _unset, label: commonI18n.common.unset),
+        for (final name in _distinctNames(names, selected: current.name))
+          AlertDialogAction(key: (name: name, unset: false), label: name),
       ],
     );
     if (selected == null || !context.mounted) {
@@ -121,5 +114,24 @@ class ItemsWanterChip extends HookConsumerWidget with PresentationMixin {
       case (name: null, unset: false):
         notifier.resetWanter();
     }
+  }
+
+  /// 検索で同じ扱いになる名前をまとめた候補
+  Iterable<String> _distinctNames(List<String> names, {String? selected}) {
+    String key(String name) => name.replaceAll('　', ' ');
+    final distinct = <String, String>{};
+    for (final name in names) {
+      // 保存時と同じく前後の空白を除く
+      final trimmed = name.trim();
+      if (trimmed.isNotEmpty) {
+        distinct.putIfAbsent(key(trimmed), () => trimmed);
+      }
+    }
+    // 候補から消えた名前を選択中の場合も選べるようにする
+    if (selected != null) {
+      distinct[key(selected)] = selected;
+    }
+
+    return distinct.values;
   }
 }

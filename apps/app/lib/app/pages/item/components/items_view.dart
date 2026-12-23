@@ -55,8 +55,9 @@ class ItemsView extends HookConsumerWidget {
 
           return response.when(
             data: (data) {
-              // 空表示
-              if (data.items.isEmpty) {
+              // 空表示。条件の変更中は1ページ目が直前の件数を持ち、
+              // 後ろのページが先に届くと範囲外になる
+              if (indexInPage >= data.items.length) {
                 return const SizedBox.shrink();
               }
 
