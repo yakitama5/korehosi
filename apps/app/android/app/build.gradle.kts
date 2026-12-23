@@ -122,6 +122,16 @@ android {
     }
 }
 
+// 課金SDKに含まれる Amazon の受信クラスは JVM の検証を通らない形式で、
+// Robolectric がマニフェストから生成する時に VerifyError になるため、
+// unit test の JVM だけで検証を省く。アプリのビルドには影響しない。
+tasks.withType<Test>().configureEach {
+    jvmArgs("-noverify")
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
